@@ -1,0 +1,264 @@
+from __future__ import annotations
+
+import os
+import sys
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from lum_app.errors import ConfigurationError
+
+
+@dataclass(slots=True)
+class PathsConfig:
+    common_root_dir: str = r"\\sirket_ortak\lum_birimi\LUM"
+    local_cache_dir: str = ""
+
+
+@dataclass(slots=True)
+class AuthConfig:
+    cas_url: str = ""
+    ticket_path: str = "/v1/tickets"
+    tgt_timeout_seconds: int = 60
+    username_env: str = "EPYS_USERNAME"
+    password_env: str = "EPYS_PASSWORD"
+    token_valid_minutes: int = 45
+    token_refresh_minutes: int = 40
+
+
+@dataclass(slots=True)
+class HttpConfig:
+    verify_ssl: bool = True
+    ca_bundle: str = ""
+    connect_timeout_seconds: int = 15
+    read_timeout_seconds: int = 180
+    max_attempts: int = 5
+    backoff_factor: float = 1.0
+    pool_connections: int = 20
+    pool_maxsize: int = 20
+
+    @property
+    def verify_value(self) -> bool | str:
+        return self.ca_bundle or self.verify_ssl
+
+
+@dataclass(slots=True)
+class ServicesConfig:
+    approved_meter_hourly_url: str = ""
+    approved_meter_phase_hourly_url: str = ""
+    all_tax_no_url: str = ""
+    monthly_production_url: str = ""
+    monthly_consumption_url: str = ""
+    monthly_irregularity_url: str = ""
+    approved_meter_url: str = ""
+    hourly_production_url: str = ""
+    hourly_consumption_url: str = ""
+    hourly_irregularity_url: str = ""
+    hourly_irregularity_enabled: bool = False
+    hourly_production_id_parameter: str = "id"
+    hourly_consumption_id_parameter: str = "id"
+    hourly_irregularity_id_parameter: str = "id"
+    approved_meter_ids_parameter: str = "meterIds"
+
+    def hourly_url_for(self, dataset: str) -> str:
+        try:
+            return {
+                "production": self.hourly_production_url,
+                "consumption": self.hourly_consumption_url,
+                "irregularity": self.hourly_irregularity_url,
+            }[dataset]
+        except KeyError as exc:
+            raise ConfigurationError(f"Bilinmeyen saatlik veri türü: {dataset}") from exc
+
+    def hourly_parameter_for(self, dataset: str) -> str:
+        try:
+            return {
+                "production": self.hourly_production_id_parameter,
+                "consumption": self.hourly_consumption_id_parameter,
+                "irregularity": self.hourly_irregularity_id_parameter,
+            }[dataset]
+        except KeyError as exc:
+            raise ConfigurationError(f"Bilinmeyen saatlik veri türü: {dataset}") from exc
+
+
+@dataclass(slots=True)
+class ColumnsConfig:
+    facility_group_detail_id: str = "facilityGroupDetailId"
+    meter_reading_company_id: str = "meterReadingCompanyId"
+    production_eic: str = "uniqueId"
+    consumption_eic: str = "eic"
+    summary_meter_id: str = "meterId"
+    approved_meter_id: str = "meterId"
+    production_detail_id: str = "id"
+    consumption_detail_id: str = "id"
+    irregularity_detail_id: str = "id"
+
+    def detail_id_for(self, dataset: str) -> str:
+        mapping = {
+            "production": self.production_detail_id,
+            "consumption": self.consumption_detail_id,
+            "irregularity": self.irregularity_detail_id,
+        }
+        try:
+            return mapping[dataset]
+        except KeyError as exc:
+            raise ConfigurationError(f"Bilinmeyen detay veri türü: {dataset}") from exc
+
+
+@dataclass(slots=True)
+class EtlConfig:
+    max_workers: int = 10
+    approved_meter_max_workers: int = 15
+    approved_meter_pending_factor: int = 10
+    hourly_max_workers: int = 15
+    hourly_pending_factor: int = 10
+    hourly_write_queue_size: int = 2
+    approved_meter_hourly_write_queue_size: int = 1
+    approved_meter_hourly_pending_factor: int = 3
+    hourly_local_staging: bool = True
+    hourly_staging_dir: str = ""
+    monthly_checkpoint_every: int = 2_000
+    hourly_checkpoint_every: int = 250
+    approved_meter_checkpoint_every: int = 100
+    tax_groups_page_size: int = 1000
+    approved_meter_hourly_page_size: int = 800
+    monthly_page_size: int = 100000
+    facility_page_size: int = 10000
+    hourly_page_size: int = 2000
+    approved_meter_page_size: int = 10000
+    approved_meter_batch_size: int = 10
+    approved_meter_request_sleep_seconds: float = 0.08
+    approved_meter_normalization_partitions: int = 32
+    lock_stale_hours: int = 12
+
+
+@dataclass(slots=True)
+class DesktopConfig:
+    page_size: int = 500
+    query_threads: int = 8
+    hourly_excel_export_limit: int = 1_000_000
+    default_excel_export_limit: int = 5_000_000
+
+
+@dataclass(slots=True)
+class AppConfig:
+    paths: PathsConfig = field(default_factory=PathsConfig)
+    auth: AuthConfig = field(default_factory=AuthConfig)
+    http: HttpConfig = field(default_factory=HttpConfig)
+    services: ServicesConfig = field(default_factory=ServicesConfig)
+    columns: ColumnsConfig = field(default_factory=ColumnsConfig)
+    etl: EtlConfig = field(default_factory=EtlConfig)
+    desktop: DesktopConfig = field(default_factory=DesktopConfig)
+    config_path: Path | None = None
+
+    @property
+    def common_root(self) -> Path:
+        raw = os.environ.get("LUM_COMMON_ROOT_DIR", self.paths.common_root_dir)
+        return Path(os.path.expandvars(os.path.expanduser(raw)))
+
+    @property
+    def local_cache(self) -> Path:
+        raw = self.paths.local_cache_dir
+        if raw:
+            return Path(os.path.expandvars(os.path.expanduser(raw)))
+        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".cache")
+        return Path(base) / "LUMDesktop" / "cache"
+
+    def require_urls(self, *field_names: str) -> None:
+        missing = [name for name in field_names if not getattr(self.services, name, "").strip()]
+        if not self.auth.cas_url.strip():
+            missing.insert(0, "auth.cas_url")
+        if missing:
+            raise ConfigurationError(
+                "config.toml içinde şu adresler doldurulmalı: " + ", ".join(missing)
+            )
+
+
+def _application_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path.cwd()
+
+
+def config_candidates() -> list[Path]:
+    candidates: list[Path] = []
+    explicit = os.environ.get("LUM_CONFIG_FILE")
+    if explicit:
+        candidates.append(Path(explicit))
+    candidates.append(_application_dir() / "config.toml")
+    candidates.append(Path.cwd() / "config.toml")
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        candidates.append(Path(local_app_data) / "LUMDesktop" / "config.toml")
+    # Sıra korunurken tekrarları kaldır.
+    return list(dict.fromkeys(candidates))
+
+
+def _section(data: dict[str, Any], name: str) -> dict[str, Any]:
+    value = data.get(name, {})
+    if not isinstance(value, dict):
+        raise ConfigurationError(f"config.toml [{name}] bölümü tablo olmalı.")
+    return value
+
+
+def load_config(path: str | Path | None = None) -> AppConfig:
+    selected: Path | None = Path(path) if path else None
+    if selected is None:
+        selected = next(
+            (candidate for candidate in config_candidates() if candidate.is_file()), None
+        )
+    if selected is None:
+        searched = "\n".join(f"- {item}" for item in config_candidates())
+        raise ConfigurationError(
+            "config.toml bulunamadı. config.example.toml dosyasını EXE yanına "
+            f"config.toml adıyla kopyalayın. Aranan konumlar:\n{searched}"
+        )
+    if not selected.is_file():
+        raise ConfigurationError(f"Yapılandırma dosyası bulunamadı: {selected}")
+
+    try:
+        with selected.open("rb") as handle:
+            raw = tomllib.load(handle)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ConfigurationError(f"config.toml okunamadı: {exc}") from exc
+
+    try:
+        config = AppConfig(
+            paths=PathsConfig(**_section(raw, "paths")),
+            auth=AuthConfig(**_section(raw, "auth")),
+            http=HttpConfig(**_section(raw, "http")),
+            services=ServicesConfig(**_section(raw, "services")),
+            columns=ColumnsConfig(**_section(raw, "columns")),
+            etl=EtlConfig(**_section(raw, "etl")),
+            desktop=DesktopConfig(**_section(raw, "desktop")),
+            config_path=selected.resolve(),
+        )
+    except TypeError as exc:
+        raise ConfigurationError(f"config.toml alanları geçersiz: {exc}") from exc
+
+    if config.auth.token_refresh_minutes >= config.auth.token_valid_minutes:
+        raise ConfigurationError(
+            "token_refresh_minutes, token_valid_minutes değerinden küçük olmalı."
+        )
+    if config.etl.max_workers < 1:
+        raise ConfigurationError("etl.max_workers en az 1 olmalı.")
+    if config.etl.approved_meter_max_workers < 1:
+        raise ConfigurationError("etl.approved_meter_max_workers en az 1 olmalı.")
+    if config.etl.approved_meter_pending_factor < 1:
+        raise ConfigurationError("etl.approved_meter_pending_factor en az 1 olmalı.")
+    if config.etl.hourly_max_workers < 1:
+        raise ConfigurationError("etl.hourly_max_workers en az 1 olmalı.")
+    if config.etl.hourly_pending_factor < 1:
+        raise ConfigurationError("etl.hourly_pending_factor en az 1 olmalı.")
+    if config.etl.hourly_write_queue_size < 1:
+        raise ConfigurationError("etl.hourly_write_queue_size en az 1 olmalı.")
+    if config.etl.approved_meter_hourly_write_queue_size < 1:
+        raise ConfigurationError("etl.approved_meter_hourly_write_queue_size en az 1 olmalı.")
+    if config.etl.approved_meter_hourly_pending_factor < 1:
+        raise ConfigurationError("etl.approved_meter_hourly_pending_factor en az 1 olmalı.")
+    if config.desktop.page_size < 1:
+        raise ConfigurationError("desktop.page_size en az 1 olmalı.")
+    if config.desktop.query_threads < 1:
+        raise ConfigurationError("desktop.query_threads en az 1 olmalı.")
+    return config

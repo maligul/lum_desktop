@@ -1,0 +1,412 @@
+## 0.1.34 — 2026-11-17 (P2a: Onaylı Sayaç katalog yükleme)
+
+- 17 Kasım watchdog izleriyle doğrulanan ekran açılışı/dönem değişimi
+  katalog okumaları arka plana taşındı. Dönem/çekim seçimi bellekte yapılır.
+- Tek etkin tarama, eski sonuç reddi, yeniden deneme, geçen süre ve yenileme
+  düğmesi eklendi. Kaynak seçimleri worker öncesi sabitlenir; lease korunur.
+- Normalizasyon/ETL ve geçmiş veriler değişmedi. P2 filtre ve P3 işleri açık.
+- İlgili 37 test geçti. Tam kümede 386 geçti, orijinal pakette de bulunan
+  4 test başarısız, 1 atlandı. Ayrıntı ve Windows adımları:
+  docs/approved-meter-async-catalog-v0134.md.
+
+## 0.1.33.post1 — 2026-11-12 (WinError 206 / normalizasyon onarımı)
+
+- Windows ortak ağ yolunda 260+ karaktere ulaşan `approved_meter_normalized/generation=<uuid>/part-...` fiziksel çıktı yolu kısaltıldı; manifestteki mantıksal veri seti adı ve tam 32 karakterlik generation kimliği korundu. Eski manifest yolları okunmaya devam eder.
+- Önceden `partial` kalan bir Run ID normalizasyonu başarıyla yayınlarsa eski `normalization_errors` sonucu yeni bir batch outcome ile giderilir; denetim için özgün hata Parquet kaydı silinmez. Başarısız onarımda hata çözülmüş sayılmaz.
+- `scripts/retry_approved_meter_normalization.py`: varsayılan read-only önizleme, isteğe bağlı `--execute` ile yalnız yerel/SMB ham Parquet kullanarak onarım; EPYS/CAS isteği yok, orijinal Run ID aynı, FileLock ile eşzamanlılık koruması, ham dosya/batch uyuşmazlığında engelleme, request hatalarının normalizasyon hatası gibi kapatılmasını reddetme.
+- Derin Windows yolu, kesilen onarım, hatalı request ve mevcut Run ID üzerinde yeni nesil yayımlama için çevrimdışı testler; gerçek DuckDB/PyArrow Windows entegrasyon testleri eklendi.
+
+# Değişiklik Günlüğü
+
+## 0.1.33 — 2026-11-11 (Onaylı sayaç CAS/TGT, bekleme görünürlüğü ve bellek sınırı)
+
+- CAS form-urlencoded TGT isteği korundu; CAS için bağımsız 60 sn timeout ve `TGT-` biçim doğrulaması eklendi. Token hiçbir UI/log alanına yazılmıyor.
+- Bilinen resmi QA/PROD CAS/EPYS sunucuları farklıysa daha ilk aşamada açık hata veriliyor. Onaylı sayaç çekimi, uzak özet Parquet taramasından önce TGT alıyor.
+- Veri Yönetimi CAS/TGT testi, EPYS_PASSWORD ortam değişkeni desteği, ayrıntılı aşama/işlem süresi ve HTTP bekleme heartbeat uyarıları içeriyor.
+- Büyük onaylı sayaç ham verisi artık tek pandas DataFrame üzerinde normalleştirilmiyor. DuckDB tek ağ taramasıyla yerel, geçici ve hash-bölümlü Parquet oluşturur; her bölüm ayrı işlenip atomik nesil yayınlanır.
+- Boş geçici normalizasyon çıktısı hata kabul ediliyor; başarısız/kısmi manifest arayüzde yanlışlıkla başarı olarak gösterilmiyor. Devam edilecek Run ID manifest kontrolü Qt ekranından arka plan işçisine taşındı.
+- Canlı EPYS/SMB bağlantısı ve tam Windows PySide6/DuckDB/PyArrow entegrasyonu bu konteynerde doğrulanamadı; `docs/approved-meter-cas-responsive-v0133.md` Windows kabul listesini içerir.
+
+## 0.1.32 - 2026-11-09 (Package C: shared column terminology)
+
+- Added a single versioned `metadata/column_dictionary.json` under the configured common root. Shared atomic writes are serialized with a cross-machine byte-range OS guard and a compare-and-swap revision check.
+- Every edit, removal and undo appends an audit entry with actor, timestamp, physical field, before/after values and revision. Undo cannot overwrite a newer edit of the same field.
+- Added a lazy `Sutun Sozlugu` desktop page to discover physical columns from saved manifest schemas (optional Parquet schema fallback), edit display name, canonical field, data type, semantic type, unit and aggregation, and review/undo changes.
+- Explorer table headers, filter column captions and streamed Excel header cells use friendly names without changing SQL column names, physical Parquet files, raw filter identities or numeric cell values. Duplicate captions are disambiguated with the original field name.
+- Explicit `period_month` and `meter_id` normalization helpers prepare for Package D; matching labels or canonical-field values NEVER trigger automatic joins.
+- Tests verify write conflicts, corruption safety, recovery after failed atomic save, history and undo, semantic mapping, multi-run field discovery and real XLSX output. Qt tests are bundled for Windows; not executable in this container without PySide6/DuckDB/PyArrow.
+- No EPYS calls or destructive operations were performed against a real shared data root.
+
+## 0.1.31 - 2026-11-03 (B2: responsive trash preview and UI sections)
+
+- Deletion preview and source-run listing now use Qt background workers; progress
+  reports scanned file and manifest counts plus elapsed time without blocking UI.
+- Shared-root trash move still rechecks all path ownership, references, and
+  active leases under coordinated locks, but removes one redundant full scan.
+- File enumeration uses os.scandir with explicit no-symlink/junction rules.
+- Trash screen listing is asynchronous, with visible busy state; data pages
+  refresh lazily on revisit after catalog changes, avoiding cascading blocking.
+- Data Management uses three collapsible panels with independent deletion
+  period/group selection; normal ETL stop/resume controls are preserved.
+- No destructive action was run on a real shared LUM_DB. Windows Qt/SMB
+  performance and interactive acceptance are required before live use.
+
+## 0.1.30 — 2026-11-03 (Paket B2 — Çöp Kutusu / geri yükleme, test sürümü)
+
+- Run ID, grup, dönem, symlink/junction, Parquet dosya sahipliği ve
+  başka çekimlerle paylaşılan kaynaklar için silme ön kontrolü.
+- Aynı ortak kökte geri alınabilir `.trash` arşivi; işlem günlüğü,
+  tombstone, çoklu süreç okuma kilidi ve paylaşılan katalog epoch'u.
+- Veri Yönetimi önizlemesi ve Çöp Kutusu ekranı eklendi; geri yükleme
+  dosyaları/teknik Run ID'yi korur. Kalıcı silme ayrıca tam Run ID ve
+  ikinci onay ister; işlem yetki/tamamlanma audit kaydı bırakır.
+- Kurtarma sınır testleri: aktarım ortasında SMB kesintisi, dizin çakışması,
+  başka çekimde referans, nested symlink, final purge rmdir/epoch kesintisi.
+- Yalnız bağımsız geçici kökler test edildi; gerçek Windows/SMB, Qt ve
+  DuckDB/PyArrow entegrasyon kabulü bekleniyor. Üretim kökünde Çöp Kutusu
+  ve özellikle kalıcı silme kullanılmamalıdır.
+
+## 0.1.29.post2 — 2026-11-03 (Paket B1 — saatlik devam test sıralaması)
+
+- `test_hourly_stop_resume.py` artik DuckDB `SELECT DISTINCT` sonucunu `ORDER BY`
+  olmadan sabit sirada kabul etmiyor. Ilk ve devam cekimlerinin **tum kaynak
+  ID'leri tam bir kez** islemesini `Counter` ile dogruluyor.
+- Iki ayri ve sirasi degistirilmis kaynak listesi icin PyArrow/DuckDB
+  gerektirmeyen gercek RunStore/HourlyDetailPipeline regresyonu eklendi.
+- Aktif kaynak Run ID sabitleme, durdurma ve devam etme algoritmasi degismedi;
+  sadece testler, surum numarasi ve dokumantasyon guncellendi.
+- Tam entegrasyon ve Windows/SMB kabul testleri ayri dogrulama gerektirir.
+
+## 0.1.29.post1 — 2026-11-03 (Paket B1 — Windows pytest düzeltmesi)
+
+- `test_monthly_stop_resume.py` ve `test_hourly_stop_resume.py` içindeki sahte
+  yapılandırmalara kuralları karşılayan ama ağ isteği gerektirmeyen
+  `auth.cas_url=https://cas.example.invalid` eklendi. Üretim `require_urls`
+  doğrulaması değiştirilmedi.
+- `test_meter_normalization_resume.py` içindeki doğrudan Parquet yazımına,
+  gerçek normalizasyon pipeline'ının kullandığı `_lum_*` metadata alanları
+  eklendi. `write_parquet_atomic` sözleşmesi değiştirilmedi.
+- Düzeltme sadece test fikstürleri, sürüm numarası ve dokümantasyondadır;
+  B1 çalışan çekim/durdurma/devam algoritmalarına dokunulmadı.
+- Windows için gerçek PyArrow, DuckDB ve PySide6 entegrasyon testleri halen
+  kullanıcı ortamında yeniden çalıştırılmalıdır.
+
+
+## 0.1.29 — 2026-11-02 (Paket B1 — Durdurma / Devam)
+
+- Onaylı sayaç/aylık/saatlik veri çekimlerine işbirlikçi durdurma ve aynı Run ID ile güvenli devam eklendi.
+- Dosya kilitlerine OS düzeyinde koruma ve doğrulanmış sahiplik; yalnız yaşa bakıp kilidi devralma kaldırıldı.
+- Veri Yönetimi'nde Durdur ve manuel devam listesi; eski kaynak/dönem/yenileme parametreleri reddedilir.
+- Eksik batch dosyaları tamamlanmış sayılmaz; durdurulan sonuçlar eksik durum etiketiyle gösterilir.
+- Normalize sayaç Parquet'inde tek aktif jenerasyon; manifest dosya listesi (string) ile batch listesi (dict) arasında ortak kaynak parmak izi kuralı.
+- Windows/SMB güvenlik ve rollback adımları: `docs/package-b1-stop-resume-windows.md`. B2 Çöp Kutusu **bu sürümde yoktur**.
+
+## 0.1.28 — 2026-10-27 (Paket A — filtre/takvim/açılış)
+
+- Dönem seçicisi tüm yüzeyi tıklanabilir takvim ve Türkçe ay adı.
+- Türkçe görünen tarihlerin parametreli SQL ile filtrelenmesi; ISO arama korunur.
+- On-demand, aratılabilir, en çok 100 benzersiz değer önerisi; orijinal değerle filtreleme.
+- Lazy screen initialization; GUI için kısa ömürlü manifest snapshot (10 sn) ve işlem sonrası invalidasyon.
+- Veri çekimi/normalizasyon kodu ve ham veriler değişmedi.
+
+## 0.1.27 — 2026-10-27 (Paket A)
+
+- Merkezi `temporal.py` ile saatli/saat olmadan tarih formatları ve İstanbul saat dilimi (yalnız timezone-aware girdilerde) eklendi.
+- `RunInfo.label` kullanıcıya dönük `gg.aa.yyyy - ss.dd` oldu. Çakışan dakika etiketlerine ayırt edici ek; seçili teknik Run ID `currentData`, tooltip ve sağ tık kopyalama ile korunur.
+- Veri Yönetimi `QDateEdit` / Türkçe takvim; `YYYY-MM` servis dönemi ve eski `normalize_period` sözleşmesi korunur.
+- Tablo `Qt.DisplayRole` kullanıcı formatını, `Qt.ToolTipRole` ve `Qt.UserRole` özgün değerleri gösterir. Filtreleme/sıralama SQL'ine dokunulmadı.
+- Excel gerçek tarih hücreleri `dd.mm.yyyy` ve `dd.mm.yyyy" - "hh.mm` ile yazılır, timezone Excel'e taşınmaz; streaming ve atomik dosya değiştirme sürer.
+- Testler ve Windows doğrulama talimatları: `docs/package-a-turkish-ui.md`. Canlı API çağrısı yoktur.
+
+
+## 0.1.26.post1 — 2026-10-27
+
+- `test_summary_meter_eic_fallback.py` içindeki SQLite alt sorgusunda garanti
+  edilmeyen `ORDER BY ROWID` kullanımı kaldırıldı. Beklenen sonuçlar
+  `Counter` ile, tekrar eden `NULL` değerleri korunarak doğrulanır.
+- Yalnızca test düzeltmesi yapıldı; üretim kodu, EIC dönüşümü ve servis
+  isteklerinin davranışı değiştirilmedi.
+
+## 0.1.26 — 2026-10-26
+
+- Üçüncü ekrandaki **üretim karşılaştırması** için `summary__meterId` alanı
+  boş veya kaynak Parquet şemasında yoksa, 40Z EIC sütunlarından türetilir.
+  `uniqueId`, `eic`, `etsoCode`, `uniqueId/eic` ve ayarlanmış sütun adı
+  desteklenir. 40Z olmayan/geçersiz kodlar reddedilir; mevcut dolu meterId
+  değiştirilmez. Eski summary run'ları yeniden indirilmeden ekranda
+  eşleşebilir; hiçbir ham Parquet yeniden yazılmaz.
+- E0 CLI aynı sanal dönüşümü kullanır: yeni teşhis ekranla aynı kurala göre
+  eşleşme sayısını hesaplar. v0.1.25 ile üretilen E0 baz sayıları bundan
+  dolayı değişebilir.
+- Onaylı sayaç servisinde `isLastVersion=True` ile **başarılı ama boş**
+  dönen sayaçlar, mevcut tekli sorgu adımından sonra bir kez daha
+  `isLastVersion: null` ile denenir. Yanıtta birden fazla sürüm gelirse
+  tarih/saat ve saat dilimine göre en yeni `version` seçilir; aynı sürümün
+  birden çok satırı varsa tamamı korunur. Geçersiz/karışık sürümler yanlış
+  seçilmek yerine hata kaydı oluşturur.
+- Sorgu zamanındaki iyileşme sadece **yeni onaylı sayaç run'larında** geçerlidir;
+  geçmişte `empty` olarak tamamlanmış ID'ler eski manifestlerde yeniden
+  işlenmez. Yeni dönem çekimi (Tam yenileme) gereklidir.
+- Saf SQL ve API payload regresyon testleri, eksik sürüm ve kronolojik
+  sıralama senaryoları ile Windows üzerinde çalıştırılabilecek tam Parquet
+  entegrasyon testleri eklendi. Canlı EPYS sorgusu yapılmadı.
+
+
+## 0.1.25 — 2026-10-12
+
+- 2. ekranın ilk açılışta ham onaylı sayaç kayıtlarını göstermesi düzeltildi;
+  aynı run için 3. ekranın kullandığı `approved_meter_normalized` varsa
+  2. ekranın varsayılan görünümü de aynı veri setidir.
+- Görünüm değiştirildiğinde sorgu, filtre ve Excel dışa aktarımı seçilen
+  normalize veya ham veri setini kullanır. Elle seçilmiş ham görünüm korunur.
+- `Tüm çekimler` seçeneğinde farklı run'lar arası tekrar toplama riski uyarısı
+  gösterilir; hiçbir ham veya normalize Parquet yeniden yazılmaz.
+- E0 CLI artık rapor klasörünün yanı sıra dosyaların tam yollarını yazdırır.
+  Mevcut `--output-dir` ile yerel, kolay erişilebilir klasör seçilebilir.
+- Yeni regresyon testleri: 2. ekran görünüm seçim politikası, kullanıcıdan
+  gelen Ağustos dönem parça/tam örneği ve rapor konumu bildirimi.
+
+## 0.1.24 — 2026-10-12
+
+- Onaylı sayaç 10'lu batch hata/boş döner veya bazı ID'leri atlar ise
+  eksik/hatalı sayaçlar tek tek (`meterIds: [id]`) sorgulanır.
+- Başarıyla alınmış ID'ler korunur; kalıcı hatalar tekil ID olarak saklanır.
+  Yeni run'larda sayaç bazlı tamamlanma işaretleri resume tekrarını azaltır.
+- Normalizasyonun sayaç+version kırılımı sayaç+etkin dönem kırılımına
+  düzeltildi; farklı version'lar aynı dönemde çift sayılmaz.
+- Geçerli tam dönem satırı parça toplamına önceliklidir. Tam satır yoksa
+  örtüşen parçalar toplanmaz ve incelenmesi gereken durum olarak kaydedilir.
+- Mevcut E0 teşhis aracı/üçüncü ekranın birleştirme kuralı değiştirilmedi.
+- Geçmiş run dosyaları ve normalize edilmiş eski datasetler otomatik
+  onarılmıyor: yeni Tam yenileme run'ı açılması gerekir.
+
+
+## 0.1.23.post1 (E0 Windows düzeltmesi) — 2026-10-12
+
+- Windows kurumsal hesaplarda symlink oluşturma izni yoksa (`WinError 1314`),
+  yalnız symlink gerektiren iki kaynak güvenliği testi atlanır; testlerin
+  diğer güvenlik kontrolleri korunur. Diğer I/O hataları gizlenmez.
+- Teşhis CLI dönem uyuşmazlığında manifestin gerçek dönemini içeren
+  `--period YYYY-AA` kullanım önerisini gösterir. Dönem koruması kaldırılmadı.
+- Veri çekme, 3. ekran birleştirme mantığı ve kaynak Parquet değiştirilmedi.
+
+## 0.1.23 (E0) — 2026-10-12
+
+- Üçüncü ekran eşleştirmesine dokunmadan salt okunur teşhis CLI eklendi:
+  `scripts/diagnose_merge.py`.
+- Seçili LÜM özet ve onaylı sayaç run çiftinde mevcut ID+dönem eşitliğinin
+  eşleşen/eşleşmeyen satırları, çoklu versiyon/fan-out ve aday nedenleri sayılır.
+- Yerel atomik rapor: `summary.json`, maskeli `examples.csv`, tüm
+  eşleşmeyen özet satırlarını içeren `unmatched_details.parquet`.
+- CAS/EPYS sorgusu, veri seti yenileme, kaynak Parquet/manifest yazma yoktur.
+- Paket A–D kullanıcı arayüzü geliştirmeleri ve E1 hata düzeltmesi henüz
+  uygulanmadı; Windows gerçek veri doğrulaması gereklidir.
+
+## 0.1.22 (A1) — 2026-10-09
+
+- 4. ekran saatlik üretim/tüketim teşhisine `--dataset` ve `--worker-levels` eklendi.
+- Aynı aylık özet `run_id` ve örnek ID kümesiyle sıralı turlar; hata olursa sonraki tur durur.
+- Varsayılanda kapalı güvenli HTTP istek telemetrisi ve tur bazlı atomik JSON raporu eklendi.
+- Parquet, ETL checkpoint, veri depolama, canlı servis URL'leri ve TLS/timeout ayarları değiştirilmedi.
+- A2 kilit ve A3 devam düzenlemeleri bu pakete dahil değildir.
+
+
+## 0.1.21 — 2026-10-08
+
+- 4 numaralı üretim/tüketim çekimindeki hız farkını yerelde karşılaştırmak için
+  sınırlı örnekli, önce önizleme gösteren tanı scripti eklendi.
+- Script aynı saatlik POST ve sayfalamayı kullanır; ID, süre, satır, sayfa
+  sayısı ve hata türünü ölçer. ETL verisi yazmaz; `--execute` olmadan canlı
+  servis sorgusu yapmaz. Canlı performans testi kullanıcı ortamına bırakıldı.
+
+## 0.1.20 — 2026-10-06
+
+- 4 numaralı üretim ve tüketim işlemleri ile sonuç ekranları ayrıldı; birleşik
+  çekim seçeneği kaldırıldı. 5. ve 6. başlıklar güncellendi.
+- 5/6 çekimleri için ayrı yazma kuyruğu sınırı (varsayılan 1) ve HTTP future
+  çarpanı (varsayılan 3) eklendi. Kuyruk kapasite dolmadan bloke edilerek
+  bellekte bekleyen büyük batch sayısı azaltıldı.
+- Yerel Parquet, ortak alana kopya, manifest ve yazıcı bekleme süreleri
+  ilerleme günlüğünde raporlanır. Canlı serviste hız ölçümü yapılmadı.
+- Batch manifesti uygulanırken önceki bütün sonuçlar tekrar sayılmaz;
+  güncel hata sayısı yeni batch'e göre artımlı tutulur.
+
+## 0.1.19 — 2026-10-02
+
+- Onaylı sayaç yanıtındaki `effectiveDate` saatlik POST isteğinde `period`
+  alanına aktarılır. `version` ve `meterId` aynı satırdan alınır; okuma tipi
+  yönlendirmesi korunur.
+- 0.1.18'in onaylı sayaç yanıtında yanlışlıkla `period` arayan doğrulaması
+  `effectiveDate` olarak düzeltildi. Kaydedilmiş onaylı sayaç verisinde
+  `effectiveDate` varsa yeniden çekilmesi gerekmez.
+- Yerel teşhis aracı `check_approved_meter_effective_date.py` olarak güncellendi.
+
+## 0.1.18 — 2026-10-02
+
+- Saatlik sayaç isteği `period` alanını yalnız ham onaylı sayaç yanıtından
+  alır. Önceki 0.1.17 sürümündeki `_lum_request_period` / `_lum_period`
+  otomatik doldurması geri alındı.
+- Yeni onaylı sayaç çekiminde yanıttaki `period` eksik veya boş ise ilgili
+  istek grubu hata kaydı olur; Parquet'e sessizce eksik kayıt yazılmaz.
+- `scripts/check_approved_meter_period.py` mevcut Parquet dosyalarındaki
+  `period` sütunu ve boş değer sayısını internete bağlanmadan raporlar.
+
+## 0.1.17 — 2026-10-02
+
+- Ham onaylı sayaç yanıtında `period` bulunmadığında kaynak dönemi
+  `_lum_request_period`, eski çekimlerde ise onaylı sayaç çekiminin
+  `_lum_period` bilgisinden alınır. `version` ve `meterId` yine her
+  ham satırdan alınır. Eski onaylı sayaç çekimlerinin yeniden alınması gerekmez.
+- Yeni onaylı sayaç çekimlerine istek dönemi ayrıca kaydedilir; farklı
+  çekim dönemine ait metadata görülürse yanlış istek yerine hata verilir.
+
+## 0.1.16 — 2026-10-02
+
+- Ham onaylı sayaç `readingType.key` değeri `SINGLE_PHASE` veya
+  `THREE_PHASE` ise aynı `period/version/meterId` POST payload'ı ayrı
+  `approved_meter_phase_hourly_url` servisine gönderilir.
+- Diğer okuma tipleri mevcut `approved_meter_hourly_url` servisine gider.
+  5. ve 6. ekranlar ayrı katalog gruplarında tutulur; eski karma çekimler
+  korunur fakat yeni ekranlara karıştırılmaz.
+- Okuma tipi yoksa sonraki satırların tipinin Parquet'te kaybolmaması için
+  ham onaylı sayaçlarda `Okuma Tipi` kolonu her satırda oluşturulur.
+- Aynı kaynak üçlüsünde çelişen okuma tipleri varsa yanlış URL'ye istek
+  göndermek yerine açıklayıcı hata üretilir.
+
+## 0.1.15 — 2026-09-29
+
+- Onaylı sayaç saatlik isteğinin `period`, `version`, `meterId` değerleri
+  aynı ham onaylı sayaç satırından alınır; kayıtta `period` yoksa artık
+  seçilen çekim ayı ile otomatik doldurulmaz, işlem açıklayıcı hatayla durur.
+- Saatlik istek hataları gönderilen üçlüyü ve kaynak run_id'yi gösterir.
+- `scripts/check_meter_hourly_sources.py` seçilen sayaçların üçlülerini
+  yalnız yerel kayıtlardan listeler; EPYS isteği yapmaz.
+
+## 0.1.14 — 2026-09-29
+
+- HTTP 400/500 yanıtlarında varsa EPYS `errors`, `message` ve `correlationId`
+  bilgileri Hata Kayıtları ekranındaki hata metnine eklenir.
+- 5. ekranın POST isteği korunur. Eski GET sürümündeki başarısız kaynaklar
+  "Eksik/hatalı ID'leri tamamla" ile yeniden denenebilir.
+
+## 0.1.13 — 2026-09-25
+
+- Saatlik onaylı sayaç çekimi ve teşhis scripti doğrulanan POST yöntemine geçirildi.
+- Üçlü anahtar ve sayfalama korunarak 31 yerel test geçti.
+
+## 0.1.12
+
+- items alanı eksik yanıtın boş veri sayılması düzeltildi.
+- Saatlik loglara verili/boş/hatalı sayaçları eklendi.
+- En fazla üç GET yapan teşhis scripti eklendi.
+- Kaynak üçlü aktarımı ve şema hatası test edildi: 31 passed.
+
+## 0.1.11 — 2026-09-24
+
+- Onaylı sayaç full seçiminde koşulsuz resume hatası düzeltildi.
+- Full/missing arayüz seçimi ve pipeline parametresi için regresyon testleri eklendi.
+- 29 test geçti.
+
+## 0.1.9 — 2026-09-22
+
+- Saatlik Parquet sıkıştırması ve şema okuması yerel diske alındı.
+- Kapalı dosya 4 MiB bloklarla geçici ortak dosyaya kopyalanıp yayımlanıyor.
+- Başarısız aktarımda yerel dosya korunuyor; otomatik yeniden aktarım yok.
+- Kuyruk sayacı yalnız bitmemiş işleri sayıyor; son aktarım aşaması gösteriliyor.
+- Yerel testler: 24 passed.
+
+## 0.1.8 — 2026-09-22
+
+- Saatlik HTTP istekleri ile ortak alana Parquet/checkpoint yazımı birbirinden
+  ayrıldı. Tek ve sıralı arka plan yazıcısı çalışırken istek sonuçları işlenmeye
+  devam ediyor; `hourly_write_queue_size` RAM kullanımını sınırlandırıyor.
+- Saatlik ilerleme mesajına toplam satır, ortalama ID/sn ve bekleyen yazma
+  kuyruğu bilgileri eklendi. Böylece darboğazın servis mi disk mi olduğu izlenebiliyor.
+- Tamamlanan kaynak ID'leri çalışma sonunda kompakt `_completed_sources.json`
+  indeksine yazılıyor. Sonraki “yalnız eksikleri çek” çalışması yüzlerce batch
+  manifestini ortak ağdan yeniden okumuyor; eski çekimler için fallback korunuyor.
+- v0.1.7 onaylı sayaç normalizasyonu ve yarım çekime devam düzeltmeleri korundu.
+- Otomatik test sonucu: `22 passed`.
+
+## 0.1.7 — 2026-09-21
+
+- Onaylı sayaç normalizasyonunda ham Parquet dosyalarının her partition için
+  yeniden taranması kaldırıldı. Veri ortak alandan bir kez okunup aynı DuckDB
+  hash kuralıyla bellekte partition'lara ayrılıyor.
+- 8.424/8.424 gibi servis isteği tamamlanma noktasından sonra arayüz artık
+  “normalizasyon hazırlanıyor” ve partition ilerlemesini açıkça gösteriyor.
+- Aynı dönemde yarım kalmış onaylı sayaç çalışması varsa GUI aynı `run_id` ile
+  otomatik devam ediyor; tamamlanmış request'ler yeniden gönderilmiyor.
+- Normalizasyonun tek seferlik ham veri okuması hata verirse ayrıntı Hata
+  Kayıtları ekranına yazılıyor ve süreç sonsuza kadar çalışıyor görünmüyor.
+- Otomatik test sonucu: `22 passed`.
+
+## 0.1.6 — 2026-09-21
+
+- Onaylı sayaç ekranı, seçilen çekimde gerçekten bulunan ham/normalize
+  görünümleri otomatik listeliyor ve satır sayılarını seçim alanında gösteriyor.
+- Parquet veya şema açılamadığında genel mesaj yerine gerçek yerel hata ekranın
+  altında ve tooltip içinde gösteriliyor.
+- Onaylı sayaç çekimine bağımsız `approved_meter_max_workers` ve
+  `approved_meter_pending_factor` ayarları eklendi; varsayılan worker sayısı 15.
+- Veri Yönetimi logunda başlatılan işin worker sayısı gösteriliyor.
+- Aynı bilgisayarda uygulama zorla kapandığında kalan kilit, PID artık yaşamıyorsa
+  12 saat beklemeden güvenli biçimde kurtarılıyor. Gerçek çalışan süreç korunuyor.
+- Otomatik test sonucu: `22 passed`.
+
+## 0.1.5 — 2026-09-21
+
+- LÜM özet, onaylı sayaç ve saatlik detay çalışmalarının hata kayıtlarını dönem
+  ve çekim bazında gösteren, filtreleyen ve Excel'e aktaran Hata Kayıtları ekranı eklendi.
+- Saatlik detay çekimine bağımsız `hourly_max_workers` ayarı eklendi; varsayılan
+  değer 15 oldu.
+- HTTP istekleri ortak diske checkpoint yazılırken daha uzun süre ilerleyebilsin
+  diye sınırlı bekleyen iş kuyruğu genişletildi.
+- Saatlik checkpoint sıklığı 100 ID'den 250 ID'ye çıkarılarak ortak ağdaki küçük
+  dosya ve metadata yazma sayısı azaltıldı.
+- Windows/Python 3.14 için adım adım EXE oluşturma ve ekip dağıtım rehberi eklendi.
+- Build scripti sürümlü Windows ZIP dağıtım paketini otomatik oluşturuyor.
+- Otomatik test sonucu: `20 passed`.
+
+## 0.1.4 — 2026-09-17
+
+- Sonuç gösterildikten sonra devam eden yükleme göstergesi düzeltildi; başarı ve
+  hata yolları arayüz kilidini doğrudan kaldırıyor.
+- Çok kolonlu tablolarda arayüzü uzun süre kilitleyen otomatik kolon genişliği
+  hesabı kaldırıldı; sabit başlangıç genişliği ve elle boyutlandırma kullanılıyor.
+- Ekranlara 100, 250, 500 ve 1000 seçenekli satır limiti eklendi.
+- Arka plan işçilerinin yaşam döngüsü açıkça korunarak Windows/PySide sinyal
+  gecikmelerine karşı dayanıklılık artırıldı.
+- DuckDB sorgu thread sayısı `desktop.query_threads` ayarıyla kontrol ediliyor.
+- Otomatik test sonucu: `17 passed`.
+
+## 0.1.3 — 2026-09-17
+
+- Filtre kolonları ilk veri sorgusundan önce arka planda yükleniyor.
+- Parquet şemaları manifestte ve kullanıcıya özel yerel önbellekte tutuluyor.
+- Normal sayfalama pahalı tam satır sayımını çalıştırmıyor; kesin toplam isteğe
+  bağlı hale getirildi.
+- İlk LÜM ekranında varsayılan görünüm üretim oldu; dört veri setinin birleşimi
+  açıkça daha yavaş olarak etiketlendi.
+- Checkpoint manifest güncellemesindeki tekrarlı tam tarama kaldırıldı.
+- Varsayılan checkpoint boyutları daha az ve daha büyük Parquet dosyası
+  oluşturacak şekilde yükseltildi.
+- Otomatik test sonucu: `15 passed`.
+
+## 0.1.2 — 2026-09-17
+
+- Python 3.14 proje metadata'sında desteklenen sürümlere eklendi.
+- Python 3.14 için pandas 2.3.3+, NumPy 2.4+ ve PyArrow 24+ seçimi tanımlandı.
+- PySide6, DuckDB, PyInstaller ve geliştirme bağımlılıkları 3.14 uyumlu
+  aralıklara güncellendi.
+- Kurulum ve test komutları `py -3.14` kullanacak şekilde yenilendi.
+- Python uyumluluk metadata'sı için otomatik test eklendi.
+
+## 0.1.1 — 2026-09-17
+
+- Windows `MAX_PATH` sınırına takılan Parquet geçici dosya adları kısaltıldı.
+- JSON ve Excel atomik yazımlarında da aynı kısa geçici dosya yaklaşımı uygulandı.
+- Yeni çekimlerin `run_id` değeri, klasör yolunu gereksiz uzatmayacak biçimde kısaltıldı.
+- Windows uzun-yol senaryosu için regresyon testi eklendi.
+- Bağımlılık aralıkları Python 3.12–3.13 hedefi için sabitlendi.
+- Test sonucu: `11 passed`.

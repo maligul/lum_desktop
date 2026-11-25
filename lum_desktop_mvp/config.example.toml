@@ -1,0 +1,85 @@
+# Bu dosyayı config.toml adıyla EXE dosyalarının yanına kopyalayın.
+# TOML tek tırnaklı metinlerinde Windows ters eğik çizgileri ayrıca kaçırılmaz.
+
+[paths]
+common_root_dir = '\\sirket_ortak\lum_birimi\LUM'
+local_cache_dir = ''
+
+[auth]
+cas_url = ''
+ticket_path = '/v1/tickets'
+# CAS icin bagimsiz timeout: 60 saniye. EPYS veri timeout'undan farklidir.
+tgt_timeout_seconds = 60
+username_env = 'EPYS_USERNAME'
+password_env = 'EPYS_PASSWORD'
+token_valid_minutes = 45
+token_refresh_minutes = 40
+
+[http]
+verify_ssl = true
+ca_bundle = ''
+connect_timeout_seconds = 15
+read_timeout_seconds = 180
+max_attempts = 5
+backoff_factor = 1.0
+pool_connections = 20
+pool_maxsize = 20
+
+[services]
+approved_meter_hourly_url = ""
+approved_meter_phase_hourly_url = "" # SINGLE_PHASE ve THREE_PHASE saatlik servisi
+all_tax_no_url = ''
+monthly_production_url = ''
+monthly_consumption_url = ''
+monthly_irregularity_url = ''
+approved_meter_url = ''
+hourly_production_url = ''
+hourly_consumption_url = ''
+hourly_irregularity_url = ''
+hourly_irregularity_enabled = false
+hourly_production_id_parameter = 'id'
+hourly_consumption_id_parameter = 'id'
+hourly_irregularity_id_parameter = 'id'
+approved_meter_ids_parameter = 'meterIds'
+
+[columns]
+facility_group_detail_id = 'facilityGroupDetailId'
+meter_reading_company_id = 'meterReadingCompanyId'
+production_eic = 'uniqueId'
+consumption_eic = 'eic'
+summary_meter_id = 'meterId'
+approved_meter_id = 'meterId'
+production_detail_id = 'id'
+consumption_detail_id = 'id'
+irregularity_detail_id = 'id'
+
+[etl]
+tax_groups_page_size = 1000
+approved_meter_hourly_page_size = 800
+max_workers = 10
+approved_meter_max_workers = 15
+approved_meter_pending_factor = 10
+hourly_max_workers = 15
+hourly_pending_factor = 10
+hourly_write_queue_size = 2
+approved_meter_hourly_write_queue_size = 1
+approved_meter_hourly_pending_factor = 3
+hourly_local_staging = true
+hourly_staging_dir = ""
+monthly_checkpoint_every = 2000
+hourly_checkpoint_every = 250
+approved_meter_checkpoint_every = 100
+monthly_page_size = 100000
+facility_page_size = 10000
+hourly_page_size = 2000
+approved_meter_page_size = 10000
+approved_meter_batch_size = 10
+approved_meter_request_sleep_seconds = 0.08
+approved_meter_normalization_partitions = 32
+lock_stale_hours = 12
+
+[desktop]
+page_size = 500
+query_threads = 8
+hourly_excel_export_limit = 1000000
+default_excel_export_limit = 5000000
