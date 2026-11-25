@@ -1,0 +1,3 @@
+[console_scripts]
+lum-desktop = lum_app.desktop.app:main
+lum-etl = lum_app.cli:main

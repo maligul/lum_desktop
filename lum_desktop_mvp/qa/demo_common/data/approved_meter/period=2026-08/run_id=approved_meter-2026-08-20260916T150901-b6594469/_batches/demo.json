@@ -1,0 +1,30 @@
+{
+  "batch_name": "demo",
+  "committed_at": "2026-09-16T12:09:01.779977+00:00",
+  "files": {
+    "approved_meter": [
+      {
+        "path": "data/approved_meter/period=2026-08/run_id=approved_meter-2026-08-20260916T150901-b6594469/approved_meter/batch=demo/part-00000.parquet",
+        "rows": 2
+      }
+    ],
+    "approved_meter_normalized": [
+      {
+        "path": "data/approved_meter/period=2026-08/run_id=approved_meter-2026-08-20260916T150901-b6594469/approved_meter_normalized/batch=demo/part-00000.parquet",
+        "rows": 2
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "dataset": "approved_meter",
+      "source_id": "demo",
+      "status": "success"
+    },
+    {
+      "dataset": "approved_meter_normalized",
+      "source_id": "partition=demo",
+      "status": "success"
+    }
+  ]
+}

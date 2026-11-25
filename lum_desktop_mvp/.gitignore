@@ -1,0 +1,16 @@
+# Yerel yapilandirma ve gizli/kurum ici bilgiler
+config.toml
+*.pem
+*.crt
+# Python / ortam
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Derleme ciktilari
+build/
+dist/
+release/
+# Yerel teshis ve rapor ciktilari
+LUM_Raporlar/
+*.log

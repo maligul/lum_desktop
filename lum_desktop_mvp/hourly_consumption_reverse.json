@@ -1,0 +1,4912 @@
+{
+  "schema_version": 2,
+  "period": "2026-08",
+  "source_monthly_run_id": "r-20260924T140930-e2d4128c",
+  "sample_per_dataset": 50,
+  "sample_ids_by_dataset": {
+    "consumption": [
+      "1283424",
+      "1413947",
+      "1255715",
+      "1364495",
+      "1228177",
+      "1280334",
+      "1452592",
+      "1413933",
+      "1293074",
+      "1232947",
+      "1414031",
+      "1306153",
+      "1306508",
+      "1366116",
+      "1322555",
+      "1453451",
+      "1378004",
+      "1379362",
+      "1417187",
+      "1206186",
+      "1449839",
+      "1415787",
+      "1396404",
+      "1284842",
+      "1411280",
+      "1406635",
+      "1279061",
+      "1464509",
+      "1449450",
+      "1308763",
+      "1365544",
+      "1460048",
+      "1414619",
+      "1370125",
+      "1366225",
+      "1278524",
+      "1438963",
+      "1400866",
+      "1230468",
+      "1289197",
+      "1420605",
+      "1454845",
+      "1466376",
+      "1368491",
+      "1406869",
+      "1451056",
+      "1378446",
+      "1477646",
+      "1232307",
+      "1401764"
+    ]
+  },
+  "dataset_selection": "consumption",
+  "worker_levels": [
+    12,
+    8,
+    4
+  ],
+  "workers": 4,
+  "page_size": 2000,
+  "max_pages": 3,
+  "max_attempts": 1,
+  "read_timeout_seconds": 180,
+  "measurements": "Includes first-request connection/auth effects; no hidden warm-up request.",
+  "transport_retries": "Per-event retries unknown where null; max_attempts is not physical request count.",
+  "rounds": [
+    {
+      "round_index": 1,
+      "workers": 12,
+      "elapsed_seconds": 13.1974,
+      "summary": [
+        {
+          "dataset": "consumption",
+          "sampled": 50,
+          "success": 50,
+          "empty": 0,
+          "errors": {},
+          "success_median_seconds": 1.42,
+          "success_p90_seconds": 4.98,
+          "all_max_seconds": 13.11,
+          "success_avg_rows": 744,
+          "success_avg_pages": 1,
+          "multi_page_ids": 0,
+          "workers": 12,
+          "elapsed_seconds": 13.1974,
+          "success_per_second": 3.7886,
+          "completed_per_second": 3.7886,
+          "rows_per_second": 2818.7361,
+          "success_mean_seconds": 2.4705,
+          "p50_seconds": 1.423,
+          "p90_seconds": 5.0976,
+          "p95_seconds": 8.3086,
+          "p99_seconds": 11.4444,
+          "success_max_seconds": 13.106,
+          "percentile_method": "linear_interpolation_n_minus_1"
+        }
+      ],
+      "requests": [
+        {
+          "dataset": "consumption",
+          "source_id": "1378004",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.001
+          ],
+          "seconds": 2.001
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1411280",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.124
+          ],
+          "seconds": 2.124
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1284842",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.17
+          ],
+          "seconds": 2.17
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1228177",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.284
+          ],
+          "seconds": 2.284
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1400866",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.28
+          ],
+          "seconds": 2.28
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1420605",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.382
+          ],
+          "seconds": 2.382
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1279061",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.375
+          ],
+          "seconds": 2.375
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1452592",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.522
+          ],
+          "seconds": 2.523
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1453451",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            3.085
+          ],
+          "seconds": 3.085
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414031",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.235
+          ],
+          "seconds": 1.235
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1379362",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.201
+          ],
+          "seconds": 1.201
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1396404",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.01
+          ],
+          "seconds": 1.01
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414619",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.188
+          ],
+          "seconds": 1.188
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1401764",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.206
+          ],
+          "seconds": 1.206
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378446",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.326
+          ],
+          "seconds": 1.326
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1451056",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.207
+          ],
+          "seconds": 1.207
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1280334",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.092
+          ],
+          "seconds": 1.092
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1466376",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.158
+          ],
+          "seconds": 2.158
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1206186",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.143
+          ],
+          "seconds": 1.143
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413933",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.129
+          ],
+          "seconds": 1.129
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406869",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.27
+          ],
+          "seconds": 1.27
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366225",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.519
+          ],
+          "seconds": 1.519
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1477646",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.208
+          ],
+          "seconds": 2.208
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1293074",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.428
+          ],
+          "seconds": 1.428
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1368491",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.166
+          ],
+          "seconds": 1.166
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1308763",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.214
+          ],
+          "seconds": 2.214
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232947",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            6.156
+          ],
+          "seconds": 6.156
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306153",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.679
+          ],
+          "seconds": 1.679
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1278524",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.311
+          ],
+          "seconds": 1.311
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1364495",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.418
+          ],
+          "seconds": 1.418
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1438963",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.187
+          ],
+          "seconds": 1.187
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1230468",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.316
+          ],
+          "seconds": 1.316
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1464509",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.05
+          ],
+          "seconds": 1.05
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406635",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.178
+          ],
+          "seconds": 1.178
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232307",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.994
+          ],
+          "seconds": 0.994
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1322555",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.261
+          ],
+          "seconds": 2.261
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413947",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.246
+          ],
+          "seconds": 1.246
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1370125",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.991
+          ],
+          "seconds": 1.991
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1283424",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.16
+          ],
+          "seconds": 1.16
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1255715",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.169
+          ],
+          "seconds": 1.169
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1365544",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.25
+          ],
+          "seconds": 1.25
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449839",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            8.899
+          ],
+          "seconds": 8.899
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449450",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.186
+          ],
+          "seconds": 1.186
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1415787",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.944
+          ],
+          "seconds": 4.944
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366116",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.287
+          ],
+          "seconds": 1.287
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306508",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.53
+          ],
+          "seconds": 1.53
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1289197",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.98
+          ],
+          "seconds": 4.98
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1454845",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            9.715
+          ],
+          "seconds": 9.715
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1417187",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            13.106
+          ],
+          "seconds": 13.106
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1460048",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            7.587
+          ],
+          "seconds": 7.587
+        }
+      ],
+      "api_events": [
+        {
+          "dataset": "consumption",
+          "source_id": "1378004",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.2807,
+          "http_seconds": 1.715222,
+          "json_seconds": 0.005027,
+          "validation_seconds": 9e-06,
+          "response_elapsed_seconds": 1.635235,
+          "body_bytes": 438824,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1411280",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.277864,
+          "http_seconds": 1.840554,
+          "json_seconds": 0.005129,
+          "validation_seconds": 9e-06,
+          "response_elapsed_seconds": 1.762172,
+          "body_bytes": 405049,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1284842",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.278164,
+          "http_seconds": 1.885593,
+          "json_seconds": 0.006425,
+          "validation_seconds": 8e-06,
+          "response_elapsed_seconds": 1.810099,
+          "body_bytes": 387001,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1228177",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.280895,
+          "http_seconds": 1.997988,
+          "json_seconds": 0.004217,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.90671,
+          "body_bytes": 454897,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1400866",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.276107,
+          "http_seconds": 1.999839,
+          "json_seconds": 0.003441,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.889987,
+          "body_bytes": 391809,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1420605",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.282618,
+          "http_seconds": 2.095723,
+          "json_seconds": 0.003635,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 2.018234,
+          "body_bytes": 414637,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1279061",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.278074,
+          "http_seconds": 2.094713,
+          "json_seconds": 0.002348,
+          "validation_seconds": 2e-06,
+          "response_elapsed_seconds": 2.018669,
+          "body_bytes": 384019,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1452592",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.27834,
+          "http_seconds": 2.241873,
+          "json_seconds": 0.002072,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 2.151799,
+          "body_bytes": 426624,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1453451",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.277804,
+          "http_seconds": 2.804895,
+          "json_seconds": 0.002412,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 2.735987,
+          "body_bytes": 401243,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414031",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 1.22868,
+          "json_seconds": 0.005814,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 1.149734,
+          "body_bytes": 419722,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1379362",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.196697,
+          "json_seconds": 0.003934,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.128625,
+          "body_bytes": 440223,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1396404",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.007048,
+          "json_seconds": 0.002382,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.95173,
+          "body_bytes": 400607,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414619",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.3e-05,
+          "http_seconds": 1.182432,
+          "json_seconds": 0.005237,
+          "validation_seconds": 7e-06,
+          "response_elapsed_seconds": 1.09408,
+          "body_bytes": 409508,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1401764",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.201141,
+          "json_seconds": 0.003937,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.128499,
+          "body_bytes": 385859,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378446",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 5e-06,
+          "http_seconds": 1.32296,
+          "json_seconds": 0.003055,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.234615,
+          "body_bytes": 427369,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1451056",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 1.201401,
+          "json_seconds": 0.005207,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.119318,
+          "body_bytes": 416521,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1280334",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.3e-05,
+          "http_seconds": 1.088431,
+          "json_seconds": 0.003656,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.020632,
+          "body_bytes": 398373,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1466376",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 2.154246,
+          "json_seconds": 0.0039,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 2.078994,
+          "body_bytes": 402734,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1206186",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.139219,
+          "json_seconds": 0.003274,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.0766,
+          "body_bytes": 368514,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413933",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 1.12745,
+          "json_seconds": 0.001789,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.054831,
+          "body_bytes": 395199,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406869",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 2.6e-05,
+          "http_seconds": 1.265797,
+          "json_seconds": 0.004211,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.091674,
+          "body_bytes": 381772,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366225",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.513962,
+          "json_seconds": 0.004645,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.43593,
+          "body_bytes": 434809,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1477646",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 2.204644,
+          "json_seconds": 0.002746,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 2.113296,
+          "body_bytes": 429544,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1293074",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.425716,
+          "json_seconds": 0.002293,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.340947,
+          "body_bytes": 426314,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1368491",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.164295,
+          "json_seconds": 0.00197,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.080418,
+          "body_bytes": 395284,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1308763",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 2.207799,
+          "json_seconds": 0.005771,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 2.107343,
+          "body_bytes": 431758,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232947",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.276381,
+          "http_seconds": 5.876211,
+          "json_seconds": 0.002856,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 5.77333,
+          "body_bytes": 436524,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306153",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.67415,
+          "json_seconds": 0.004526,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.607236,
+          "body_bytes": 426548,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1278524",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 1.309068,
+          "json_seconds": 0.001649,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.160776,
+          "body_bytes": 379211,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1364495",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.414446,
+          "json_seconds": 0.00342,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.347166,
+          "body_bytes": 436704,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1438963",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 1.184902,
+          "json_seconds": 0.001695,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.064501,
+          "body_bytes": 377615,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1230468",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.313813,
+          "json_seconds": 0.001649,
+          "validation_seconds": 2e-06,
+          "response_elapsed_seconds": 1.220747,
+          "body_bytes": 411668,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1464509",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.043183,
+          "json_seconds": 0.006633,
+          "validation_seconds": 8e-06,
+          "response_elapsed_seconds": 0.988345,
+          "body_bytes": 429381,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406635",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.172224,
+          "json_seconds": 0.005432,
+          "validation_seconds": 9e-06,
+          "response_elapsed_seconds": 1.093697,
+          "body_bytes": 410275,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232307",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 0.992047,
+          "json_seconds": 0.002026,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.955141,
+          "body_bytes": 330640,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1322555",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 2.257121,
+          "json_seconds": 0.003459,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 2.154445,
+          "body_bytes": 397277,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413947",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.241154,
+          "json_seconds": 0.004385,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.152911,
+          "body_bytes": 428777,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1370125",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.98619,
+          "json_seconds": 0.004408,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.841109,
+          "body_bytes": 417139,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1283424",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 1.157185,
+          "json_seconds": 0.002571,
+          "validation_seconds": 2e-06,
+          "response_elapsed_seconds": 1.078121,
+          "body_bytes": 386468,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1255715",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.167709,
+          "json_seconds": 0.001465,
+          "validation_seconds": 1e-06,
+          "response_elapsed_seconds": 1.101551,
+          "body_bytes": 327468,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1365544",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.243308,
+          "json_seconds": 0.005978,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.15791,
+          "body_bytes": 395742,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449839",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.279179,
+          "http_seconds": 8.615592,
+          "json_seconds": 0.003835,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 8.52519,
+          "body_bytes": 446961,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449450",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.183123,
+          "json_seconds": 0.002763,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.091243,
+          "body_bytes": 435165,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1415787",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 4.938127,
+          "json_seconds": 0.005761,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 4.818709,
+          "body_bytes": 438069,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366116",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.280823,
+          "json_seconds": 0.005578,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.137256,
+          "body_bytes": 429536,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306508",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.525767,
+          "json_seconds": 0.004066,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.410368,
+          "body_bytes": 426556,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1289197",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 4.975049,
+          "json_seconds": 0.004869,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 4.881662,
+          "body_bytes": 434214,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1454845",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 9.709405,
+          "json_seconds": 0.005391,
+          "validation_seconds": 7e-06,
+          "response_elapsed_seconds": 9.633684,
+          "body_bytes": 440222,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1417187",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 0.280209,
+          "http_seconds": 12.819554,
+          "json_seconds": 0.005561,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 12.710037,
+          "body_bytes": 439936,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1460048",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 7.583982,
+          "json_seconds": 0.002879,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 7.499141,
+          "body_bytes": 436196,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        }
+      ],
+      "api_timing_summary": {
+        "events": 50,
+        "auth_refresh_attempts": 0,
+        "unknown_transport_retry_events": 0,
+        "known_transport_retries": 0,
+        "total_body_bytes": 20586505,
+        "tgt_seconds_sum": 3.3467,
+        "tgt_seconds_p95": 0.2805,
+        "http_seconds_sum": 119.9725,
+        "http_seconds_p95": 8.1514,
+        "json_seconds_sum": 0.1914,
+        "json_seconds_p95": 0.0059,
+        "validation_seconds_sum": 0.0002,
+        "validation_seconds_p95": 0.0
+      },
+      "diagnostic_lost_count": 0
+    },
+    {
+      "round_index": 2,
+      "workers": 8,
+      "elapsed_seconds": 14.0431,
+      "summary": [
+        {
+          "dataset": "consumption",
+          "sampled": 50,
+          "success": 50,
+          "empty": 0,
+          "errors": {},
+          "success_median_seconds": 1.29,
+          "success_p90_seconds": 4.87,
+          "all_max_seconds": 5.69,
+          "success_avg_rows": 744,
+          "success_avg_pages": 1,
+          "multi_page_ids": 0,
+          "workers": 8,
+          "elapsed_seconds": 14.0431,
+          "success_per_second": 3.5605,
+          "completed_per_second": 3.5605,
+          "rows_per_second": 2648.9863,
+          "success_mean_seconds": 1.9113,
+          "p50_seconds": 1.2925,
+          "p90_seconds": 4.8663,
+          "p95_seconds": 5.1544,
+          "p99_seconds": 5.5855,
+          "success_max_seconds": 5.686,
+          "percentile_method": "linear_interpolation_n_minus_1"
+        }
+      ],
+      "requests": [
+        {
+          "dataset": "consumption",
+          "source_id": "1284842",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.496
+          ],
+          "seconds": 1.496
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1228177",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.548
+          ],
+          "seconds": 1.548
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1420605",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.589
+          ],
+          "seconds": 1.589
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378004",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.742
+          ],
+          "seconds": 1.742
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1452592",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.88
+          ],
+          "seconds": 1.88
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1453451",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.441
+          ],
+          "seconds": 2.441
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1400866",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.052
+          ],
+          "seconds": 1.052
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1411280",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.149
+          ],
+          "seconds": 1.149
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1279061",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.282
+          ],
+          "seconds": 1.282
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414031",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.191
+          ],
+          "seconds": 1.191
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1379362",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.118
+          ],
+          "seconds": 1.118
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1401764",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.143
+          ],
+          "seconds": 1.143
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414619",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.301
+          ],
+          "seconds": 1.301
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1396404",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.046
+          ],
+          "seconds": 1.046
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1466376",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.213
+          ],
+          "seconds": 2.213
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378446",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.284
+          ],
+          "seconds": 1.284
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1451056",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.161
+          ],
+          "seconds": 1.161
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1280334",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.968
+          ],
+          "seconds": 0.968
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1417187",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            5.481
+          ],
+          "seconds": 5.481
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449839",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            5.686
+          ],
+          "seconds": 5.686
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1206186",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.123
+          ],
+          "seconds": 1.123
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413933",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.268
+          ],
+          "seconds": 1.268
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1477646",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.924
+          ],
+          "seconds": 1.924
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406869",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.099
+          ],
+          "seconds": 1.099
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1293074",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.925
+          ],
+          "seconds": 0.925
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366225",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.468
+          ],
+          "seconds": 1.468
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232947",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            5.32
+          ],
+          "seconds": 5.32
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1308763",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.023
+          ],
+          "seconds": 2.023
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1368491",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.174
+          ],
+          "seconds": 1.174
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1278524",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.199
+          ],
+          "seconds": 1.199
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306153",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.409
+          ],
+          "seconds": 1.409
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1364495",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.398
+          ],
+          "seconds": 1.398
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1454845",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.771
+          ],
+          "seconds": 4.771
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1438963",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.993
+          ],
+          "seconds": 0.993
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1230468",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.2
+          ],
+          "seconds": 1.2
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406635",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.026
+          ],
+          "seconds": 1.026
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1322555",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.33
+          ],
+          "seconds": 2.33
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1464509",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.202
+          ],
+          "seconds": 1.202
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232307",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.035
+          ],
+          "seconds": 1.035
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1255715",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.88
+          ],
+          "seconds": 0.88
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413947",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.241
+          ],
+          "seconds": 1.241
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1283424",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.441
+          ],
+          "seconds": 1.441
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1370125",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.146
+          ],
+          "seconds": 2.146
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1415787",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.865
+          ],
+          "seconds": 4.865
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1365544",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.311
+          ],
+          "seconds": 1.311
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449450",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.244
+          ],
+          "seconds": 1.244
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366116",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.973
+          ],
+          "seconds": 0.974
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1460048",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.952
+          ],
+          "seconds": 4.952
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306508",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.974
+          ],
+          "seconds": 1.974
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1289197",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.878
+          ],
+          "seconds": 4.878
+        }
+      ],
+      "api_events": [
+        {
+          "dataset": "consumption",
+          "source_id": "1284842",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 3e-06,
+          "http_seconds": 1.492351,
+          "json_seconds": 0.003707,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.44368,
+          "body_bytes": 387001,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1228177",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.543627,
+          "json_seconds": 0.004049,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.465375,
+          "body_bytes": 454896,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1420605",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 1.584635,
+          "json_seconds": 0.004121,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.512417,
+          "body_bytes": 414636,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378004",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 4e-06,
+          "http_seconds": 1.738155,
+          "json_seconds": 0.004046,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.637803,
+          "body_bytes": 438824,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1452592",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 3e-06,
+          "http_seconds": 1.87231,
+          "json_seconds": 0.007083,
+          "validation_seconds": 7e-06,
+          "response_elapsed_seconds": 1.769879,
+          "body_bytes": 426624,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1453451",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 3e-06,
+          "http_seconds": 2.436585,
+          "json_seconds": 0.004326,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 2.37221,
+          "body_bytes": 401243,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1400866",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 1.046559,
+          "json_seconds": 0.005241,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 0.99951,
+          "body_bytes": 391809,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1411280",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.14485,
+          "json_seconds": 0.004351,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.068299,
+          "body_bytes": 405049,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1279061",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.276479,
+          "json_seconds": 0.005692,
+          "validation_seconds": 7e-06,
+          "response_elapsed_seconds": 1.206481,
+          "body_bytes": 384019,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414031",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.4e-05,
+          "http_seconds": 1.185767,
+          "json_seconds": 0.004769,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.098271,
+          "body_bytes": 419722,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1379362",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 1.111687,
+          "json_seconds": 0.005465,
+          "validation_seconds": 7e-06,
+          "response_elapsed_seconds": 1.026723,
+          "body_bytes": 440223,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1401764",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.139711,
+          "json_seconds": 0.003484,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.058268,
+          "body_bytes": 385859,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414619",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 1.297752,
+          "json_seconds": 0.003011,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.214939,
+          "body_bytes": 409508,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1396404",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.044096,
+          "json_seconds": 0.001822,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.994843,
+          "body_bytes": 400607,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378446",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.279886,
+          "json_seconds": 0.00433,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.182019,
+          "body_bytes": 427369,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1466376",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 2.210261,
+          "json_seconds": 0.002895,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 2.129689,
+          "body_bytes": 402735,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1451056",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.158052,
+          "json_seconds": 0.003063,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.057664,
+          "body_bytes": 416520,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1280334",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 0.964324,
+          "json_seconds": 0.003714,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 0.920591,
+          "body_bytes": 398373,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1417187",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 3e-06,
+          "http_seconds": 5.475816,
+          "json_seconds": 0.004955,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 5.388017,
+          "body_bytes": 439936,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449839",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 2e-06,
+          "http_seconds": 5.681282,
+          "json_seconds": 0.004786,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 5.593215,
+          "body_bytes": 446961,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1206186",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.118637,
+          "json_seconds": 0.004517,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.042849,
+          "body_bytes": 368514,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413933",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.262274,
+          "json_seconds": 0.005736,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 1.205683,
+          "body_bytes": 395199,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1477646",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.919206,
+          "json_seconds": 0.004212,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.85407,
+          "body_bytes": 429544,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406869",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.095221,
+          "json_seconds": 0.002821,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.028884,
+          "body_bytes": 381772,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1293074",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 0.920627,
+          "json_seconds": 0.003809,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 0.872884,
+          "body_bytes": 426314,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366225",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.463502,
+          "json_seconds": 0.004426,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.379165,
+          "body_bytes": 434809,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232947",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 5.315262,
+          "json_seconds": 0.004247,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 5.239163,
+          "body_bytes": 436523,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1308763",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 2.01767,
+          "json_seconds": 0.00462,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.928749,
+          "body_bytes": 431758,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1368491",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 1.17214,
+          "json_seconds": 0.001777,
+          "validation_seconds": 2e-06,
+          "response_elapsed_seconds": 1.06748,
+          "body_bytes": 395284,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1278524",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.194715,
+          "json_seconds": 0.003778,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.11611,
+          "body_bytes": 379211,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306153",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.406326,
+          "json_seconds": 0.002671,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.308214,
+          "body_bytes": 426548,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1364495",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.39214,
+          "json_seconds": 0.005332,
+          "validation_seconds": 8e-06,
+          "response_elapsed_seconds": 1.321397,
+          "body_bytes": 436704,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1454845",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 4.766286,
+          "json_seconds": 0.004303,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 4.691317,
+          "body_bytes": 440222,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1438963",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 0.988886,
+          "json_seconds": 0.003798,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 0.939263,
+          "body_bytes": 377615,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1230468",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.196285,
+          "json_seconds": 0.00396,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.13055,
+          "body_bytes": 411668,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406635",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.023103,
+          "json_seconds": 0.003108,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.967292,
+          "body_bytes": 410275,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1322555",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 2.325891,
+          "json_seconds": 0.004141,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 2.248001,
+          "body_bytes": 397277,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1464509",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 1.198443,
+          "json_seconds": 0.003736,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.110511,
+          "body_bytes": 429381,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232307",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.030486,
+          "json_seconds": 0.003967,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.986733,
+          "body_bytes": 330641,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1255715",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 0.874264,
+          "json_seconds": 0.005126,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 0.827632,
+          "body_bytes": 327469,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413947",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.237142,
+          "json_seconds": 0.002963,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.15147,
+          "body_bytes": 428776,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1283424",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.434908,
+          "json_seconds": 0.005661,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.363928,
+          "body_bytes": 386468,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1370125",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 2.142152,
+          "json_seconds": 0.003444,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 2.071038,
+          "body_bytes": 417139,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1415787",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 4.858776,
+          "json_seconds": 0.005603,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 4.755385,
+          "body_bytes": 438070,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1365544",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.305651,
+          "json_seconds": 0.005046,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.221078,
+          "body_bytes": 395742,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449450",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 1.235991,
+          "json_seconds": 0.007342,
+          "validation_seconds": 7e-06,
+          "response_elapsed_seconds": 1.148758,
+          "body_bytes": 435165,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366116",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.4e-05,
+          "http_seconds": 0.97,
+          "json_seconds": 0.003162,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.916527,
+          "body_bytes": 429536,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1460048",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 4.950235,
+          "json_seconds": 0.001842,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 4.845059,
+          "body_bytes": 436196,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306508",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.970201,
+          "json_seconds": 0.004035,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.902751,
+          "body_bytes": 426556,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1289197",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 4.871504,
+          "json_seconds": 0.006587,
+          "validation_seconds": 7e-06,
+          "response_elapsed_seconds": 4.803207,
+          "body_bytes": 434213,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        }
+      ],
+      "api_timing_summary": {
+        "events": 50,
+        "auth_refresh_attempts": 0,
+        "unknown_transport_retry_events": 0,
+        "known_transport_retries": 0,
+        "total_body_bytes": 20586503,
+        "tgt_seconds_sum": 0.0004,
+        "tgt_seconds_p95": 0.0,
+        "http_seconds_sum": 95.3421,
+        "http_seconds_p95": 5.151,
+        "json_seconds_sum": 0.2107,
+        "json_seconds_p95": 0.0062,
+        "validation_seconds_sum": 0.0002,
+        "validation_seconds_p95": 0.0
+      },
+      "diagnostic_lost_count": 0
+    },
+    {
+      "round_index": 3,
+      "workers": 4,
+      "elapsed_seconds": 21.3312,
+      "summary": [
+        {
+          "dataset": "consumption",
+          "sampled": 50,
+          "success": 50,
+          "empty": 0,
+          "errors": {},
+          "success_median_seconds": 1.19,
+          "success_p90_seconds": 3.07,
+          "all_max_seconds": 4.97,
+          "success_avg_rows": 744,
+          "success_avg_pages": 1,
+          "multi_page_ids": 0,
+          "workers": 4,
+          "elapsed_seconds": 21.3312,
+          "success_per_second": 2.344,
+          "completed_per_second": 2.344,
+          "rows_per_second": 1743.9227,
+          "success_mean_seconds": 1.6647,
+          "p50_seconds": 1.185,
+          "p90_seconds": 3.097,
+          "p95_seconds": 4.7049,
+          "p99_seconds": 4.9313,
+          "success_max_seconds": 4.972,
+          "percentile_method": "linear_interpolation_n_minus_1"
+        }
+      ],
+      "requests": [
+        {
+          "dataset": "consumption",
+          "source_id": "1228177",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.384
+          ],
+          "seconds": 1.384
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378004",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.403
+          ],
+          "seconds": 1.403
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1420605",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.534
+          ],
+          "seconds": 1.534
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1284842",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.151
+          ],
+          "seconds": 1.151
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1452592",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.559
+          ],
+          "seconds": 1.559
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1417187",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            3.349
+          ],
+          "seconds": 3.349
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1279061",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.28
+          ],
+          "seconds": 1.28
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1411280",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.047
+          ],
+          "seconds": 1.047
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1453451",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.269
+          ],
+          "seconds": 2.269
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1400866",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.07
+          ],
+          "seconds": 1.07
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414031",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.157
+          ],
+          "seconds": 1.157
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449839",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.889
+          ],
+          "seconds": 4.889
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1379362",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.168
+          ],
+          "seconds": 1.168
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1401764",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.01
+          ],
+          "seconds": 1.01
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414619",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.875
+          ],
+          "seconds": 0.875
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1466376",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.749
+          ],
+          "seconds": 1.749
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1396404",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.86
+          ],
+          "seconds": 0.86
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378446",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.253
+          ],
+          "seconds": 1.253
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1451056",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.185
+          ],
+          "seconds": 1.185
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1280334",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.024
+          ],
+          "seconds": 1.024
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232947",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.972
+          ],
+          "seconds": 4.972
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1206186",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.133
+          ],
+          "seconds": 1.133
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413933",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.124
+          ],
+          "seconds": 1.124
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1477646",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.218
+          ],
+          "seconds": 2.218
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366225",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.287
+          ],
+          "seconds": 1.287
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1308763",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            2.191
+          ],
+          "seconds": 2.191
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406869",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.115
+          ],
+          "seconds": 1.115
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1293074",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.151
+          ],
+          "seconds": 1.151
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1454845",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.758
+          ],
+          "seconds": 4.758
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1368491",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.046
+          ],
+          "seconds": 1.046
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306153",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.392
+          ],
+          "seconds": 1.392
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1278524",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.147
+          ],
+          "seconds": 1.147
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1364495",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.359
+          ],
+          "seconds": 1.359
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1415787",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            3.009
+          ],
+          "seconds": 3.009
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1322555",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.548
+          ],
+          "seconds": 1.548
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1230468",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.155
+          ],
+          "seconds": 1.155
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1438963",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.038
+          ],
+          "seconds": 1.038
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1464509",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.927
+          ],
+          "seconds": 0.927
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406635",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.283
+          ],
+          "seconds": 1.283
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1370125",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.534
+          ],
+          "seconds": 1.534
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232307",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.052
+          ],
+          "seconds": 1.052
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413947",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            0.891
+          ],
+          "seconds": 0.891
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1460048",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            4.64
+          ],
+          "seconds": 4.64
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1255715",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.185
+          ],
+          "seconds": 1.185
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1283424",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.103
+          ],
+          "seconds": 1.103
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1365544",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.009
+          ],
+          "seconds": 1.009
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449450",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.139
+          ],
+          "seconds": 1.139
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1289197",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            3.069
+          ],
+          "seconds": 3.069
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366116",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.165
+          ],
+          "seconds": 1.165
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306508",
+          "status": "success",
+          "error_category": "",
+          "pages": 1,
+          "rows": 744,
+          "page_seconds": [
+            1.379
+          ],
+          "seconds": 1.379
+        }
+      ],
+      "api_events": [
+        {
+          "dataset": "consumption",
+          "source_id": "1228177",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 3e-06,
+          "http_seconds": 1.381752,
+          "json_seconds": 0.002348,
+          "validation_seconds": 2e-06,
+          "response_elapsed_seconds": 1.320455,
+          "body_bytes": 454896,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378004",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 3e-06,
+          "http_seconds": 1.401577,
+          "json_seconds": 0.001729,
+          "validation_seconds": 2e-06,
+          "response_elapsed_seconds": 1.343672,
+          "body_bytes": 438824,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1420605",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.531345,
+          "json_seconds": 0.002165,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.43425,
+          "body_bytes": 414637,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1284842",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 1.146998,
+          "json_seconds": 0.003992,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.07805,
+          "body_bytes": 387001,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1452592",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.554306,
+          "json_seconds": 0.004689,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 1.484648,
+          "body_bytes": 426624,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1417187",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 3.34321,
+          "json_seconds": 0.005141,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 3.263747,
+          "body_bytes": 439936,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1279061",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.275685,
+          "json_seconds": 0.004246,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 1.160658,
+          "body_bytes": 384019,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1411280",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 1.042506,
+          "json_seconds": 0.004366,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 0.986665,
+          "body_bytes": 405048,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1453451",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 2.263792,
+          "json_seconds": 0.004585,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 2.178042,
+          "body_bytes": 401243,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1400866",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.06626,
+          "json_seconds": 0.003361,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 0.974186,
+          "body_bytes": 391809,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414031",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 1.151362,
+          "json_seconds": 0.005008,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.063971,
+          "body_bytes": 419722,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449839",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 4.885459,
+          "json_seconds": 0.003037,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 4.805602,
+          "body_bytes": 446961,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1379362",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 1.160041,
+          "json_seconds": 0.007414,
+          "validation_seconds": 1.2e-05,
+          "response_elapsed_seconds": 1.08472,
+          "body_bytes": 440223,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1401764",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.006958,
+          "json_seconds": 0.002486,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 0.942107,
+          "body_bytes": 385859,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1414619",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 0.872663,
+          "json_seconds": 0.001752,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.8252,
+          "body_bytes": 409508,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1466376",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.742335,
+          "json_seconds": 0.00611,
+          "validation_seconds": 8e-06,
+          "response_elapsed_seconds": 1.644398,
+          "body_bytes": 402735,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1396404",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 0.857083,
+          "json_seconds": 0.003194,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.79972,
+          "body_bytes": 400607,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1378446",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 1.248585,
+          "json_seconds": 0.004319,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.148333,
+          "body_bytes": 427369,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1451056",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.3e-05,
+          "http_seconds": 1.178464,
+          "json_seconds": 0.006155,
+          "validation_seconds": 8e-06,
+          "response_elapsed_seconds": 1.081452,
+          "body_bytes": 416521,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1280334",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.017839,
+          "json_seconds": 0.006348,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 0.967045,
+          "body_bytes": 398373,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232947",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 4.967176,
+          "json_seconds": 0.004701,
+          "validation_seconds": 7e-06,
+          "response_elapsed_seconds": 4.892723,
+          "body_bytes": 436524,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1206186",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.5e-05,
+          "http_seconds": 1.129738,
+          "json_seconds": 0.003346,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.044633,
+          "body_bytes": 368514,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413933",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.8e-05,
+          "http_seconds": 1.120197,
+          "json_seconds": 0.003697,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.039872,
+          "body_bytes": 395199,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1477646",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.4e-05,
+          "http_seconds": 2.215383,
+          "json_seconds": 0.002567,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 2.139097,
+          "body_bytes": 429544,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366225",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.283811,
+          "json_seconds": 0.003362,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.212495,
+          "body_bytes": 434809,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1308763",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 2.187085,
+          "json_seconds": 0.003567,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 2.101585,
+          "body_bytes": 431758,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406869",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.112634,
+          "json_seconds": 0.001819,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.039706,
+          "body_bytes": 381772,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1293074",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.143182,
+          "json_seconds": 0.007213,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 1.045288,
+          "body_bytes": 426314,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1454845",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 4.752856,
+          "json_seconds": 0.004774,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 4.675745,
+          "body_bytes": 440222,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1368491",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.04248,
+          "json_seconds": 0.002938,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.982735,
+          "body_bytes": 395284,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306153",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 1.388531,
+          "json_seconds": 0.002899,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.30552,
+          "body_bytes": 426548,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1278524",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.2e-05,
+          "http_seconds": 1.143803,
+          "json_seconds": 0.002794,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.074789,
+          "body_bytes": 379211,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1364495",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.356818,
+          "json_seconds": 0.001774,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.275736,
+          "body_bytes": 436704,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1415787",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6.1e-05,
+          "http_seconds": 3.006674,
+          "json_seconds": 0.001812,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 2.929496,
+          "body_bytes": 438070,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1322555",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.544269,
+          "json_seconds": 0.003927,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.465133,
+          "body_bytes": 397277,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1230468",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 1.152927,
+          "json_seconds": 0.001882,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.073664,
+          "body_bytes": 411668,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1438963",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.035185,
+          "json_seconds": 0.003004,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.997351,
+          "body_bytes": 377615,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1464509",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 0.921481,
+          "json_seconds": 0.005128,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 0.860607,
+          "body_bytes": 429381,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1406635",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 8e-06,
+          "http_seconds": 1.27763,
+          "json_seconds": 0.00491,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.09156,
+          "body_bytes": 410274,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1370125",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.529949,
+          "json_seconds": 0.003979,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.457279,
+          "body_bytes": 417138,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1232307",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 1.048668,
+          "json_seconds": 0.002701,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.007755,
+          "body_bytes": 330640,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1413947",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 7e-06,
+          "http_seconds": 0.889587,
+          "json_seconds": 0.001759,
+          "validation_seconds": 2e-06,
+          "response_elapsed_seconds": 0.824544,
+          "body_bytes": 428777,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1460048",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 4.637478,
+          "json_seconds": 0.001922,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 4.566875,
+          "body_bytes": 436196,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1255715",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.179462,
+          "json_seconds": 0.0049,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.110275,
+          "body_bytes": 327469,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1283424",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.098871,
+          "json_seconds": 0.003573,
+          "validation_seconds": 4e-06,
+          "response_elapsed_seconds": 1.030286,
+          "body_bytes": 386468,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1365544",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 6e-06,
+          "http_seconds": 1.006802,
+          "json_seconds": 0.001721,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 0.96472,
+          "body_bytes": 395742,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1449450",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1.1e-05,
+          "http_seconds": 1.132832,
+          "json_seconds": 0.005389,
+          "validation_seconds": 6e-06,
+          "response_elapsed_seconds": 1.023248,
+          "body_bytes": 435164,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1289197",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 9e-06,
+          "http_seconds": 3.064364,
+          "json_seconds": 0.004736,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 2.887709,
+          "body_bytes": 434214,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1366116",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 5e-06,
+          "http_seconds": 1.158951,
+          "json_seconds": 0.006149,
+          "validation_seconds": 5e-06,
+          "response_elapsed_seconds": 1.078951,
+          "body_bytes": 429536,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        },
+        {
+          "dataset": "consumption",
+          "source_id": "1306508",
+          "page": 1,
+          "auth_attempt": 1,
+          "tgt_seconds": 1e-05,
+          "http_seconds": 1.376758,
+          "json_seconds": 0.002084,
+          "validation_seconds": 3e-06,
+          "response_elapsed_seconds": 1.296923,
+          "body_bytes": 426556,
+          "transport_retry_count": 0,
+          "status_code": 200,
+          "result": "success"
+        }
+      ],
+      "api_timing_summary": {
+        "events": 50,
+        "auth_refresh_attempts": 0,
+        "unknown_transport_retry_events": 0,
+        "known_transport_retries": 0,
+        "total_body_bytes": 20586503,
+        "tgt_seconds_sum": 0.0005,
+        "tgt_seconds_p95": 0.0,
+        "http_seconds_sum": 83.0338,
+        "http_seconds_p95": 4.7009,
+        "json_seconds_sum": 0.1875,
+        "json_seconds_p95": 0.0063,
+        "validation_seconds_sum": 0.0002,
+        "validation_seconds_p95": 0.0
+      },
+      "diagnostic_lost_count": 0
+    }
+  ],
+  "summary": [
+    {
+      "dataset": "consumption",
+      "sampled": 50,
+      "success": 50,
+      "empty": 0,
+      "errors": {},
+      "success_median_seconds": 1.19,
+      "success_p90_seconds": 3.07,
+      "all_max_seconds": 4.97,
+      "success_avg_rows": 744,
+      "success_avg_pages": 1,
+      "multi_page_ids": 0,
+      "workers": 4,
+      "elapsed_seconds": 21.3312,
+      "success_per_second": 2.344,
+      "completed_per_second": 2.344,
+      "rows_per_second": 1743.9227,
+      "success_mean_seconds": 1.6647,
+      "p50_seconds": 1.185,
+      "p90_seconds": 3.097,
+      "p95_seconds": 4.7049,
+      "p99_seconds": 4.9313,
+      "success_max_seconds": 4.972,
+      "percentile_method": "linear_interpolation_n_minus_1"
+    }
+  ],
+  "requests": [
+    {
+      "dataset": "consumption",
+      "source_id": "1228177",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.384
+      ],
+      "seconds": 1.384
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1378004",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.403
+      ],
+      "seconds": 1.403
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1420605",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.534
+      ],
+      "seconds": 1.534
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1284842",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.151
+      ],
+      "seconds": 1.151
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1452592",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.559
+      ],
+      "seconds": 1.559
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1417187",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        3.349
+      ],
+      "seconds": 3.349
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1279061",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.28
+      ],
+      "seconds": 1.28
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1411280",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.047
+      ],
+      "seconds": 1.047
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1453451",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        2.269
+      ],
+      "seconds": 2.269
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1400866",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.07
+      ],
+      "seconds": 1.07
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1414031",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.157
+      ],
+      "seconds": 1.157
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1449839",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        4.889
+      ],
+      "seconds": 4.889
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1379362",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.168
+      ],
+      "seconds": 1.168
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1401764",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.01
+      ],
+      "seconds": 1.01
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1414619",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        0.875
+      ],
+      "seconds": 0.875
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1466376",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.749
+      ],
+      "seconds": 1.749
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1396404",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        0.86
+      ],
+      "seconds": 0.86
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1378446",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.253
+      ],
+      "seconds": 1.253
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1451056",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.185
+      ],
+      "seconds": 1.185
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1280334",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.024
+      ],
+      "seconds": 1.024
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1232947",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        4.972
+      ],
+      "seconds": 4.972
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1206186",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.133
+      ],
+      "seconds": 1.133
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1413933",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.124
+      ],
+      "seconds": 1.124
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1477646",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        2.218
+      ],
+      "seconds": 2.218
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1366225",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.287
+      ],
+      "seconds": 1.287
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1308763",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        2.191
+      ],
+      "seconds": 2.191
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1406869",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.115
+      ],
+      "seconds": 1.115
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1293074",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.151
+      ],
+      "seconds": 1.151
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1454845",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        4.758
+      ],
+      "seconds": 4.758
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1368491",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.046
+      ],
+      "seconds": 1.046
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1306153",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.392
+      ],
+      "seconds": 1.392
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1278524",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.147
+      ],
+      "seconds": 1.147
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1364495",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.359
+      ],
+      "seconds": 1.359
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1415787",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        3.009
+      ],
+      "seconds": 3.009
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1322555",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.548
+      ],
+      "seconds": 1.548
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1230468",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.155
+      ],
+      "seconds": 1.155
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1438963",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.038
+      ],
+      "seconds": 1.038
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1464509",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        0.927
+      ],
+      "seconds": 0.927
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1406635",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.283
+      ],
+      "seconds": 1.283
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1370125",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.534
+      ],
+      "seconds": 1.534
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1232307",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.052
+      ],
+      "seconds": 1.052
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1413947",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        0.891
+      ],
+      "seconds": 0.891
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1460048",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        4.64
+      ],
+      "seconds": 4.64
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1255715",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.185
+      ],
+      "seconds": 1.185
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1283424",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.103
+      ],
+      "seconds": 1.103
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1365544",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.009
+      ],
+      "seconds": 1.009
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1449450",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.139
+      ],
+      "seconds": 1.139
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1289197",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        3.069
+      ],
+      "seconds": 3.069
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1366116",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.165
+      ],
+      "seconds": 1.165
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "1306508",
+      "status": "success",
+      "error_category": "",
+      "pages": 1,
+      "rows": 744,
+      "page_seconds": [
+        1.379
+      ],
+      "seconds": 1.379
+    }
+  ],
+  "stop_reason": "all_rounds_completed",
+  "elapsed_seconds": 21.3312
+}

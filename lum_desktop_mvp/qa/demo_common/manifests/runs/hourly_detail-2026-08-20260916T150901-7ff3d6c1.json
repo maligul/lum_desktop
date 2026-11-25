@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "app_version": "0.1.0",
+  "run_id": "hourly_detail-2026-08-20260916T150901-7ff3d6c1",
+  "group": "hourly_detail",
+  "period": "2026-08",
+  "status": "success",
+  "started_at": "2026-09-16T12:09:01.781266+00:00",
+  "finished_at": "2026-09-16T12:09:01.783630+00:00",
+  "extracted_at": "2026-09-16T15:09:01+03:00",
+  "created_by": "root",
+  "host": "localhost",
+  "parameters": {
+    "demo": true
+  },
+  "datasets": {
+    "production": {
+      "rows": 3,
+      "files": [
+        "data/hourly_detail/period=2026-08/run_id=hourly_detail-2026-08-20260916T150901-7ff3d6c1/production/batch=demo/part-00000.parquet"
+      ]
+    },
+    "consumption": {
+      "rows": 3,
+      "files": [
+        "data/hourly_detail/period=2026-08/run_id=hourly_detail-2026-08-20260916T150901-7ff3d6c1/consumption/batch=demo/part-00000.parquet"
+      ]
+    }
+  },
+  "error_count": 0
+}

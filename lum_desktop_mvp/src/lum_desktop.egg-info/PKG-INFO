@@ -1,0 +1,214 @@
+Metadata-Version: 2.4
+Name: lum-desktop
+Version: 0.1.3
+Summary: LÜM verilerini çekmek, saklamak, karşılaştırmak ve dışa aktarmak için masaüstü uygulaması
+Requires-Python: <3.15,>=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: PySide6<7,>=6.10
+Requires-Dist: duckdb<2,>=1.5
+Requires-Dist: pyarrow<22,>=17; python_version < "3.14"
+Requires-Dist: pyarrow<26,>=24; python_version >= "3.14"
+Requires-Dist: pandas<3,>=2.2; python_version < "3.14"
+Requires-Dist: pandas<4,>=2.3.3; python_version >= "3.14"
+Requires-Dist: numpy<2.4,>=1.26; python_version < "3.14"
+Requires-Dist: numpy<3,>=2.4; python_version >= "3.14"
+Requires-Dist: requests<3,>=2.32
+Requires-Dist: XlsxWriter>=3.2
+Provides-Extra: dev
+Requires-Dist: pytest<10,>=8; extra == "dev"
+Requires-Dist: pyinstaller<7,>=6.22; extra == "dev"
+Requires-Dist: ruff<1,>=0.14; extra == "dev"
+
+# LÜM Desktop MVP
+
+Sürüm: **0.1.3**
+
+LÜM özetleri, onaylı sayaç verileri ve saatlik detayları şirket ortak alanında
+saklayan; bütün sütunlarda filtreleme, karşılaştırma ve Excel dışa aktarma sunan
+PySide6 masaüstü uygulamasının ilk çalışan sürümüdür.
+
+## Bugünkü kapsam
+
+- TGT 45 dakika / güvenli yenileme 40 dakika yönetimi
+- Thread başına kalıcı HTTP oturumu, bağlantı havuzu, retry ve backoff
+- Dönem bazlı, ezilmeyen veri çekim snapshot'ları
+- Parça parça Parquet yazımı ve yarım kalan işlerde checkpoint/resume
+- LÜM üretim, tüketim ve usulsüzlük özetlerinin paralel çekimi
+- `uniqueId/eic` değerinden mevcut `[4:-1]` kuralıyla `meterId` üretimi
+- Sayaç okuyan kurum + 10'lu meter ID paketleriyle onaylı sayaç çekimi
+- İç içe JSON objelerinin genel olarak noktalı kolonlara açılması
+- `usageType`, `organization`, `meterReadingCompany`, `readingType` yardımcı kolonları
+- Full/partial onaylı sayaç normalizasyonu; düşük RAM için meterId hash bölümleri
+- DuckDB ile lazy filtreleme, sıralama, sayfalama ve dönem+sayaç ID merge
+- Excel sınırında otomatik çoklu sheet ve saatlik export üst sınırı
+- GUI'den manuel veri yenileme; kullanıcı adı/parola yalnız bellekte tutulur
+- Beşinci modül için boş ve bağımsız ekran noktası
+
+## Ekranlar
+
+1. **LÜM Özet Verileri:** VKN/grup, üretim, tüketim, usulsüzlük; tek çekim
+   veya tüm geçmiş çekimler.
+2. **Onaylı Sayaç Verileri:** Ham servis yanıtı veya full/partial normalize
+   görünüm.
+3. **Özet + Sayaç Karşılaştırması:** Dönem ve `meterId` üzerinden LEFT JOIN;
+   özet kolonları `summary__`, sayaç kolonları `meter__` önekini alır.
+4. **Saatlik Detay:** ID bazlı güncel görünüm, tek çekim veya tüm geçmiş;
+   yalnız filtrelenmiş Excel export.
+5. **Gelecek Modül:** Yeni ihtiyacın mevcut ekranları bozmadan eklenebilmesi
+   için ayrılmıştır.
+
+Her ekranda kolonlar dosyadan dinamik okunur. Yeni bir servis alanı geldiğinde
+kodda sabit kolon listesi güncellemek gerekmez; alan filtre listesine otomatik
+girer.
+
+## Ortak kök dizin
+
+`config.toml` içindeki tek parametre bütün ekipte aynı UNC konumunu gösterir:
+
+```toml
+[paths]
+common_root_dir = '\\sirket_ortak\lum_birimi\LUM'
+```
+
+Uygulama aşağıdaki yapıyı kendisi oluşturur:
+
+```text
+LUM/
+├─ data/
+│  ├─ monthly_summary/period=2026-08/run_id=.../
+│  │  ├─ tax_groups/
+│  │  ├─ production/
+│  │  ├─ consumption/
+│  │  └─ irregularity/
+│  ├─ approved_meter/period=2026-08/run_id=.../
+│  │  ├─ approved_meter/
+│  │  └─ approved_meter_normalized/
+│  └─ hourly_detail/period=2026-08/run_id=.../
+│     ├─ production/
+│     ├─ consumption/
+│     └─ irregularity/
+├─ manifests/runs/
+├─ locks/
+├─ jobs/{pending,running,completed,failed}/
+├─ logs/
+└─ exports/
+```
+
+Ortak alanda paylaşılan tek bir DuckDB dosyası bulunmaz. Parquet dosyaları
+ortak ve salt okunur veri katmanıdır; her kullanıcıdaki EXE kendi bellek-içi
+DuckDB sorgu motorunu kullanır. Böylece bağımsız bilgisayarların aynı DB
+dosyasına eşzamanlı yazma riski oluşmaz.
+
+## Kurulum ve geliştirme çalıştırması
+
+Python 3.14 (64-bit) ile:
+
+```text
+py -3.14 -m venv .venv
+.venv\Scripts\python.exe --version
+.venv\Scripts\python.exe -m pip install --upgrade pip
+.venv\Scripts\python.exe -m pip install -e ".[dev]"
+```
+
+Sürüm kontrolünde `Python 3.14.x` görülmelidir. Proje metadata'sı Python
+3.12–3.14 aralığını destekler; Python 3.14 kurulumunda pandas 2.3.3+, NumPy
+2.4+ ve PyArrow 24+ uyumlu paketleri otomatik seçer.
+
+`config.example.toml` dosyasını `config.toml` olarak kopyalayıp ortak kökü,
+CAS adresini ve servis URL'lerini doldurun. Gerçek kullanıcı adı/parolayı bu
+dosyaya yazmayın.
+
+```text
+.venv\Scripts\python.exe -m lum_app.desktop.app --config config.toml
+```
+
+Testler:
+
+```text
+.venv\Scripts\python.exe -m pytest -q
+```
+
+Beklenen sonuç: `15 passed`.
+
+Otomatik testlerde canlı URL kullanılmaz. HTTP katmanı sahte istemcilerle
+çalıştırılır; test suite şirket ağına veya EPYS'e bağlantı kurmaz.
+
+> Windows notu: `pytest` traceback'inde `C:\Python314\Lib\...` görülmesi bu
+> sürümde beklenen ve desteklenen durumdur.
+
+## 0.1.3 performans ayarları
+
+- Dönem/veri türü/çekim seçildiğinde filtre kolonları tam tablo sorgulanmadan
+  arka planda hazırlanır ve yerel şema önbelleğine alınır.
+- Normal `Sorgula` yalnız mevcut sayfayı ve sonraki sayfa işaretini okur. Tam
+  `COUNT(*)` taraması varsayılan olarak kapalıdır; gerektiğinde **Kesin toplamı
+  hesapla (yavaş)** seçeneği açılabilir.
+- Yeni çekimlerin manifestinde kolon şeması saklanır. Böylece filtre listesini
+  oluşturmak için Parquet dosyalarının yeniden taranması gerekmez.
+- Checkpointte bütün eski batch dosyalarının tekrar okunması kaldırılmıştır;
+  manifest artımlı güncellenir.
+- Küçük Parquet dosyası sayısını azaltan önerilen değerler:
+
+```toml
+[etl]
+max_workers = 15
+monthly_checkpoint_every = 2000
+approved_meter_checkpoint_every = 100
+hourly_checkpoint_every = 100
+```
+
+Mevcut `config.toml` otomatik değiştirilmez. Ağ ve servis tarafında 15 worker
+sorunsuz çalışıyorsa bu değer korunabilir. Eski sürümle oluşturulan çekimlerde
+ilk şema keşfi bir kez sürebilir; sonuç yerel önbelleğe alındığından sonraki
+açılışlar hızlanır.
+
+## 0.1.1 düzeltmesi
+
+Windows'ta derin kullanıcı/temp klasörlerinde görülebilen `FileNotFoundError`
+düzeltildi. Parquet/JSON/Excel atomik yazımlarında kısa geçici dosya adları ve
+daha kısa yeni `run_id` değerleri kullanılır. Eski çekimler okunmaya devam eder.
+
+Demo veri üretimi:
+
+```text
+.venv\Scripts\python.exe scripts\create_demo_data.py --root C:\Temp\LUM_DEMO
+```
+
+Ardından `config.toml` içindeki kökü aynı demo dizinine yönlendirin.
+
+## EXE oluşturma
+
+Windows geliştirme bilgisayarında:
+
+```text
+.venv\Scripts\python.exe scripts\build_windows.py
+```
+
+Çıktı `release/LUMDesktop/` altında **onedir** biçimindedir. Bu tercih açılışı
+hızlandırır ve her çalışmada geçici klasöre unpack işlemini önler. Son kullanıcı
+Python kurmaz; klasördeki `LUMDesktop.exe` dosyasını açar.
+
+## Veri geçmişi ve silinen kayıtlar
+
+Yenileme eski dosyayı değiştirmez. Her çalışmanın `run_id` ve
+`_lum_extracted_at` alanı vardır. Böylece 1 Haziran ve 7 Haziran çekimleri ayrı
+seçilebilir; “Tüm çekimler” görünümünde çekilme tarihi filtrelenerek eklenen,
+değişen veya artık gelmeyen kayıtlar analiz edilebilir.
+
+Saatlik veride varsayılan `missing` modu daha önce başarıyla çekilen detay
+ID'lerini tekrar çağırmaz. Tam karşılaştırma gerektiğinde `full` modu yeni bir
+çekim oluşturur.
+
+## Güvenlik ve çalışma notları
+
+- Kullanıcı adı/parola ortak klasöre, loga veya manifest dosyasına yazılmaz.
+- SSL doğrulaması varsayılan olarak açıktır. Kurumsal CA varsa `ca_bundle`
+  alanına sertifika yolu verilir; kalıcı `verify=False` kullanılmaz.
+- Aynı dönem/veri grubu için ikinci ETL çalışması kilitlenir. Çöken süreçten
+  kalan kilit yapılandırılan süreden sonra silinmek yerine `.stale` adına taşınır.
+- Hatalı servis istekleri ayrı `errors` datasetine yazılır; başarılı ID'ler
+  yeniden çekilmeden aynı `run_id` ile devam edilebilir.
+
+Henüz URL ve gerçek yanıt şemaları eklenmediği için bu paket bir **MVP/entegrasyon
+iskeleti**dir. `INPUT_NEEDED.md` içindeki örnekler tamamlandığında servis
+adaptörleri gerçek ortam yanıtlarına göre son kez sabitlenmelidir.

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "app_version": "0.1.0",
+  "run_id": "approved_meter-2026-08-20260916T150901-b6594469",
+  "group": "approved_meter",
+  "period": "2026-08",
+  "status": "success",
+  "started_at": "2026-09-16T12:09:01.775289+00:00",
+  "finished_at": "2026-09-16T12:09:01.780666+00:00",
+  "extracted_at": "2026-09-16T15:09:01+03:00",
+  "created_by": "root",
+  "host": "localhost",
+  "parameters": {
+    "demo": true
+  },
+  "datasets": {
+    "approved_meter": {
+      "rows": 2,
+      "files": [
+        "data/approved_meter/period=2026-08/run_id=approved_meter-2026-08-20260916T150901-b6594469/approved_meter/batch=demo/part-00000.parquet"
+      ]
+    },
+    "approved_meter_normalized": {
+      "rows": 2,
+      "files": [
+        "data/approved_meter/period=2026-08/run_id=approved_meter-2026-08-20260916T150901-b6594469/approved_meter_normalized/batch=demo/part-00000.parquet"
+      ]
+    }
+  },
+  "error_count": 0
+}

@@ -1,0 +1,30 @@
+{
+  "batch_name": "demo",
+  "committed_at": "2026-09-16T12:09:01.783027+00:00",
+  "files": {
+    "production": [
+      {
+        "path": "data/hourly_detail/period=2026-08/run_id=hourly_detail-2026-08-20260916T150901-7ff3d6c1/production/batch=demo/part-00000.parquet",
+        "rows": 3
+      }
+    ],
+    "consumption": [
+      {
+        "path": "data/hourly_detail/period=2026-08/run_id=hourly_detail-2026-08-20260916T150901-7ff3d6c1/consumption/batch=demo/part-00000.parquet",
+        "rows": 3
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "dataset": "production",
+      "source_id": "9001",
+      "status": "success"
+    },
+    {
+      "dataset": "consumption",
+      "source_id": "9002",
+      "status": "success"
+    }
+  ]
+}

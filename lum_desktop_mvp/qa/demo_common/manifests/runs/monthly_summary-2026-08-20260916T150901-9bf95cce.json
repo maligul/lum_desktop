@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "app_version": "0.1.0",
+  "run_id": "monthly_summary-2026-08-20260916T150901-9bf95cce",
+  "group": "monthly_summary",
+  "period": "2026-08",
+  "status": "success",
+  "started_at": "2026-09-16T12:09:01.727872+00:00",
+  "finished_at": "2026-09-16T12:09:01.746236+00:00",
+  "extracted_at": "2026-09-16T15:09:01+03:00",
+  "created_by": "root",
+  "host": "localhost",
+  "parameters": {
+    "demo": true
+  },
+  "datasets": {
+    "tax_groups": {
+      "rows": 2,
+      "files": [
+        "data/monthly_summary/period=2026-08/run_id=monthly_summary-2026-08-20260916T150901-9bf95cce/tax_groups/batch=demo/part-00000.parquet"
+      ]
+    },
+    "production": {
+      "rows": 1,
+      "files": [
+        "data/monthly_summary/period=2026-08/run_id=monthly_summary-2026-08-20260916T150901-9bf95cce/production/batch=demo/part-00000.parquet"
+      ]
+    },
+    "consumption": {
+      "rows": 1,
+      "files": [
+        "data/monthly_summary/period=2026-08/run_id=monthly_summary-2026-08-20260916T150901-9bf95cce/consumption/batch=demo/part-00000.parquet"
+      ]
+    },
+    "irregularity": {
+      "rows": 1,
+      "files": [
+        "data/monthly_summary/period=2026-08/run_id=monthly_summary-2026-08-20260916T150901-9bf95cce/irregularity/batch=demo/part-00000.parquet"
+      ]
+    }
+  },
+  "error_count": 0
+}
