@@ -26,6 +26,18 @@ VISIBLE_STATUSES = {"success", "partial", "stopped_partial"}
 FULL_RESCAN_SECONDS = 300.0
 _manifest_cache_lock = threading.Lock()
 _manifest_cache: dict[str, dict[str, Any]] = {}
+# One scanner per root at a time (v0.1.36): a concurrent caller waits and then
+# reuses the parsed manifests instead of re-reading every file over SMB.
+# Only worker/refresh threads scan; the GUI thread never calls _read_all_runs.
+_scan_locks: dict[str, threading.Lock] = {}
+
+
+def _scan_lock(key: str) -> threading.Lock:
+    with _manifest_cache_lock:
+        lock = _scan_locks.get(key)
+        if lock is None:
+            lock = _scan_locks[key] = threading.Lock()
+        return lock
 
 
 def reset_manifest_cache() -> None:
@@ -271,12 +283,7 @@ class RunCatalog:
             entry = self._snapshots.get(str(self.layout.run_manifests))
             return entry is None or monotonic() - entry[0] >= self.cache_ttl or entry[2] != epoch
 
-    def _read_all_runs(self) -> list[RunInfo]:
-        folder = self.layout.run_manifests
-        if not folder.exists():
-            return []
-        tombstones = self._tombstone_ids()
-        key = str(folder)
+    def _scan_manifests(self, folder: Path, key: str) -> dict[str, tuple[int, int, RunInfo | None]]:
         with _manifest_cache_lock:
             state = _manifest_cache.get(key)
             full = state is None or monotonic() - state['full_at'] >= FULL_RESCAN_SECONDS
@@ -304,6 +311,16 @@ class RunCatalog:
                 entries[entry.name] = (signature[0], signature[1], info)
         with _manifest_cache_lock:
             _manifest_cache[key] = {'entries': entries, 'full_at': full_at}
+        return entries
+
+    def _read_all_runs(self) -> list[RunInfo]:
+        folder = self.layout.run_manifests
+        if not folder.exists():
+            return []
+        tombstones = self._tombstone_ids()
+        key = str(folder)
+        with _scan_lock(key):
+            entries = self._scan_manifests(folder, key)
         return [info for name, (_m, _s, info) in entries.items()
                 if info is not None and Path(name).stem not in tombstones]
 

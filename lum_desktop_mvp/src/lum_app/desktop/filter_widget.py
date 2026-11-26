@@ -4,7 +4,9 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping
 
-from PySide6.QtCore import Qt, Signal
+from time import monotonic
+
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QLineEdit,
     QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
@@ -33,6 +35,7 @@ class FilterSuggestionDialog(QDialog):
 
     search_requested = Signal(str)
     value_selected = Signal(object, str)
+    cancel_requested = Signal()
 
     def __init__(self, initial_search: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -45,12 +48,20 @@ class FilterSuggestionDialog(QDialog):
         self.status = QLabel('Sonuçlar hazırlanıyor…')
         self.status.setWordWrap(True)
         self.choose_button = QPushButton('Seçili Değeri Filtreye Aktar')
+        self.cancel_button = QPushButton('İptal')
+        self.cancel_button.setToolTip('Süren aramayı durdurur')
+        self.cancel_button.setEnabled(False)
+        self.elapsed_timer = QTimer(self)
+        self.elapsed_timer.setInterval(1000)
+        self.elapsed_timer.timeout.connect(self._tick)
+        self._busy_started = 0.0
         self._raw_values: list[object] = []
         self._display_labels: list[str] = []
 
         toolbar = QHBoxLayout()
         toolbar.addWidget(self.search_edit, 1)
         toolbar.addWidget(self.search_button)
+        toolbar.addWidget(self.cancel_button)
         body = QVBoxLayout(self)
         hint = QLabel(
             'En fazla 100 farklı değer listelenir. Listeye girmeyen değerleri '
@@ -65,6 +76,7 @@ class FilterSuggestionDialog(QDialog):
         self.search_button.clicked.connect(self._request)
         self.search_edit.returnPressed.connect(self._request)
         self.choose_button.clicked.connect(self._choose)
+        self.cancel_button.clicked.connect(self._cancel)
         self.results.itemDoubleClicked.connect(lambda _item: self._choose())
 
     def _request(self) -> None:
@@ -74,14 +86,45 @@ class FilterSuggestionDialog(QDialog):
     def set_busy(self) -> None:
         self.search_button.setEnabled(False)
         self.search_edit.setEnabled(False)
-        self.status.setText('Seçili veri setinde aranıyor…')
+        self.cancel_button.setEnabled(True)
+        self._busy_started = monotonic()
+        self.elapsed_timer.start()
+        self.status.setText('Seçili veri setinde aranıyor… 0 sn')
+
+    def is_busy(self) -> bool:
+        return self.elapsed_timer.isActive()
+
+    def _tick(self) -> None:
+        elapsed = monotonic() - self._busy_started
+        self.status.setText(f'Seçili veri setinde aranıyor… {elapsed:.0f} sn '
+                            '(büyük veri setlerinde uzun sürebilir; İptal ile durdurabilirsiniz)')
+
+    def _idle(self) -> None:
+        self.elapsed_timer.stop()
+        self.cancel_button.setEnabled(False)
+        self.search_button.setEnabled(True)
+        self.search_edit.setEnabled(True)
+
+    def _cancel(self) -> None:
+        if not self.is_busy():
+            return
+        self._idle()
+        self.status.setText('Arama iptal edildi.')
+        self.cancel_requested.emit()
+
+    def reject(self) -> None:
+        # Closing the window (X / Esc) while searching stops the query too.
+        self._cancel()
+        super().reject()
 
     def set_error(self, text: str) -> None:
+        self._idle()
         self.search_button.setEnabled(True)
         self.search_edit.setEnabled(True)
         self.status.setText('Değer listesi alınamadı: ' + text)
 
     def set_values(self, values: tuple[object, ...], column: str, dtype: str) -> None:
+        self._idle()
         self._raw_values = list(values)
         labels = [display_filter_value(value, column, dtype) for value in values]
         duplicates = {label for label, count in Counter(labels).items() if count > 1}
@@ -110,6 +153,7 @@ class FilterSuggestionDialog(QDialog):
 class FilterWidget(QWidget):
     filters_changed = Signal()
     suggestions_requested = Signal(str, str)
+    suggestions_cancelled = Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -227,6 +271,7 @@ class FilterWidget(QWidget):
             self._suggestion_dialog.close()
         dialog = FilterSuggestionDialog(self.value_edit.text().strip(), self)
         dialog.value_selected.connect(self._apply_suggestion)
+        dialog.cancel_requested.connect(self.suggestions_cancelled.emit)
         dialog.search_requested.connect(
             lambda query, col=str(column): self.suggestions_requested.emit(col, query)
         )

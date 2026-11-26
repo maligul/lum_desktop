@@ -11,7 +11,7 @@ from typing import Any
 import duckdb
 
 from lum_app.atomic import atomic_write_json
-from lum_app.errors import ConfigurationError, DatasetNotFoundError
+from lum_app.errors import ConfigurationError, DatasetNotFoundError, QueryCancelledError
 from lum_app.storage.summary_meter import build_summary_meter_projection
 from lum_app.storage.filter_localization import localized_filter_sql
 
@@ -78,6 +78,35 @@ def merge_exact_predicate(
         f"AND CAST({summary_alias}._lum_period AS VARCHAR) "
         f"= CAST({meter_alias}._lum_period AS VARCHAR)"
     )
+
+
+class QueryCancel:
+    """Thread-safe handle: the GUI may interrupt a worker's DuckDB query (v0.1.36)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._connection = None
+        self.cancelled = False
+
+    def attach(self, connection) -> None:
+        with self._lock:
+            if self.cancelled:
+                raise QueryCancelledError('Sorgu iptal edildi')
+            self._connection = connection
+
+    def detach(self) -> None:
+        with self._lock:
+            self._connection = None
+
+    def cancel(self) -> None:
+        with self._lock:
+            self.cancelled = True
+            connection = self._connection
+        if connection is not None:
+            try:
+                connection.interrupt()
+            except Exception:
+                pass
 
 
 class QueryEngine:
@@ -343,6 +372,7 @@ class QueryEngine:
         *,
         search: str = "",
         limit: int = 100,
+        cancel: QueryCancel | None = None,
     ) -> tuple[Any, ...]:
         """On-demand, bounded suggestions from a trusted current data source.
 
@@ -350,6 +380,8 @@ class QueryEngine:
         A full scan may still be required to find distinct values. No preloading
         on startup and no unbounded list of meter/source IDs in application RAM.
         """
+        if cancel is not None and cancel.cancelled:
+            raise QueryCancelledError('Sorgu iptal edildi')
         known_types = {item.name: item.data_type for item in self.columns(source_sql)}
         if column not in known_types:
             raise ConfigurationError(f"Bilinmeyen filtre sütunu: {column}")
@@ -373,7 +405,20 @@ class QueryEngine:
             f"WHERE {where} ORDER BY CAST({identifier} AS VARCHAR) LIMIT ?"
         )
         with self.connect() as connection:
-            rows = connection.execute(sql, [*params, count]).fetchall()
+            if cancel is None:
+                rows = connection.execute(sql, [*params, count]).fetchall()
+            else:
+                cancel.attach(connection)
+                try:
+                    rows = connection.execute(sql, [*params, count]).fetchall()
+                except Exception as exc:
+                    if cancel.cancelled:
+                        raise QueryCancelledError('Sorgu iptal edildi') from exc
+                    raise
+                finally:
+                    cancel.detach()
+                if cancel.cancelled:
+                    raise QueryCancelledError('Sorgu iptal edildi')
         return tuple(row[0] for row in rows)
 
     def latest_per_source(self, raw_source_sql: str) -> str:

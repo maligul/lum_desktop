@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow,
     QStackedWidget, QVBoxLayout, QWidget,
@@ -116,7 +116,10 @@ class MainWindow(QMainWindow):
         self._catalog_bridge.changed.connect(self._catalog_changed, Qt.QueuedConnection)
         self._catalog_listener = self._catalog_bridge.changed.emit
         self._catalog.add_listener(self._catalog_listener)
-        self._catalog.request_refresh()
+        # Start the warm-up once the event loop runs, after the first screen
+        # is built, so the scan does not compete with window start-up.
+        self._catalog_warm_started = False
+        QTimer.singleShot(0, self._start_catalog_warmup)
 
         self.navigation.currentRowChanged.connect(self._activate_page)
         self.navigation.setCurrentRow(0)
@@ -219,7 +222,8 @@ class MainWindow(QMainWindow):
             self._dirty_pages.discard(name)
             # Never scan here: a stale snapshot is refreshed by a daemon thread
             # and _catalog_changed() updates pages when content really changed.
-            self._catalog.refresh_if_stale()
+            if getattr(self, '_catalog_warm_started', False):
+                self._catalog.refresh_if_stale()
             self.stack.setCurrentIndex(index)
             if existed and hasattr(page, 'refresh_dictionary_display'):
                 page.refresh_dictionary_display()
@@ -235,6 +239,10 @@ class MainWindow(QMainWindow):
             return
         self._catalog.remove_listener(self._catalog_listener)
         super().closeEvent(event)
+
+    def _start_catalog_warmup(self) -> None:
+        self._catalog_warm_started = True
+        self._catalog.request_refresh()
 
     def _current_page_name(self) -> str | None:
         index = self.stack.currentIndex()

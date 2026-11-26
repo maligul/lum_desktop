@@ -88,3 +88,27 @@ def test_tombstoned_and_status_filters_still_apply(layout):
     (tomb / 'r-ok.json').write_text('{}', encoding='utf-8')
     assert RunCatalog(layout).list_runs() == []
     assert [r.run_id for r in RunCatalog(layout).list_runs(statuses={'failed'})] == ['r-fail']
+
+
+def test_concurrent_cold_scans_read_each_manifest_once(layout, monkeypatch):
+    import threading
+    import time
+    for i in range(10):
+        _write(layout, f'r-{i}')
+    calls = []
+    original = catalog_module.read_json
+
+    def slow(path):
+        calls.append(Path(path).name)
+        time.sleep(0.02)
+        return original(path)
+    monkeypatch.setattr(catalog_module, 'read_json', slow)
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(len(RunCatalog(layout).list_runs())))
+               for _ in range(3)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(10)
+    assert results == [10, 10, 10]
+    assert sorted(calls) == sorted(f'r-{i}.json' for i in range(10))

@@ -1,3 +1,8 @@
+### v0.1.36 — Filtre değer araması donmaz ve iptal edilebilir
+
+"Değerleri Listele" işçide çalışır, İptal düğmesi vardır, eski arama sonucu
+yenisinin üzerine yazmaz. Kurulum/doğrulama: `GUNCELLEME_v0.1.36.md`.
+
 ### v0.1.35 — Ekran geçişlerinde donma giderildi
 
 Çekim listeleri artık bellekten gelir ve arka planda artımlı olarak yenilenir;

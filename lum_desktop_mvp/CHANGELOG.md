@@ -18,6 +18,15 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.36 — 2026-11-26 (P2b: filtre değer araması)
+
+- "Değerleri Listele" artık ana Qt thread'inde okuma kilidi almaz; kilit (ortak klasörde dosya işlemleri, Çöp Kutusu işlemi sürerken bekleyebilir) ve DISTINCT sorgusu işçide çalışır. Sütun tipi, filtre alanları yüklenirken okunan şemadan alınır.
+- Her arama bir istek kimliği taşır; daha önce başlatılmış yavaş bir aramanın sonucu yeni aramanın listesinin üzerine yazamaz.
+- Süren arama iptal edilebilir: İptal düğmesi, pencereyi kapatma, yeni arama veya veri kaynağı değişikliği DuckDB sorgusunu keser (`QueryCancel`, `QueryCancelledError`). İptal sessizdir, hata olarak gösterilmez. Pencere geçen süreyi saniye olarak gösterir.
+- v0.1.35 takibi: katalog ısınması pencere oluşturulduktan sonra başlar (açılış 0,4 sn gerilemesi); aynı kök için eşzamanlı taramalar sıraya alınır, ikinci tarayıcı ilkinin okuduğu manifestleri yeniden kullanır (açılıştaki yinelenen 4,1 sn tarama).
+- DISTINCT sonuçları, sıralaması ve 100 değer sınırı değişmedi. Okuma kilidi arama boyunca tutulmaya devam eder.
+- Testler (Linux, Py 3.12): 423 geçti, 2 atlandı. Gerçek demo Parquet ile uçtan uca: istek GUI süresi 0,1 ms, kilit işçide, kilit dosyası bırakıldı.
+
 ## 0.1.35 — 2026-11-25 (Ekran geçişlerinde donma giderildi + bakım)
 
 - Kanıt: 25.11 Windows ölçümü — manifest başına ~50 ms SMB okuması, 133 manifest için 2,6–3,1 sn tam tarama; 1/3/4/5 ve Hata Kayıtları ekranları bunu ana Qt thread'inde yapıyordu (en uzun 6,3 sn). Ayrıca katalog kilidi tarama boyunca tutulduğu için arka plan taraması ana thread'i 1,8 sn bekletiyordu.

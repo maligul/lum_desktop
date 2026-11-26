@@ -1,3 +1,3 @@
 """LÜM Desktop uygulama paketi."""
 
-__version__ = "0.1.35"
+__version__ = "0.1.36"

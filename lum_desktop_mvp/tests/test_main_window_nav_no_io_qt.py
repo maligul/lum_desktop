@@ -128,3 +128,15 @@ def test_selection_is_preserved_when_catalog_changes(env):
     _pump(app, 0.1)
     assert page.period_combo.count() == 2
     assert page.snapshot_combo.currentData() == 'r-ms-old'
+
+
+def test_catalog_warmup_starts_after_window_is_built(env, monkeypatch):
+    app, layout, make = env
+    calls = []
+    original = RunCatalog.request_refresh
+    monkeypatch.setattr(RunCatalog, 'request_refresh',
+                        lambda self: (calls.append(1), original(self))[1])
+    make()
+    assert calls == []        # first screen is built without a competing scan
+    _pump(app, 0.2)
+    assert calls

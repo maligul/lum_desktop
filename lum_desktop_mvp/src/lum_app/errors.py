@@ -20,3 +20,7 @@ class DatasetLockedError(LumError):
 
 class ExportTooLargeError(LumError):
     """Filtrelenmiş sonuç yapılandırılmış dışa aktarma sınırını aşıyor."""
+
+
+class QueryCancelledError(LumError):
+    """A user-cancelled (interrupted) read-only query; not a data error."""

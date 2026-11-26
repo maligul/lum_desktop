@@ -29,7 +29,8 @@ from lum_app.storage.catalog import RunCatalog
 from lum_app.storage.column_dictionary import ColumnDictionaryStore, ColumnDictionaryError
 from lum_app.storage.column_presentation import column_headers, ColumnSource
 from lum_app.storage.export import ExcelExporter
-from lum_app.storage.query import ColumnInfo, PageResult, QueryEngine
+from lum_app.errors import QueryCancelledError
+from lum_app.storage.query import ColumnInfo, PageResult, QueryCancel, QueryEngine
 from lum_app.storage.run_use import run_read_lease
 
 
@@ -74,7 +75,9 @@ class ExplorerPage(QWidget):
         self.filter_widget = FilterWidget()
         self._suggestion_cache: dict[tuple[str, str, str], tuple[object, ...]] = {}
         self._suggestion_request_id = 0
+        self._suggestion_cancel: QueryCancel | None = None
         self.filter_widget.suggestions_requested.connect(self._request_suggestions)
+        self.filter_widget.suggestions_cancelled.connect(self._cancel_suggestions)
         self.query_button = QPushButton("Sorgula")
         self.export_button = QPushButton("Filtrelenen Veriyi Excel'e Aktar")
         self.exact_count_check = QCheckBox("Kesin toplamı hesapla (yavaş)")
@@ -202,7 +205,7 @@ class ExplorerPage(QWidget):
 
     def source_changed(self) -> None:
         self.source_generation += 1
-        self._suggestion_request_id += 1
+        self._cancel_suggestions()
         self._suggestion_cache.clear()
         self.schema_ready = False
         self.offset = 0
@@ -256,6 +259,13 @@ class ExplorerPage(QWidget):
         self.export_button.setEnabled(not self.busy)
         self.page_label.setText("Filtreler hazır; koşul ekleyebilir veya Sorgula'ya basabilirsiniz")
 
+    def _cancel_suggestions(self) -> None:
+        """Invalidate and interrupt the in-flight value search (v0.1.36 P2b)."""
+        self._suggestion_request_id += 1
+        cancel, self._suggestion_cancel = self._suggestion_cancel, None
+        if cancel is not None:
+            cancel.cancel()
+
     def _request_suggestions(self, column: str, search: str) -> None:
         # Explicit request only: do not scan millions of IDs on screen load.
         source = self.active_source_sql
@@ -263,32 +273,51 @@ class ExplorerPage(QWidget):
             self.filter_widget.suggestions_failed('Önce bir veri kaynağı seçin.')
             return
         generation = self.source_generation
-        self.filter_widget.suggestions_busy()
-        source_run_ids = self.source_run_ids()
-        with run_read_lease(self.layout, source_run_ids):
-            schema = self.engine.columns(source)
-        dtype = next((info.data_type for info in schema if info.name == column), 'VARCHAR')
+        # The schema was loaded by the filter-column worker: no I/O here.
+        known = getattr(self, '_known_columns', ()) or ()
+        dtype = next((info.data_type for info in known if info.name == column), 'VARCHAR')
         key = (source, column, search)
         if key in self._suggestion_cache:
             self.filter_widget.set_suggestions(self._suggestion_cache[key], column, dtype)
             return
+        self._cancel_suggestions()               # a newer search supersedes
+        request_id = self._suggestion_request_id
+        cancel = QueryCancel()
+        self._suggestion_cancel = cancel
+        self.filter_widget.suggestions_busy()
+        source_run_ids = self.source_run_ids()   # memory-only selection
+        layout, engine = self.layout, self.engine
 
         def work():
-            with run_read_lease(self.layout, source_run_ids):
-                values = self.engine.distinct_values(source, column, search=search, limit=100)
-            return generation, source, column, search, dtype, values
+            # Read lease (SMB guard, may wait for Trash) belongs to the worker.
+            try:
+                with run_read_lease(layout, source_run_ids):
+                    values = engine.distinct_values(
+                        source, column, search=search, limit=100, cancel=cancel)
+                return request_id, generation, source, column, search, dtype, values, None
+            except QueryCancelledError:
+                return request_id, generation, source, column, search, dtype, (), 'cancelled'
+            except Exception as exc:
+                return request_id, generation, source, column, search, dtype, (), str(exc) or type(exc).__name__
 
         worker = FunctionWorker(work)
         worker.signals.result.connect(self._suggestions_loaded)
-        worker.signals.error.connect(self._suggestions_error)
         self._start_worker(worker)
 
     def _suggestions_error(self, message: str) -> None:
         self.filter_widget.suggestions_failed(str(message))
 
     def _suggestions_loaded(self, result: object) -> None:
-        generation, source, column, search, dtype, values = result  # type: ignore[misc]
-        if generation != self.source_generation or source != self.active_source_sql:
+        request_id, generation, source, column, search, dtype, values, error = result  # type: ignore[misc]
+        # Only the newest request for the current source may update the dialog.
+        if (request_id != self._suggestion_request_id
+                or generation != self.source_generation or source != self.active_source_sql):
+            return
+        self._suggestion_cancel = None
+        if error == 'cancelled':
+            return
+        if error:
+            self.filter_widget.suggestions_failed(str(error))
             return
         self._suggestion_cache[(source, column, search)] = values
         self.filter_widget.set_suggestions(values, column, dtype)
