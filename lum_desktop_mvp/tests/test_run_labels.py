@@ -100,6 +100,8 @@ def test_all_screen_selectors_maintain_technical_run_id(tmp_path, wait_for_qt):
             'error_count': 1 if group == 'monthly_summary' else 0,
             'datasets': datasets,
         }), encoding='utf-8')
+    from conftest import warm_gui_catalog
+    warm_gui_catalog(layout)
     pages = [
         MonthlySummaryPage(AppConfig(), layout), ApprovedMeterPage(AppConfig(), layout),
         MergedPage(AppConfig(), layout), HourlyProductionPage(AppConfig(), layout),

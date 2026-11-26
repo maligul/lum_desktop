@@ -10,6 +10,7 @@ from pathlib import Path
 from collections.abc import Iterator
 
 from lum_app.atomic import FileLock, atomic_write_json, read_json
+from lum_app.errors import DatasetNotFoundError
 from lum_app.lock_guard import guard_file
 from lum_app.paths import RootLayout
 from lum_app.storage.trash_inventory import TrashSafetyError, valid_run_id
@@ -65,6 +66,10 @@ def run_read_lease(layout: RootLayout, run_ids: tuple[str, ...]) -> Iterator[Non
     OS guard, preventing a reader/delete check-then-act race.
     """
     ids = tuple(sorted({valid_run_id(run_id) for run_id in run_ids}))
+    # Readers must never create the shared root: guard_file()/mkdir would
+    # otherwise build an empty LUM tree at a mistyped or offline UNC path.
+    if not layout.run_manifests.is_dir():
+        raise DatasetNotFoundError('Ortak LUM koku veya manifest klasoru bulunamadi; config kontrol edilmeli')
     owner = uuid.uuid4().hex
     markers: list[Path] = []
     try:

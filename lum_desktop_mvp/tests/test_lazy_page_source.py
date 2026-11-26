@@ -21,7 +21,7 @@ def test_only_first_screen_created_at_startup(tmp_path):
     window.close()
 
 
-def test_visiting_loaded_page_refreshes_invalidated_shared_manifest_cache(tmp_path):
+def test_visiting_loaded_page_refreshes_invalidated_shared_manifest_cache(tmp_path, wait_for_qt):
     import json
     app = QApplication.instance() or QApplication([])
     config = AppConfig()
@@ -40,6 +40,7 @@ def test_visiting_loaded_page_refreshes_invalidated_shared_manifest_cache(tmp_pa
     page.catalog.invalidate_cache()
     window.navigation.setCurrentRow(0)
     window.navigation.setCurrentRow(2)
-    app.processEvents()
-    assert page.period_combo.currentData() == '2026-09'
+    # v0.1.35: the refresh runs off the GUI thread; the visible empty page
+    # is filled as soon as the background snapshot arrives.
+    wait_for_qt(lambda: page.period_combo.currentData() == '2026-09')
     window.close()

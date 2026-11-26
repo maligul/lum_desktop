@@ -1,0 +1,623 @@
+{
+  "report_version": 1,
+  "created_at": "2026-11-25T14:12:48+00:00",
+  "read_only": true,
+  "epys_requests": 0,
+  "environment": {
+    "python": "3.14.4",
+    "platform": "Windows-11-10.0.26100-SP0",
+    "machine": "AMD64",
+    "cpu_count": 12,
+    "lum_app_version": "0.1.34",
+    "PySide6_version": "6.11.2",
+    "duckdb_version": "1.5.5",
+    "pyarrow_version": "25.0.1",
+    "pandas_version": "3.0.5",
+    "numpy_version": "2.5.3",
+    "requests_version": "2.34.2",
+    "xlsxwriter_version": "3.2.9"
+  },
+  "config": {
+    "root_is_unc": true,
+    "root_path_length": 109,
+    "service_urls_filled": {
+      "all_tax_no_url": true,
+      "approved_meter_hourly_url": true,
+      "approved_meter_phase_hourly_url": true,
+      "approved_meter_url": true,
+      "hourly_consumption_url": true,
+      "hourly_irregularity_url": false,
+      "hourly_production_url": true,
+      "monthly_consumption_url": true,
+      "monthly_irregularity_url": true,
+      "monthly_production_url": true
+    },
+    "cas_url_filled": true,
+    "verify_ssl": true,
+    "ca_bundle_set": true,
+    "etl": {
+      "approved_meter_batch_size": 10,
+      "approved_meter_checkpoint_every": 1000,
+      "approved_meter_hourly_page_size": 800,
+      "approved_meter_hourly_pending_factor": 3,
+      "approved_meter_hourly_write_queue_size": 1,
+      "approved_meter_max_workers": 18,
+      "approved_meter_normalization_partitions": 32,
+      "approved_meter_page_size": 10000,
+      "approved_meter_pending_factor": 10,
+      "approved_meter_request_sleep_seconds": 0.08,
+      "facility_page_size": 10000,
+      "hourly_checkpoint_every": 2000,
+      "hourly_local_staging": true,
+      "hourly_max_workers": 12,
+      "hourly_page_size": 2000,
+      "hourly_pending_factor": 10,
+      "hourly_write_queue_size": 5,
+      "lock_stale_hours": 12,
+      "max_workers": 18,
+      "monthly_checkpoint_every": 1000,
+      "monthly_page_size": 100000,
+      "tax_groups_page_size": 1000
+    },
+    "desktop": {
+      "default_excel_export_limit": 5000000,
+      "hourly_excel_export_limit": 1000000,
+      "page_size": 500,
+      "query_threads": 8
+    },
+    "hourly_staging_dir_set": true
+  },
+  "latency": {
+    "root_stat": {
+      "count": 15,
+      "total_ms": 307.3,
+      "mean_ms": 20.49,
+      "p50_ms": 19.51,
+      "p90_ms": 22.79,
+      "p99_ms": 31.29,
+      "max_ms": 31.29
+    },
+    "epoch_marker_exists": {
+      "count": 15,
+      "total_ms": 32.8,
+      "mean_ms": 2.19,
+      "p50_ms": 1.24,
+      "p90_ms": 3.32,
+      "p99_ms": 11.13,
+      "max_ms": 11.13
+    },
+    "locks_listdir": {
+      "count": 15,
+      "total_ms": 46.5,
+      "mean_ms": 3.1,
+      "p50_ms": 1.15,
+      "p90_ms": 3.93,
+      "p99_ms": 26.35,
+      "max_ms": 26.35
+    },
+    "note": "Ortak klasorde tek bir dosya sistemi cagrisinin gidis-donus suresi."
+  },
+  "manifests": {
+    "manifest_count": 133,
+    "unreadable_count": 0,
+    "glob_ms": 20.8,
+    "glob_error": null,
+    "read_one_by_one": {
+      "count": 133,
+      "total_ms": 6637.4,
+      "mean_ms": 49.91,
+      "p50_ms": 50.03,
+      "p90_ms": 54.51,
+      "p99_ms": 62.95,
+      "max_ms": 71.48
+    },
+    "total_bytes": 2239817,
+    "size_bytes_p50": 21951,
+    "size_bytes_max": 31237,
+    "invisible_status_count": 30,
+    "by_group_status": {
+      "approved_meter|failed": 2,
+      "approved_meter|partial": 16,
+      "approved_meter|running": 1,
+      "approved_meter|success": 7,
+      "approved_meter_hourly|failed": 2,
+      "approved_meter_hourly|partial": 2,
+      "approved_meter_hourly_other|failed": 3,
+      "approved_meter_hourly_other|success": 1,
+      "approved_meter_phase_hourly|failed": 1,
+      "approved_meter_phase_hourly|success": 1,
+      "hourly_detail|failed": 5,
+      "hourly_detail|partial": 4,
+      "hourly_detail|running": 2,
+      "monthly_summary|failed": 14,
+      "monthly_summary|partial": 6,
+      "monthly_summary|success": 66
+    },
+    "parquet_files_per_run": {
+      "p50": 104,
+      "max": 195
+    },
+    "parquet_files_total": 9399,
+    "columns_per_dataset_max": 64,
+    "largest_manifests": [
+      {
+        "run_id": "r-20260921T154926-086ec9db",
+        "group": "hourly_detail",
+        "period": "2026-08",
+        "status": "running",
+        "bytes": 31237,
+        "read_ms": 50.79,
+        "parquet_files": 195
+      },
+      {
+        "run_id": "r-20260921T145534-1d769304",
+        "group": "approved_meter",
+        "period": "2026-08",
+        "status": "partial",
+        "bytes": 29980,
+        "read_ms": 55.81,
+        "parquet_files": 119
+      },
+      {
+        "run_id": "r-20260921T141507-41ee0967",
+        "group": "approved_meter",
+        "period": "2026-08",
+        "status": "failed",
+        "bytes": 25477,
+        "read_ms": 48.69,
+        "parquet_files": 88
+      },
+      {
+        "run_id": "r-20261102T113327-029561d2",
+        "group": "monthly_summary",
+        "period": "2026-09",
+        "status": "partial",
+        "bytes": 24064,
+        "read_ms": 44.58,
+        "parquet_files": 113
+      },
+      {
+        "run_id": "r-20261023T120348-9e793a7b",
+        "group": "monthly_summary",
+        "period": "2026-08",
+        "status": "partial",
+        "bytes": 23791,
+        "read_ms": 52.79,
+        "parquet_files": 111
+      },
+      {
+        "run_id": "r-20261103T142413-c793e8e3",
+        "group": "monthly_summary",
+        "period": "2026-07",
+        "status": "partial",
+        "bytes": 23656,
+        "read_ms": 54.1,
+        "parquet_files": 110
+      },
+      {
+        "run_id": "r-20261111T140230-1d52ef94",
+        "group": "monthly_summary",
+        "period": "2026-10",
+        "status": "success",
+        "bytes": 23424,
+        "read_ms": 50.33,
+        "parquet_files": 115
+      },
+      {
+        "run_id": "r-20261103T131422-7e960b20",
+        "group": "monthly_summary",
+        "period": "2026-06",
+        "status": "partial",
+        "bytes": 23379,
+        "read_ms": 50.94,
+        "parquet_files": 108
+      },
+      {
+        "run_id": "r-20261110T104345-c04b0383",
+        "group": "monthly_summary",
+        "period": "2026-10",
+        "status": "success",
+        "bytes": 23287,
+        "read_ms": 54.65,
+        "parquet_files": 114
+      },
+      {
+        "run_id": "r-20261030T100123-5a0bc5fa",
+        "group": "monthly_summary",
+        "period": "2026-05",
+        "status": "partial",
+        "bytes": 23248,
+        "read_ms": 47.22,
+        "parquet_files": 107
+      }
+    ],
+    "slowest_manifests": [
+      {
+        "run_id": "r-20260922T152516-25199a1c",
+        "group": "monthly_summary",
+        "period": "2026-07",
+        "status": "failed",
+        "bytes": 825,
+        "read_ms": 71.48,
+        "parquet_files": 0
+      },
+      {
+        "run_id": "r-20261012T113846-bc7e5089",
+        "group": "approved_meter",
+        "period": "2026-07",
+        "status": "partial",
+        "bytes": 19783,
+        "read_ms": 62.95,
+        "parquet_files": 43
+      },
+      {
+        "run_id": "r-20261106T075953-bf58db7c",
+        "group": "monthly_summary",
+        "period": "2026-07",
+        "status": "success",
+        "bytes": 22612,
+        "read_ms": 62.22,
+        "parquet_files": 109
+      },
+      {
+        "run_id": "r-20261012T093524-d70e1724",
+        "group": "approved_meter",
+        "period": "2026-08",
+        "status": "partial",
+        "bytes": 19783,
+        "read_ms": 59.88,
+        "parquet_files": 43
+      },
+      {
+        "run_id": "r-20261012T090931-a3ff07ab",
+        "group": "approved_meter",
+        "period": "2026-08",
+        "status": "partial",
+        "bytes": 19696,
+        "read_ms": 58.64,
+        "parquet_files": 43
+      },
+      {
+        "run_id": "r-20260921T132633-b966ad2e",
+        "group": "monthly_summary",
+        "period": "2026-08",
+        "status": "success",
+        "bytes": 15559,
+        "read_ms": 56.87,
+        "parquet_files": 58
+      },
+      {
+        "run_id": "r-20260922T152423-aed5660c",
+        "group": "monthly_summary",
+        "period": "2026-09",
+        "status": "failed",
+        "bytes": 597,
+        "read_ms": 56.1,
+        "parquet_files": 0
+      },
+      {
+        "run_id": "r-20261110T100716-6cf8cd3a",
+        "group": "monthly_summary",
+        "period": "2026-08",
+        "status": "success",
+        "bytes": 22743,
+        "read_ms": 55.86,
+        "parquet_files": 110
+      },
+      {
+        "run_id": "r-20260921T145534-1d769304",
+        "group": "approved_meter",
+        "period": "2026-08",
+        "status": "partial",
+        "bytes": 29980,
+        "read_ms": 55.81,
+        "parquet_files": 119
+      },
+      {
+        "run_id": "r-20261012T070531-19dce436",
+        "group": "monthly_summary",
+        "period": "2026-09",
+        "status": "success",
+        "bytes": 22904,
+        "read_ms": 55.53,
+        "parquet_files": 112
+      }
+    ]
+  },
+  "catalog": {
+    "list_runs_cold": {
+      "count": 3,
+      "total_ms": 8255.4,
+      "mean_ms": 2751.81,
+      "p50_ms": 2635.46,
+      "p90_ms": 3100.84,
+      "p99_ms": 3100.84,
+      "max_ms": 3100.84,
+      "read_json_calls": 133
+    },
+    "gui_first_list_runs_ms": 3024.7,
+    "gui_warm_list_runs": {
+      "count": 9,
+      "total_ms": 184.1,
+      "mean_ms": 20.45,
+      "p50_ms": 19.43,
+      "p90_ms": 21.79,
+      "p99_ms": 30.96,
+      "max_ms": 30.96
+    },
+    "cache_is_stale": {
+      "count": 9,
+      "total_ms": 187.4,
+      "mean_ms": 20.82,
+      "p50_ms": 17.7,
+      "p90_ms": 24.3,
+      "p99_ms": 37.45,
+      "max_ms": 37.45
+    },
+    "epoch_read": {
+      "count": 9,
+      "total_ms": 166.1,
+      "mean_ms": 18.46,
+      "p50_ms": 18.08,
+      "p90_ms": 20.17,
+      "p99_ms": 20.87,
+      "max_ms": 20.87
+    },
+    "tombstone_listdir": {
+      "count": 9,
+      "total_ms": 7.1,
+      "mean_ms": 0.79,
+      "p50_ms": 0.81,
+      "p90_ms": 0.93,
+      "p99_ms": 1.28,
+      "max_ms": 1.28
+    },
+    "page_reload_emulation": {
+      "approved_meter": {
+        "cold_ms": 2543.7,
+        "warm_ms": 62.4,
+        "read_json_calls_cold": 136,
+        "error": null
+      },
+      "approved_meter_hourly": {
+        "cold_ms": 3165.0,
+        "warm_ms": 57.8,
+        "read_json_calls_cold": 136,
+        "error": null
+      },
+      "approved_meter_hourly_other": {
+        "cold_ms": 3087.6,
+        "warm_ms": 66.6,
+        "read_json_calls_cold": 136,
+        "error": null
+      },
+      "approved_meter_phase_hourly": {
+        "cold_ms": 2625.2,
+        "warm_ms": 58.7,
+        "read_json_calls_cold": 136,
+        "error": null
+      },
+      "hourly_detail": {
+        "cold_ms": 2727.0,
+        "warm_ms": 59.5,
+        "read_json_calls_cold": 136,
+        "error": null
+      },
+      "monthly_summary": {
+        "cold_ms": 3272.2,
+        "warm_ms": 56.5,
+        "read_json_calls_cold": 136,
+        "error": null
+      }
+    },
+    "note": "cold = 10 sn onbellek suresi doldugunda ekran gecisinde odenen bedel; warm = onbellek gecerliyken bile her secimde odenen bedel."
+  },
+  "dictionary": {
+    "read_ms": 11.2,
+    "bytes": 0,
+    "error": null,
+    "entries": 0,
+    "revision": 0
+  },
+  "housekeeping": {
+    "lock_files": 13,
+    "locks_older_than_stale_hours": [
+      {
+        "name": "approved_meter_2026-08.lock.orphaned.20260921T115533Z",
+        "is_dir": false,
+        "age_hours": 1562.57,
+        "bytes": 86
+      },
+      {
+        "name": "hourly_detail_2026-08.lock.orphaned.20260922T045400Z",
+        "is_dir": false,
+        "age_hours": 1561.4,
+        "bytes": 85
+      },
+      {
+        "name": "hourly_detail_2026-08.lock.orphaned.20260922T060158Z",
+        "is_dir": false,
+        "age_hours": 1544.52,
+        "bytes": 86
+      },
+      {
+        "name": "approved_meter_2026-07.lock.orphaned.20261023T084759Z",
+        "is_dir": false,
+        "age_hours": 797.87,
+        "bytes": 86
+      },
+      {
+        "name": "monthly_summary_2026-05.lock.guard",
+        "is_dir": false,
+        "age_hours": 533.32,
+        "bytes": 1
+      },
+      {
+        "name": "monthly_summary_2026-06.lock.guard",
+        "is_dir": false,
+        "age_hours": 531.98,
+        "bytes": 1
+      },
+      {
+        "name": "trash-mutation.guard",
+        "is_dir": false,
+        "age_hours": 531.04,
+        "bytes": 1
+      },
+      {
+        "name": "monthly_summary_2026-07.lock.guard",
+        "is_dir": false,
+        "age_hours": 530.82,
+        "bytes": 1
+      },
+      {
+        "name": "monthly_summary_2026-08.lock.guard",
+        "is_dir": false,
+        "age_hours": 530.19,
+        "bytes": 1
+      },
+      {
+        "name": "monthly_summary_2026-09.lock.guard",
+        "is_dir": false,
+        "age_hours": 529.53,
+        "bytes": 1
+      },
+      {
+        "name": "monthly_summary_2026-10.lock.guard",
+        "is_dir": false,
+        "age_hours": 510.29,
+        "bytes": 1
+      },
+      {
+        "name": "approved_meter_2026-10.lock.guard",
+        "is_dir": false,
+        "age_hours": 338.51,
+        "bytes": 1
+      },
+      {
+        "name": "catalog-trash-epoch.json",
+        "is_dir": false,
+        "age_hours": 336.32,
+        "bytes": 101
+      }
+    ],
+    "orphaned_or_stale_lock_names": [
+      "approved_meter_2026-08.lock.orphaned.20260921T115533Z",
+      "hourly_detail_2026-08.lock.orphaned.20260922T045400Z",
+      "hourly_detail_2026-08.lock.orphaned.20260922T060158Z",
+      "approved_meter_2026-07.lock.orphaned.20261023T084759Z"
+    ],
+    "read_lease_run_dirs": 46,
+    "read_lease_files": 0,
+    "oldest_read_lease_hours": 0.0,
+    "jobs": {
+      "pending": 0,
+      "running": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "trash": {
+      "exists": true,
+      "top_level_entries": 3,
+      "tombstones": 0,
+      "tree": {
+        "files": 8,
+        "dirs": 9,
+        "bytes": 606594,
+        "truncated": false
+      }
+    }
+  },
+  "local": {
+    "configured_staging": {
+      "exists": true,
+      "files": 0,
+      "dirs": 0,
+      "bytes": 0,
+      "truncated": false
+    },
+    "default_staging": {
+      "exists": true,
+      "files": 0,
+      "dirs": 0,
+      "bytes": 0,
+      "truncated": false
+    },
+    "desktop_cache": {
+      "exists": true,
+      "files": 245,
+      "dirs": 5,
+      "bytes": 693841,
+      "truncated": false
+    }
+  },
+  "duckdb": {
+    "approved_meter": {
+      "run_id": "r-20260921T145534-1d769304",
+      "dataset": "approved_meter",
+      "files_in_dataset": 85,
+      "sampled_files": 50,
+      "schema_ms": 1890.2,
+      "count_ms": 2315.3,
+      "rows_in_sample": 49714,
+      "errors": []
+    },
+    "approved_meter_hourly": {
+      "run_id": "r-20260929T120141-59034147",
+      "dataset": "meter_hourly",
+      "files_in_dataset": 41,
+      "sampled_files": 41,
+      "schema_ms": 1443.3,
+      "count_ms": 3940.5,
+      "rows_in_sample": 51366816,
+      "errors": []
+    },
+    "approved_meter_hourly_other": {
+      "run_id": "r-20261002T140142-b5a37047",
+      "dataset": "meter_hourly",
+      "files_in_dataset": 37,
+      "sampled_files": 37,
+      "schema_ms": 2075.9,
+      "count_ms": 1981.3,
+      "rows_in_sample": 55004376,
+      "errors": []
+    },
+    "approved_meter_phase_hourly": {
+      "run_id": "r-20261002T143551-88af9697",
+      "dataset": "meter_hourly",
+      "files_in_dataset": 5,
+      "sampled_files": 5,
+      "schema_ms": 257.5,
+      "count_ms": 1209.1,
+      "rows_in_sample": 9113,
+      "errors": []
+    },
+    "hourly_detail": {
+      "run_id": "r-20261006T154345-8d4dad35",
+      "dataset": "consumption",
+      "files_in_dataset": 41,
+      "sampled_files": 41,
+      "schema_ms": 1603.9,
+      "count_ms": 2119.4,
+      "rows_in_sample": 58147464,
+      "errors": []
+    },
+    "monthly_summary": {
+      "run_id": "r-20261111T140230-1d52ef94",
+      "dataset": "production",
+      "files_in_dataset": 38,
+      "sampled_files": 38,
+      "schema_ms": 2216.4,
+      "count_ms": 1832.8,
+      "rows_in_sample": 37129,
+      "errors": []
+    }
+  },
+  "diagnosis_seconds": 64.4,
+  "findings": [
+    "Tum manifest taramasi ortalama 2752 ms. Bu sure ana Qt thread'inde calisan her ekran yenilemesinde arayuzu dondurur.",
+    "133 manifestin 30 adedi arayuzde gosterilmeyen durumda (failed/running/stopped_empty) ama her taramada yine okunuyor.",
+    "Ortak klasorde tek dosya sistemi cagrisi ~20 ms; cagri sayisi kritik.",
+    "13 kilit dosyasi lock_stale_hours'tan eski."
+  ]
+}

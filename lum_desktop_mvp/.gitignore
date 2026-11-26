@@ -14,3 +14,9 @@ release/
 # Yerel teshis ve rapor ciktilari
 LUM_Raporlar/
 *.log
+# Paket kurulum artiklari
+src/*.egg-info/
+# Yerel calisma ciktilari (kurum verisi / ic ag yolu icerebilir)
+/*.xlsx
+/hourly_*.json
+/view_err.py

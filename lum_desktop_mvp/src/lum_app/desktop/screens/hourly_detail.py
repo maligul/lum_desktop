@@ -68,6 +68,7 @@ class HourlyDetailPage(ExplorerPage):
     def _reload_views(self) -> None:
         period = self.period_combo.currentData()
         dataset = self.dataset_combo.currentData()
+        selected = self.view_combo.currentData()
         self.view_combo.blockSignals(True)
         self.view_combo.clear()
         if period and dataset:
@@ -82,6 +83,9 @@ class HourlyDetailPage(ExplorerPage):
                 run_labels = labels_for_runs(runs)
                 for run in runs:
                     add_run_item(self.view_combo, run, label=run_labels[run.run_id])
+        index = self.view_combo.findData(selected) if selected else -1
+        if index >= 0:
+            self.view_combo.setCurrentIndex(index)
         self.view_combo.blockSignals(False)
         self.source_changed()
 

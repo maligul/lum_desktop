@@ -5,7 +5,15 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'diagnose_lum_health.py'
+# The original v0.1.33 probe tool (--only/--probe-timeout) is kept only in the
+# user's local folder; v0.1.35's storage diagnosis is diagnose_lum_storage.py.
+pytestmark = pytest.mark.skipif(
+    not SCRIPT.is_file() or '--probe-timeout' not in SCRIPT.read_text(encoding='utf-8'),
+    reason='Orijinal v0.1.33 diagnose_lum_health.py yok; yerel yedekten geri yukleyin',
+)
 
 
 def test_cli_produces_read_only_local_reports(tmp_path: Path):

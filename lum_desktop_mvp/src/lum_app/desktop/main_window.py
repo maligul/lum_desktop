@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow,
     QStackedWidget, QVBoxLayout, QWidget,
@@ -20,6 +21,20 @@ from lum_app.desktop.screens.merged import MergedPage
 from lum_app.desktop.screens.monthly_summary import MonthlySummaryPage
 from lum_app.desktop.screens.trash import TrashPage
 from lum_app.paths import RootLayout
+from lum_app.storage.catalog import RunCatalog
+
+# Pages that list runs from the shared background snapshot (memory-only).
+SNAPSHOT_PAGES = frozenset({
+    'error_page', 'monthly_page', 'merged_page', 'hourly_production_page',
+    'hourly_consumption_page', 'hourly_irregularity_page', 'future_page',
+    'phase_hourly_page',
+})
+
+
+class _CatalogBridge(QObject):
+    """Carries refresh-thread notifications onto the GUI thread (queued)."""
+
+    changed = Signal()
 
 
 class MainWindow(QMainWindow):
@@ -95,10 +110,20 @@ class MainWindow(QMainWindow):
         central.setLayout(central_layout)
         self.setCentralWidget(central)
 
+        # v0.1.35: one background catalog refresh for the whole window.
+        self._catalog = RunCatalog(layout, cache_ttl=10.0, background=True)
+        self._catalog_bridge = _CatalogBridge()
+        self._catalog_bridge.changed.connect(self._catalog_changed, Qt.QueuedConnection)
+        self._catalog_listener = self._catalog_bridge.changed.emit
+        self._catalog.add_listener(self._catalog_listener)
+        self._catalog.request_refresh()
+
         self.navigation.currentRowChanged.connect(self._activate_page)
         self.navigation.setCurrentRow(0)
         self.data_management.data_changed.connect(self._reload_data_pages)
-        self.statusBar().showMessage('Hazır')
+        self.statusBar().showMessage(
+            'Hazır' if self._catalog.snapshot_ready() else 'Çekim listesi arka planda yükleniyor…'
+        )
         self.setStyleSheet('''
             QMainWindow { background: #f5f7fa; }
             #brand { font-size: 20px; font-weight: 700; color: #123b5d; padding: 12px; }
@@ -188,9 +213,13 @@ class MainWindow(QMainWindow):
                 elif name == 'trash_page':
                     # TrashPage has no RunCatalog. Its reload is asynchronous.
                     page.reload()
-                elif name in self._dirty_pages or page.catalog.cache_is_stale():
+                elif name in self._dirty_pages:
+                    # Memory-only since v0.1.35: selectors come from the snapshot.
                     page.reload()
             self._dirty_pages.discard(name)
+            # Never scan here: a stale snapshot is refreshed by a daemon thread
+            # and _catalog_changed() updates pages when content really changed.
+            self._catalog.refresh_if_stale()
             self.stack.setCurrentIndex(index)
             if existed and hasattr(page, 'refresh_dictionary_display'):
                 page.refresh_dictionary_display()
@@ -204,7 +233,32 @@ class MainWindow(QMainWindow):
                 'Aktif çekim durduruluyor. Kaydedilen verilerin tamamlanmasını bekleyin.'
             )
             return
+        self._catalog.remove_listener(self._catalog_listener)
         super().closeEvent(event)
+
+    def _current_page_name(self) -> str | None:
+        index = self.stack.currentIndex()
+        return self._page_names[index] if 0 <= index < len(self._page_names) else None
+
+    def _catalog_changed(self) -> None:
+        """GUI thread: the background snapshot changed (or first arrived)."""
+        error = self._catalog.last_error()
+        visited = [name for name in self._page_instances if name in SNAPSHOT_PAGES]
+        self._dirty_pages.update(visited)
+        current = self._current_page_name()
+        if current in visited:
+            page = self._page_instances[current]
+            combo = getattr(page, 'period_combo', None)
+            # Fill an empty page at once. A populated page keeps the user's
+            # filters; it is refreshed on the next visit (selection preserved).
+            if combo is None or combo.count() == 0:
+                page.reload()
+                self._dirty_pages.discard(current)
+        if error:
+            self.statusBar().showMessage(
+                f'Çekim listesi yenilenemedi; son liste gösteriliyor ({error})', 10000)
+        else:
+            self.statusBar().showMessage('Çekim listesi güncel', 4000)
 
     def _dictionary_changed(self) -> None:
         # Only presentation metadata changes: do not reload source manifests

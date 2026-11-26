@@ -1,0 +1,282 @@
+{"t": 1.324, "op": "DataManagementPage.__init__", "ms": 58.0, "main": true, "depth": 0, "page": "data_management"}
+{"t": 1.326, "op": "NAV", "ms": 59.68, "main": true, "depth": 0, "page": "data_management", "target": "data_management", "first_visit": true}
+{"t": 1.343, "op": "STARTUP.MainWindow", "ms": 77.55, "main": true, "depth": 0, "page": "data_management"}
+{"t": 5.322, "op": "catalog._tombstone_ids", "ms": 2.63, "main": true, "depth": 3, "page": "error_page"}
+{"t": 5.364, "op": "catalog._epoch", "ms": 41.29, "main": true, "depth": 3, "page": "error_page"}
+{"t": 9.654, "op": "catalog._read_all_runs", "ms": 4290.51, "main": true, "depth": 3, "page": "error_page"}
+{"t": 9.655, "op": "catalog.list_runs", "ms": 4335.4, "main": true, "depth": 2, "page": "error_page"}
+{"t": 9.677, "op": "catalog._epoch", "ms": 19.61, "main": true, "depth": 3, "page": "error_page"}
+{"t": 9.677, "op": "catalog.list_runs", "ms": 21.71, "main": true, "depth": 2, "page": "error_page"}
+{"t": 9.678, "op": "ErrorLogPage.reload", "ms": 4359.18, "main": true, "depth": 1, "page": "error_page"}
+{"t": 9.678, "op": "ErrorLogPage.__init__", "ms": 4367.29, "main": true, "depth": 0, "page": "error_page"}
+{"t": 10.017, "op": "NAV", "ms": 4705.55, "main": true, "depth": 0, "page": "error_page", "target": "error_page", "first_visit": true}
+{"t": 10.916, "op": "catalog._tombstone_ids", "ms": 32.95, "main": false, "depth": 1, "page": "error_page"}
+{"t": 10.938, "op": "catalog.get", "ms": 55.36, "main": false, "depth": 0, "page": "error_page"}
+{"t": 10.943, "op": "catalog._tombstone_ids", "ms": 4.41, "main": false, "depth": 0, "page": "error_page"}
+{"t": 11.045, "op": "dictionary.read", "ms": 11.88, "main": false, "depth": 0, "page": "error_page"}
+{"t": 11.501, "op": "catalog._epoch", "ms": 21.35, "main": true, "depth": 4, "page": "monthly_page"}
+{"t": 11.502, "op": "catalog.list_runs", "ms": 22.37, "main": true, "depth": 3, "page": "monthly_page"}
+{"t": 11.502, "op": "catalog.periods", "ms": 22.41, "main": true, "depth": 2, "page": "monthly_page"}
+{"t": 11.505, "op": "catalog._tombstone_ids", "ms": 2.69, "main": true, "depth": 3, "page": "monthly_page"}
+{"t": 11.533, "op": "catalog._epoch", "ms": 27.88, "main": true, "depth": 3, "page": "monthly_page"}
+{"t": 11.533, "op": "catalog.list_runs", "ms": 30.9, "main": true, "depth": 2, "page": "monthly_page"}
+{"t": 11.534, "op": "MonthlySummaryPage.reload", "ms": 54.79, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 11.534, "op": "MonthlySummaryPage.__init__", "ms": 56.84, "main": true, "depth": 0, "page": "monthly_page"}
+{"t": 11.544, "op": "NAV", "ms": 66.85, "main": true, "depth": 0, "page": "monthly_page", "target": "monthly_page", "first_visit": true}
+{"t": 12.453, "op": "catalog.get", "ms": 18.03, "main": false, "depth": 0, "page": "monthly_page"}
+{"t": 12.688, "op": "ApprovedMeterPage.__init__", "ms": 3.54, "main": true, "depth": 0, "page": "meter_page"}
+{"t": 12.706, "op": "NAV", "ms": 21.53, "main": true, "depth": 0, "page": "meter_page", "target": "meter_page", "first_visit": true}
+{"t": 12.707, "op": "catalog._tombstone_ids", "ms": 18.23, "main": false, "depth": 1, "page": "meter_page"}
+{"t": 13.896, "op": "catalog._epoch", "ms": 17.87, "main": true, "depth": 4, "page": "merged_page"}
+{"t": 13.896, "op": "catalog.list_runs", "ms": 19.85, "main": true, "depth": 3, "page": "merged_page"}
+{"t": 13.896, "op": "catalog.periods", "ms": 19.97, "main": true, "depth": 2, "page": "merged_page"}
+{"t": 13.917, "op": "catalog._epoch", "ms": 18.75, "main": true, "depth": 4, "page": "merged_page"}
+{"t": 13.917, "op": "catalog.list_runs", "ms": 20.67, "main": true, "depth": 3, "page": "merged_page"}
+{"t": 13.917, "op": "catalog.periods", "ms": 20.75, "main": true, "depth": 2, "page": "merged_page"}
+{"t": 13.92, "op": "catalog._tombstone_ids", "ms": 2.28, "main": true, "depth": 3, "page": "merged_page"}
+{"t": 13.943, "op": "catalog._epoch", "ms": 22.13, "main": true, "depth": 3, "page": "merged_page"}
+{"t": 13.943, "op": "catalog.list_runs", "ms": 24.85, "main": true, "depth": 2, "page": "merged_page"}
+{"t": 13.964, "op": "catalog._epoch", "ms": 18.83, "main": true, "depth": 3, "page": "merged_page"}
+{"t": 13.964, "op": "catalog.list_runs", "ms": 19.86, "main": true, "depth": 2, "page": "merged_page"}
+{"t": 13.965, "op": "MergedPage.reload", "ms": 88.32, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 13.965, "op": "MergedPage.__init__", "ms": 93.59, "main": true, "depth": 0, "page": "merged_page"}
+{"t": 13.979, "op": "NAV", "ms": 107.28, "main": true, "depth": 0, "page": "merged_page", "target": "merged_page", "first_visit": true}
+{"t": 14.906, "op": "catalog.get", "ms": 17.79, "main": false, "depth": 0, "page": "merged_page"}
+{"t": 14.933, "op": "catalog.get", "ms": 19.51, "main": false, "depth": 0, "page": "merged_page"}
+{"t": 14.971, "op": "catalog._epoch", "ms": 19.33, "main": true, "depth": 3, "page": "hourly_production_page"}
+{"t": 14.971, "op": "catalog.list_runs", "ms": 20.15, "main": true, "depth": 2, "page": "hourly_production_page"}
+{"t": 14.971, "op": "catalog.periods", "ms": 20.17, "main": true, "depth": 1, "page": "hourly_production_page"}
+{"t": 14.991, "op": "catalog._epoch", "ms": 18.8, "main": true, "depth": 2, "page": "hourly_production_page"}
+{"t": 14.991, "op": "catalog.list_runs", "ms": 19.51, "main": true, "depth": 1, "page": "hourly_production_page"}
+{"t": 14.992, "op": "HourlyProductionPage.reload", "ms": 40.68, "main": true, "depth": 0, "page": "hourly_production_page"}
+{"t": 14.999, "op": "NAV", "ms": 50.1, "main": true, "depth": 0, "page": "hourly_production_page", "target": "hourly_production_page", "first_visit": true}
+{"t": 15.199, "op": "catalog._epoch", "ms": 16.6, "main": true, "depth": 2, "page": "hourly_production_page"}
+{"t": 15.199, "op": "catalog.list_runs", "ms": 17.5, "main": true, "depth": 1, "page": "hourly_production_page"}
+{"t": 15.199, "op": "HourlyProductionPage._load_filter_columns", "ms": 17.71, "main": true, "depth": 0, "page": "hourly_production_page"}
+{"t": 15.334, "op": "catalog._read_all_runs", "ms": 2626.84, "main": false, "depth": 1, "page": "hourly_production_page"}
+{"t": 15.334, "op": "catalog.list_runs", "ms": 2645.74, "main": false, "depth": 0, "page": "hourly_production_page"}
+{"t": 15.561, "op": "catalog._epoch", "ms": 28.75, "main": false, "depth": 1, "page": "hourly_production_page"}
+{"t": 15.903, "op": "catalog.get", "ms": 19.95, "main": false, "depth": 0, "page": "hourly_production_page"}
+{"t": 16.458, "op": "catalog._epoch", "ms": 16.97, "main": true, "depth": 3, "page": "hourly_consumption_page"}
+{"t": 18.261, "op": "catalog._read_all_runs", "ms": 2699.91, "main": false, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 18.262, "op": "catalog.list_runs", "ms": 2731.02, "main": false, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 18.262, "op": "catalog.list_runs", "ms": 1822.43, "main": true, "depth": 2, "page": "hourly_consumption_page"}
+{"t": 18.263, "op": "catalog.periods", "ms": 1823.49, "main": true, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 18.27, "op": "catalog._tombstone_ids", "ms": 7.43, "main": false, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 18.27, "op": "catalog._tombstone_ids", "ms": 6.27, "main": true, "depth": 2, "page": "hourly_consumption_page"}
+{"t": 18.292, "op": "catalog._epoch", "ms": 21.39, "main": true, "depth": 2, "page": "hourly_consumption_page"}
+{"t": 18.292, "op": "catalog.list_runs", "ms": 27.84, "main": true, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 18.292, "op": "HourlyConsumptionPage.reload", "ms": 1852.2, "main": true, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 18.309, "op": "NAV", "ms": 1876.28, "main": true, "depth": 0, "page": "hourly_consumption_page", "target": "hourly_consumption_page", "first_visit": true}
+{"t": 18.386, "op": "dictionary.read", "ms": 11.93, "main": false, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 19.187, "op": "catalog._epoch", "ms": 20.04, "main": true, "depth": 3, "page": "future_page"}
+{"t": 19.187, "op": "catalog.list_runs", "ms": 21.54, "main": true, "depth": 2, "page": "future_page"}
+{"t": 19.187, "op": "catalog.periods", "ms": 21.66, "main": true, "depth": 1, "page": "future_page"}
+{"t": 19.207, "op": "catalog._epoch", "ms": 18.63, "main": true, "depth": 2, "page": "future_page"}
+{"t": 19.208, "op": "catalog.list_runs", "ms": 20.03, "main": true, "depth": 1, "page": "future_page"}
+{"t": 19.208, "op": "ApprovedMeterHourlyPage.reload", "ms": 42.9, "main": true, "depth": 0, "page": "future_page"}
+{"t": 19.218, "op": "NAV", "ms": 57.08, "main": true, "depth": 0, "page": "future_page", "target": "future_page", "first_visit": true}
+{"t": 19.41, "op": "catalog._epoch", "ms": 17.34, "main": true, "depth": 2, "page": "future_page"}
+{"t": 19.41, "op": "catalog.list_runs", "ms": 18.04, "main": true, "depth": 1, "page": "future_page"}
+{"t": 19.41, "op": "ApprovedMeterHourlyPage._load_filter_columns", "ms": 18.2, "main": true, "depth": 0, "page": "future_page"}
+{"t": 19.774, "op": "catalog._epoch", "ms": 17.87, "main": false, "depth": 1, "page": "future_page"}
+{"t": 19.775, "op": "catalog.list_runs", "ms": 19.29, "main": false, "depth": 0, "page": "future_page"}
+{"t": 20.408, "op": "catalog._epoch", "ms": 19.07, "main": true, "depth": 3, "page": "phase_hourly_page"}
+{"t": 20.408, "op": "catalog.list_runs", "ms": 19.78, "main": true, "depth": 2, "page": "phase_hourly_page"}
+{"t": 20.408, "op": "catalog.periods", "ms": 19.8, "main": true, "depth": 1, "page": "phase_hourly_page"}
+{"t": 20.426, "op": "catalog._epoch", "ms": 17.16, "main": true, "depth": 2, "page": "phase_hourly_page"}
+{"t": 20.427, "op": "catalog.list_runs", "ms": 17.95, "main": true, "depth": 1, "page": "phase_hourly_page"}
+{"t": 20.427, "op": "ApprovedMeterPhaseHourlyPage.reload", "ms": 38.77, "main": true, "depth": 0, "page": "phase_hourly_page"}
+{"t": 20.436, "op": "NAV", "ms": 48.95, "main": true, "depth": 0, "page": "phase_hourly_page", "target": "phase_hourly_page", "first_visit": true}
+{"t": 20.636, "op": "catalog._epoch", "ms": 17.36, "main": true, "depth": 2, "page": "phase_hourly_page"}
+{"t": 20.636, "op": "catalog.list_runs", "ms": 18.34, "main": true, "depth": 1, "page": "phase_hourly_page"}
+{"t": 20.636, "op": "ApprovedMeterPhaseHourlyPage._load_filter_columns", "ms": 18.53, "main": true, "depth": 0, "page": "phase_hourly_page"}
+{"t": 21.011, "op": "catalog._tombstone_ids", "ms": 14.92, "main": false, "depth": 1, "page": "phase_hourly_page"}
+{"t": 21.028, "op": "catalog._epoch", "ms": 16.99, "main": false, "depth": 1, "page": "phase_hourly_page"}
+{"t": 21.028, "op": "catalog.list_runs", "ms": 32.12, "main": false, "depth": 0, "page": "phase_hourly_page"}
+{"t": 21.888, "op": "NAV", "ms": 10.45, "main": true, "depth": 0, "page": "trash_page", "target": "trash_page", "first_visit": true}
+{"t": 22.659, "op": "NAV", "ms": 8.13, "main": true, "depth": 0, "page": "column_dictionary_page", "target": "column_dictionary_page", "first_visit": true}
+{"t": 37.561, "op": "catalog._epoch", "ms": 98.98, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 37.561, "op": "catalog.cache_is_stale", "ms": 99.13, "main": true, "depth": 0, "page": "monthly_page"}
+{"t": 37.583, "op": "catalog._epoch", "ms": 20.99, "main": true, "depth": 3, "page": "monthly_page"}
+{"t": 43.689, "op": "catalog._read_all_runs", "ms": 6105.73, "main": true, "depth": 3, "page": "monthly_page"}
+{"t": 43.691, "op": "catalog.list_runs", "ms": 6129.99, "main": true, "depth": 2, "page": "monthly_page"}
+{"t": 43.692, "op": "catalog.periods", "ms": 6130.13, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 43.694, "op": "catalog._tombstone_ids", "ms": 2.08, "main": true, "depth": 2, "page": "monthly_page"}
+{"t": 43.717, "op": "catalog._epoch", "ms": 22.39, "main": true, "depth": 2, "page": "monthly_page"}
+{"t": 43.717, "op": "catalog.list_runs", "ms": 24.71, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 43.717, "op": "MonthlySummaryPage.reload", "ms": 6155.84, "main": true, "depth": 0, "page": "monthly_page"}
+{"t": 43.722, "op": "NAV", "ms": 6260.06, "main": true, "depth": 0, "page": "monthly_page", "target": "monthly_page", "first_visit": false}
+{"t": 43.737, "op": "dictionary.read", "ms": 14.26, "main": false, "depth": 0, "page": "monthly_page"}
+{"t": 44.411, "op": "catalog._tombstone_ids", "ms": 34.71, "main": false, "depth": 1, "page": "monthly_page"}
+{"t": 44.433, "op": "catalog.get", "ms": 56.73, "main": false, "depth": 0, "page": "monthly_page"}
+{"t": 47.335, "op": "catalog._epoch", "ms": 23.43, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 47.335, "op": "catalog.list_runs", "ms": 24.26, "main": true, "depth": 0, "page": "monthly_page"}
+{"t": 47.881, "op": "catalog.get", "ms": 19.17, "main": false, "depth": 0, "page": "monthly_page"}
+{"t": 51.411, "op": "NAV", "ms": 3.67, "main": true, "depth": 0, "page": "meter_page", "target": "meter_page", "first_visit": false}
+{"t": 51.427, "op": "dictionary.read", "ms": 16.38, "main": false, "depth": 0, "page": "meter_page"}
+{"t": 52.288, "op": "catalog._epoch", "ms": 31.07, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 52.288, "op": "catalog.cache_is_stale", "ms": 31.16, "main": true, "depth": 0, "page": "merged_page"}
+{"t": 52.308, "op": "catalog._epoch", "ms": 18.46, "main": true, "depth": 3, "page": "merged_page"}
+{"t": 55.299, "op": "catalog._read_all_runs", "ms": 3887.45, "main": false, "depth": 1, "page": "merged_page"}
+{"t": 55.3, "op": "catalog.list_runs", "ms": 3889.76, "main": false, "depth": 0, "page": "merged_page"}
+{"t": 55.299, "op": "catalog._read_all_runs", "ms": 2991.31, "main": true, "depth": 3, "page": "merged_page"}
+{"t": 55.302, "op": "catalog.list_runs", "ms": 3013.44, "main": true, "depth": 2, "page": "merged_page"}
+{"t": 55.302, "op": "catalog.periods", "ms": 3013.53, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 55.319, "op": "catalog._tombstone_ids", "ms": 17.37, "main": true, "depth": 3, "page": "merged_page"}
+{"t": 55.339, "op": "catalog._epoch", "ms": 19.49, "main": true, "depth": 3, "page": "merged_page"}
+{"t": 55.339, "op": "catalog.list_runs", "ms": 37.14, "main": true, "depth": 2, "page": "merged_page"}
+{"t": 55.339, "op": "catalog.periods", "ms": 37.16, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 55.358, "op": "catalog._epoch", "ms": 17.61, "main": true, "depth": 2, "page": "merged_page"}
+{"t": 55.358, "op": "catalog.list_runs", "ms": 18.4, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 55.375, "op": "catalog._epoch", "ms": 15.6, "main": true, "depth": 2, "page": "merged_page"}
+{"t": 55.375, "op": "catalog.list_runs", "ms": 16.59, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 55.375, "op": "MergedPage.reload", "ms": 3086.8, "main": true, "depth": 0, "page": "merged_page"}
+{"t": 55.381, "op": "NAV", "ms": 3123.96, "main": true, "depth": 0, "page": "merged_page", "target": "merged_page", "first_visit": false}
+{"t": 55.756, "op": "catalog._epoch", "ms": 18.71, "main": true, "depth": 1, "page": "hourly_production_page"}
+{"t": 55.756, "op": "catalog.cache_is_stale", "ms": 18.82, "main": true, "depth": 0, "page": "hourly_production_page"}
+{"t": 55.76, "op": "NAV", "ms": 22.95, "main": true, "depth": 0, "page": "hourly_production_page", "target": "hourly_production_page", "first_visit": false}
+{"t": 56.21, "op": "catalog.get", "ms": 20.45, "main": false, "depth": 0, "page": "hourly_production_page"}
+{"t": 56.241, "op": "catalog.get", "ms": 20.7, "main": false, "depth": 0, "page": "hourly_production_page"}
+{"t": 56.447, "op": "catalog._epoch", "ms": 20.96, "main": true, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 56.447, "op": "catalog.cache_is_stale", "ms": 21.09, "main": true, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 56.452, "op": "NAV", "ms": 26.03, "main": true, "depth": 0, "page": "hourly_consumption_page", "target": "hourly_consumption_page", "first_visit": false}
+{"t": 56.535, "op": "catalog.get", "ms": 19.06, "main": false, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 56.669, "op": "dictionary.read", "ms": 12.64, "main": false, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 57.417, "op": "catalog._epoch", "ms": 17.88, "main": true, "depth": 1, "page": "future_page"}
+{"t": 57.417, "op": "catalog.cache_is_stale", "ms": 18.14, "main": true, "depth": 0, "page": "future_page"}
+{"t": 57.424, "op": "NAV", "ms": 24.88, "main": true, "depth": 0, "page": "future_page", "target": "future_page", "first_visit": false}
+{"t": 58.052, "op": "catalog._epoch", "ms": 28.29, "main": true, "depth": 1, "page": "phase_hourly_page"}
+{"t": 58.052, "op": "catalog.cache_is_stale", "ms": 28.41, "main": true, "depth": 0, "page": "phase_hourly_page"}
+{"t": 58.063, "op": "NAV", "ms": 39.4, "main": true, "depth": 0, "page": "phase_hourly_page", "target": "phase_hourly_page", "first_visit": false}
+{"t": 58.87, "op": "NAV", "ms": 2.65, "main": true, "depth": 0, "page": "trash_page", "target": "trash_page", "first_visit": false}
+{"t": 59.644, "op": "NAV", "ms": 4.99, "main": true, "depth": 0, "page": "column_dictionary_page", "target": "column_dictionary_page", "first_visit": false}
+{"t": 69.947, "op": "catalog._epoch", "ms": 36.82, "main": true, "depth": 1, "page": "error_page"}
+{"t": 69.947, "op": "catalog.cache_is_stale", "ms": 36.93, "main": true, "depth": 0, "page": "error_page"}
+{"t": 69.965, "op": "catalog._epoch", "ms": 16.52, "main": true, "depth": 2, "page": "error_page"}
+{"t": 74.399, "op": "catalog._read_all_runs", "ms": 4434.59, "main": true, "depth": 2, "page": "error_page"}
+{"t": 74.4, "op": "catalog.list_runs", "ms": 4453.36, "main": true, "depth": 1, "page": "error_page"}
+{"t": 74.417, "op": "catalog._epoch", "ms": 15.86, "main": true, "depth": 2, "page": "error_page"}
+{"t": 74.417, "op": "catalog.list_runs", "ms": 16.67, "main": true, "depth": 1, "page": "error_page"}
+{"t": 74.418, "op": "ErrorLogPage.reload", "ms": 4470.84, "main": true, "depth": 0, "page": "error_page"}
+{"t": 74.423, "op": "NAV", "ms": 4513.26, "main": true, "depth": 0, "page": "error_page", "target": "error_page", "first_visit": false}
+{"t": 74.434, "op": "dictionary.read", "ms": 10.77, "main": false, "depth": 0, "page": "error_page"}
+{"t": 75.035, "op": "catalog._tombstone_ids", "ms": 23.24, "main": false, "depth": 1, "page": "error_page"}
+{"t": 75.054, "op": "catalog.get", "ms": 42.62, "main": false, "depth": 0, "page": "error_page"}
+{"t": 77.771, "op": "catalog._epoch", "ms": 19.01, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 77.771, "op": "catalog.cache_is_stale", "ms": 19.19, "main": true, "depth": 0, "page": "monthly_page"}
+{"t": 77.776, "op": "NAV", "ms": 24.45, "main": true, "depth": 0, "page": "monthly_page", "target": "monthly_page", "first_visit": false}
+{"t": 78.234, "op": "NAV", "ms": 6.83, "main": true, "depth": 0, "page": "meter_page", "target": "meter_page", "first_visit": false}
+{"t": 79.025, "op": "catalog._epoch", "ms": 17.21, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 79.025, "op": "catalog.cache_is_stale", "ms": 17.3, "main": true, "depth": 0, "page": "merged_page"}
+{"t": 79.027, "op": "NAV", "ms": 19.69, "main": true, "depth": 0, "page": "merged_page", "target": "merged_page", "first_visit": false}
+{"t": 79.723, "op": "catalog._epoch", "ms": 20.65, "main": true, "depth": 1, "page": "hourly_production_page"}
+{"t": 79.723, "op": "catalog.cache_is_stale", "ms": 20.95, "main": true, "depth": 0, "page": "hourly_production_page"}
+{"t": 79.73, "op": "NAV", "ms": 27.66, "main": true, "depth": 0, "page": "hourly_production_page", "target": "hourly_production_page", "first_visit": false}
+{"t": 79.744, "op": "dictionary.read", "ms": 13.79, "main": false, "depth": 0, "page": "hourly_production_page"}
+{"t": 80.422, "op": "catalog._epoch", "ms": 32.83, "main": true, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 80.422, "op": "catalog.cache_is_stale", "ms": 32.92, "main": true, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 80.439, "op": "catalog._epoch", "ms": 16.01, "main": true, "depth": 3, "page": "hourly_consumption_page"}
+{"t": 80.836, "op": "catalog._read_all_runs", "ms": 2600.01, "main": false, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 80.836, "op": "catalog.list_runs", "ms": 2602.21, "main": false, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 83.461, "op": "catalog._read_all_runs", "ms": 3021.34, "main": true, "depth": 3, "page": "hourly_consumption_page"}
+{"t": 83.462, "op": "catalog.list_runs", "ms": 3039.1, "main": true, "depth": 2, "page": "hourly_consumption_page"}
+{"t": 83.462, "op": "catalog.periods", "ms": 3039.19, "main": true, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 83.484, "op": "catalog._epoch", "ms": 21.01, "main": true, "depth": 2, "page": "hourly_consumption_page"}
+{"t": 83.484, "op": "catalog.list_runs", "ms": 22.42, "main": true, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 83.485, "op": "HourlyConsumptionPage.reload", "ms": 3062.04, "main": true, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 83.488, "op": "NAV", "ms": 3098.53, "main": true, "depth": 0, "page": "hourly_consumption_page", "target": "hourly_consumption_page", "first_visit": false}
+{"t": 84.077, "op": "catalog.get", "ms": 21.19, "main": false, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 121.192, "op": "catalog._epoch", "ms": 64.08, "main": true, "depth": 1, "page": "future_page"}
+{"t": 121.192, "op": "catalog.cache_is_stale", "ms": 64.17, "main": true, "depth": 0, "page": "future_page"}
+{"t": 121.207, "op": "catalog._tombstone_ids", "ms": 14.47, "main": true, "depth": 3, "page": "future_page"}
+{"t": 121.225, "op": "catalog._epoch", "ms": 17.9, "main": true, "depth": 3, "page": "future_page"}
+{"t": 126.848, "op": "catalog._read_all_runs", "ms": 5622.68, "main": true, "depth": 3, "page": "future_page"}
+{"t": 126.85, "op": "catalog.list_runs", "ms": 5657.13, "main": true, "depth": 2, "page": "future_page"}
+{"t": 126.85, "op": "catalog.periods", "ms": 5657.23, "main": true, "depth": 1, "page": "future_page"}
+{"t": 126.87, "op": "catalog._epoch", "ms": 18.22, "main": true, "depth": 2, "page": "future_page"}
+{"t": 126.87, "op": "catalog.list_runs", "ms": 19.69, "main": true, "depth": 1, "page": "future_page"}
+{"t": 126.87, "op": "ApprovedMeterHourlyPage.reload", "ms": 5677.56, "main": true, "depth": 0, "page": "future_page"}
+{"t": 126.875, "op": "NAV", "ms": 5747.09, "main": true, "depth": 0, "page": "future_page", "target": "future_page", "first_visit": false}
+{"t": 126.891, "op": "dictionary.read", "ms": 11.03, "main": false, "depth": 0, "page": "future_page"}
+{"t": 127.071, "op": "catalog._epoch", "ms": 21.27, "main": true, "depth": 2, "page": "future_page"}
+{"t": 127.071, "op": "catalog.list_runs", "ms": 22.69, "main": true, "depth": 1, "page": "future_page"}
+{"t": 127.071, "op": "ApprovedMeterHourlyPage._load_filter_columns", "ms": 22.83, "main": true, "depth": 0, "page": "future_page"}
+{"t": 127.266, "op": "catalog._epoch", "ms": 18.35, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 127.266, "op": "catalog.cache_is_stale", "ms": 18.44, "main": true, "depth": 0, "page": "monthly_page"}
+{"t": 127.269, "op": "NAV", "ms": 21.33, "main": true, "depth": 0, "page": "monthly_page", "target": "monthly_page", "first_visit": false}
+{"t": 127.434, "op": "catalog._tombstone_ids", "ms": 12.85, "main": false, "depth": 1, "page": "monthly_page"}
+{"t": 127.451, "op": "catalog._epoch", "ms": 17.28, "main": false, "depth": 1, "page": "monthly_page"}
+{"t": 127.451, "op": "catalog.list_runs", "ms": 30.44, "main": false, "depth": 0, "page": "monthly_page"}
+{"t": 127.758, "op": "NAV", "ms": 8.7, "main": true, "depth": 0, "page": "meter_page", "target": "meter_page", "first_visit": false}
+{"t": 128.299, "op": "catalog._epoch", "ms": 20.09, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 128.299, "op": "catalog.cache_is_stale", "ms": 20.27, "main": true, "depth": 0, "page": "merged_page"}
+{"t": 128.304, "op": "NAV", "ms": 25.21, "main": true, "depth": 0, "page": "merged_page", "target": "merged_page", "first_visit": false}
+{"t": 128.898, "op": "catalog._epoch", "ms": 18.33, "main": true, "depth": 1, "page": "hourly_production_page"}
+{"t": 128.898, "op": "catalog.cache_is_stale", "ms": 18.69, "main": true, "depth": 0, "page": "hourly_production_page"}
+{"t": 128.901, "op": "NAV", "ms": 20.96, "main": true, "depth": 0, "page": "hourly_production_page", "target": "hourly_production_page", "first_visit": false}
+{"t": 129.451, "op": "catalog._epoch", "ms": 17.33, "main": true, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 129.451, "op": "catalog.cache_is_stale", "ms": 17.53, "main": true, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 129.453, "op": "NAV", "ms": 20.16, "main": true, "depth": 0, "page": "hourly_consumption_page", "target": "hourly_consumption_page", "first_visit": false}
+{"t": 129.988, "op": "catalog._epoch", "ms": 23.7, "main": true, "depth": 1, "page": "future_page"}
+{"t": 129.988, "op": "catalog.cache_is_stale", "ms": 24.14, "main": true, "depth": 0, "page": "future_page"}
+{"t": 129.995, "op": "NAV", "ms": 30.73, "main": true, "depth": 0, "page": "future_page", "target": "future_page", "first_visit": false}
+{"t": 130.407, "op": "catalog._read_all_runs", "ms": 2647.16, "main": false, "depth": 1, "page": "future_page"}
+{"t": 130.408, "op": "catalog.list_runs", "ms": 2649.58, "main": false, "depth": 0, "page": "future_page"}
+{"t": 130.514, "op": "catalog._epoch", "ms": 19.2, "main": true, "depth": 1, "page": "phase_hourly_page"}
+{"t": 130.514, "op": "catalog.cache_is_stale", "ms": 19.29, "main": true, "depth": 0, "page": "phase_hourly_page"}
+{"t": 130.516, "op": "NAV", "ms": 21.52, "main": true, "depth": 0, "page": "phase_hourly_page", "target": "phase_hourly_page", "first_visit": false}
+{"t": 130.949, "op": "catalog._tombstone_ids", "ms": 3.8, "main": false, "depth": 1, "page": "phase_hourly_page"}
+{"t": 130.972, "op": "catalog.get", "ms": 27.65, "main": false, "depth": 0, "page": "phase_hourly_page"}
+{"t": 131.07, "op": "dictionary.read", "ms": 2.73, "main": false, "depth": 0, "page": "phase_hourly_page"}
+{"t": 131.179, "op": "NAV", "ms": 4.84, "main": true, "depth": 0, "page": "trash_page", "target": "trash_page", "first_visit": false}
+{"t": 131.637, "op": "NAV", "ms": 3.19, "main": true, "depth": 0, "page": "column_dictionary_page", "target": "column_dictionary_page", "first_visit": false}
+{"t": 132.651, "op": "catalog._epoch", "ms": 40.51, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 132.651, "op": "catalog.cache_is_stale", "ms": 40.86, "main": true, "depth": 0, "page": "monthly_page"}
+{"t": 132.672, "op": "catalog._epoch", "ms": 19.37, "main": true, "depth": 3, "page": "monthly_page"}
+{"t": 135.545, "op": "catalog._read_all_runs", "ms": 2872.96, "main": true, "depth": 3, "page": "monthly_page"}
+{"t": 135.547, "op": "catalog.list_runs", "ms": 2895.13, "main": true, "depth": 2, "page": "monthly_page"}
+{"t": 135.547, "op": "catalog.periods", "ms": 2895.2, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 135.568, "op": "catalog._epoch", "ms": 20.63, "main": true, "depth": 2, "page": "monthly_page"}
+{"t": 135.569, "op": "catalog.list_runs", "ms": 21.75, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 135.571, "op": "MonthlySummaryPage.reload", "ms": 2919.18, "main": true, "depth": 0, "page": "monthly_page"}
+{"t": 135.577, "op": "NAV", "ms": 2966.95, "main": true, "depth": 0, "page": "monthly_page", "target": "monthly_page", "first_visit": false}
+{"t": 135.591, "op": "dictionary.read", "ms": 13.24, "main": false, "depth": 0, "page": "monthly_page"}
+{"t": 136.128, "op": "catalog._tombstone_ids", "ms": 2.84, "main": false, "depth": 1, "page": "monthly_page"}
+{"t": 136.151, "op": "catalog.get", "ms": 25.84, "main": false, "depth": 0, "page": "monthly_page"}
+{"t": 136.154, "op": "catalog._tombstone_ids", "ms": 2.84, "main": false, "depth": 0, "page": "monthly_page"}
+{"t": 136.699, "op": "catalog._epoch", "ms": 17.55, "main": true, "depth": 1, "page": "future_page"}
+{"t": 136.7, "op": "catalog.cache_is_stale", "ms": 17.77, "main": true, "depth": 0, "page": "future_page"}
+{"t": 136.703, "op": "NAV", "ms": 21.29, "main": true, "depth": 0, "page": "future_page", "target": "future_page", "first_visit": false}
+{"t": 137.358, "op": "catalog._epoch", "ms": 34.81, "main": true, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 137.358, "op": "catalog.cache_is_stale", "ms": 34.92, "main": true, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 137.362, "op": "NAV", "ms": 38.97, "main": true, "depth": 0, "page": "hourly_consumption_page", "target": "hourly_consumption_page", "first_visit": false}
+{"t": 137.868, "op": "catalog._epoch", "ms": 23.82, "main": true, "depth": 1, "page": "hourly_production_page"}
+{"t": 137.868, "op": "catalog.cache_is_stale", "ms": 24.0, "main": true, "depth": 0, "page": "hourly_production_page"}
+{"t": 137.873, "op": "NAV", "ms": 29.0, "main": true, "depth": 0, "page": "hourly_production_page", "target": "hourly_production_page", "first_visit": false}
+{"t": 138.376, "op": "catalog._epoch", "ms": 23.22, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 138.377, "op": "catalog.cache_is_stale", "ms": 23.42, "main": true, "depth": 0, "page": "merged_page"}
+{"t": 138.38, "op": "NAV", "ms": 26.55, "main": true, "depth": 0, "page": "merged_page", "target": "merged_page", "first_visit": false}
+{"t": 138.822, "op": "NAV", "ms": 8.69, "main": true, "depth": 0, "page": "meter_page", "target": "meter_page", "first_visit": false}
+{"t": 139.265, "op": "catalog._epoch", "ms": 22.28, "main": true, "depth": 1, "page": "monthly_page"}
+{"t": 139.265, "op": "catalog.cache_is_stale", "ms": 22.42, "main": true, "depth": 0, "page": "monthly_page"}
+{"t": 139.269, "op": "NAV", "ms": 26.06, "main": true, "depth": 0, "page": "monthly_page", "target": "monthly_page", "first_visit": false}
+{"t": 139.801, "op": "NAV", "ms": 4.87, "main": true, "depth": 0, "page": "meter_page", "target": "meter_page", "first_visit": false}
+{"t": 140.459, "op": "catalog._epoch", "ms": 23.59, "main": true, "depth": 1, "page": "merged_page"}
+{"t": 140.459, "op": "catalog.cache_is_stale", "ms": 23.95, "main": true, "depth": 0, "page": "merged_page"}
+{"t": 140.466, "op": "NAV", "ms": 30.8, "main": true, "depth": 0, "page": "merged_page", "target": "merged_page", "first_visit": false}
+{"t": 140.836, "op": "catalog._epoch", "ms": 18.43, "main": true, "depth": 1, "page": "hourly_production_page"}
+{"t": 140.836, "op": "catalog.cache_is_stale", "ms": 18.51, "main": true, "depth": 0, "page": "hourly_production_page"}
+{"t": 140.838, "op": "NAV", "ms": 20.63, "main": true, "depth": 0, "page": "hourly_production_page", "target": "hourly_production_page", "first_visit": false}
+{"t": 140.849, "op": "dictionary.read", "ms": 11.51, "main": false, "depth": 0, "page": "hourly_production_page"}
+{"t": 141.248, "op": "catalog._epoch", "ms": 23.99, "main": true, "depth": 1, "page": "hourly_consumption_page"}
+{"t": 141.248, "op": "catalog.cache_is_stale", "ms": 24.18, "main": true, "depth": 0, "page": "hourly_consumption_page"}
+{"t": 141.253, "op": "NAV", "ms": 29.26, "main": true, "depth": 0, "page": "hourly_consumption_page", "target": "hourly_consumption_page", "first_visit": false}
+{"t": 141.664, "op": "catalog._epoch", "ms": 18.2, "main": true, "depth": 1, "page": "future_page"}
+{"t": 141.664, "op": "catalog.cache_is_stale", "ms": 18.35, "main": true, "depth": 0, "page": "future_page"}
+{"t": 141.669, "op": "NAV", "ms": 23.15, "main": true, "depth": 0, "page": "future_page", "target": "future_page", "first_visit": false}
+{"t": 141.874, "op": "catalog._read_all_runs", "ms": 3051.14, "main": false, "depth": 1, "page": "future_page"}
+{"t": 141.877, "op": "catalog.list_runs", "ms": 3054.89, "main": false, "depth": 0, "page": "future_page"}
+{"t": 142.21, "op": "catalog._epoch", "ms": 18.2, "main": true, "depth": 1, "page": "phase_hourly_page"}
+{"t": 142.21, "op": "catalog.cache_is_stale", "ms": 18.37, "main": true, "depth": 0, "page": "phase_hourly_page"}
+{"t": 142.215, "op": "NAV", "ms": 23.19, "main": true, "depth": 0, "page": "phase_hourly_page", "target": "phase_hourly_page", "first_visit": false}

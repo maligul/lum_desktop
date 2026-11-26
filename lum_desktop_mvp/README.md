@@ -1,3 +1,9 @@
+### v0.1.35 — Ekran geçişlerinde donma giderildi
+
+Çekim listeleri artık bellekten gelir ve arka planda artımlı olarak yenilenir;
+ekran geçişinde ortak klasöre erişilmez. Kurulum ve Windows doğrulaması:
+`GUNCELLEME_v0.1.35.md`. Ayrıntı: `CHANGELOG.md`.
+
 ### v0.1.33.post1 — Onaylı sayaç normalizasyonu Windows WinError 206 kurtarma (P1)
 
 Ekim 2026 çekiminde görülen `[WinError 206] Dosya adı veya uzantısı çok uzun` hatası için **yeni normalize Parquet neslinin fiziksel klasör adı kısaltıldı**. Kaynak ham Parquet, Run ID, mantıksal `approved_meter_normalized` veri seti ve TGT/EPYS servis çağrıları korunur.

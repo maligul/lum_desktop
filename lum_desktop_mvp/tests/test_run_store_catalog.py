@@ -37,7 +37,9 @@ def test_run_store_and_catalog(tmp_path: Path) -> None:
     assert (store.run_dir / "_completed_sources.json").is_file()
     for batch_manifest in store.batch_dir.glob("*.json"):
         batch_manifest.unlink()
-    assert catalog.completed_source_ids("monthly_summary", "2026-08", "production") == {"A"}
+    # B1 (v0.1.29): only verified batch files prove completion; a stale
+    # _completed_sources index alone must not skip a source on resume.
+    assert catalog.completed_source_ids("monthly_summary", "2026-08", "production") == set()
 
 
 def test_successful_retry_supersedes_previous_error(tmp_path: Path) -> None:

@@ -1,0 +1,132 @@
+LUM UI ozet 2026-11-25T17:16:56
+Olcum noktasi: 65  stall esigi: 2.0s
+
+== Islem bazinda (ana thread toplam suresine gore) ==
+islem                                                 adet ana adet  ana top ms   ana max   isci top  isci max
+NAV                                                     49       49       33364      6260          0         0
+catalog.list_runs                                       44       35       31931      6130      17655      3890
+catalog._read_all_runs                                  13        7       29339      6106      17513      3887
+catalog.periods                                         13       13       22721      6130          0         0
+MonthlySummaryPage.reload                                3        3        9130      6156          0         0
+ErrorLogPage.reload                                      2        2        8830      4471          0         0
+ApprovedMeterHourlyPage.reload                           2        2        5720      5678          0         0
+HourlyConsumptionPage.reload                             2        2        4914      3062          0         0
+ErrorLogPage.__init__                                    1        1        4367      4367          0         0
+MergedPage.reload                                        2        2        3175      3087          0         0
+catalog._epoch                                          68       64        1483        99         81        29
+catalog.cache_is_stale                                  29       29         793        99          0         0
+MergedPage.__init__                                      1        1          94        94          0         0
+catalog._tombstone_ids                                  91       42          80        17        192        35
+STARTUP.MainWindow                                       1        1          78        78          0         0
+DataManagementPage.__init__                              1        1          58        58          0         0
+MonthlySummaryPage.__init__                              1        1          57        57          0         0
+ApprovedMeterHourlyPage._load_filter_columns             2        2          41        23          0         0
+HourlyProductionPage.reload                              1        1          41        41          0         0
+ApprovedMeterPhaseHourlyPage.reload                      1        1          39        39          0         0
+ApprovedMeterPhaseHourlyPage._load_filter_columns        1        1          19        19          0         0
+HourlyProductionPage._load_filter_columns                1        1          18        18          0         0
+ApprovedMeterPage.reload                                 6        6           5         2          0         0
+ApprovedMeterPage.__init__                               1        1           4         4          0         0
+TrashPage.__init__                                       1        1           2         2          0         0
+ColumnDictionaryPage.__init__                            1        1           2         2          0         0
+ApprovedMeterPage.source_changed                        10       10           1         0          0         0
+ApprovedMeterHourlyPage.refresh_dictionary_display       5        5           1         0          0         0
+ApprovedMeterPage.refresh_dictionary_display             5        5           1         0          0         0
+MergedPage._load_filter_columns                          2        2           1         1          0         0
+HourlyProductionPage.refresh_dictionary_display          5        5           1         0          0         0
+MergedPage.refresh_dictionary_display                    5        5           1         0          0         0
+ErrorLogPage._load_filter_columns                        2        2           1         0          0         0
+MonthlySummaryPage.refresh_dictionary_display            5        5           1         0          0         0
+ColumnDictionaryPage.reload                              3        3           1         0          0         0
+ApprovedMeterPage._load_filter_columns                   4        4           1         0          0         0
+MonthlySummaryPage._load_filter_columns                  4        4           0         0          0         0
+TrashPage.reload                                         3        3           0         0          0         0
+MonthlySummaryPage.source_changed                        5        5           0         0          0         0
+HourlyConsumptionPage._load_filter_columns               2        2           0         0          0         0
+ApprovedMeterPhaseHourlyPage.refresh_dictionary_dis      3        3           0         0          0         0
+MergedPage.source_changed                                2        2           0         0          0         0
+ErrorLogPage.source_changed                              2        2           0         0          0         0
+ApprovedMeterHourlyPage.source_changed                   2        2           0         0          0         0
+HourlyConsumptionPage.source_changed                     2        2           0         0          0         0
+ApprovedMeterPhaseHourlyPage.source_changed              1        1           0         0          0         0
+ErrorLogPage.refresh_dictionary_display                  1        1           0         0          0         0
+HourlyProductionPage.source_changed                      1        1           0         0          0         0
+HourlyConsumptionPage.refresh_dictionary_display         5        5           0         0          0         0
+catalog.get                                             14        0           0         0        384        57
+catalog.resolve_columns                                 18        0           0         0          1         0
+dictionary.read                                         48        0           0         0        153        16
+
+== Ekran gecisleri (sirayla) ==
+  t (sn)  ekran                        ilk ziyaret   sure ms
+     1.3  data_management                     True        60
+    10.0  error_page                          True      4706
+    11.5  monthly_page                        True        67
+    12.7  meter_page                          True        22
+    14.0  merged_page                         True       107
+    15.0  hourly_production_page              True        50
+    18.3  hourly_consumption_page             True      1876
+    19.2  future_page                         True        57
+    20.4  phase_hourly_page                   True        49
+    21.9  trash_page                          True        10
+    22.7  column_dictionary_page              True         8
+    43.7  monthly_page                       False      6260
+    51.4  meter_page                         False         4
+    55.4  merged_page                        False      3124
+    55.8  hourly_production_page             False        23
+    56.5  hourly_consumption_page            False        26
+    57.4  future_page                        False        25
+    58.1  phase_hourly_page                  False        39
+    58.9  trash_page                         False         3
+    59.6  column_dictionary_page             False         5
+    74.4  error_page                         False      4513
+    77.8  monthly_page                       False        24
+    78.2  meter_page                         False         7
+    79.0  merged_page                        False        20
+    79.7  hourly_production_page             False        28
+    83.5  hourly_consumption_page            False      3099
+   126.9  future_page                        False      5747
+   127.3  monthly_page                       False        21
+   127.8  meter_page                         False         9
+   128.3  merged_page                        False        25
+   128.9  hourly_production_page             False        21
+   129.5  hourly_consumption_page            False        20
+   130.0  future_page                        False        31
+   130.5  phase_hourly_page                  False        22
+   131.2  trash_page                         False         5
+   131.6  column_dictionary_page             False         3
+   135.6  monthly_page                       False      2967
+   136.7  future_page                        False        21
+   137.4  hourly_consumption_page            False        39
+   137.9  hourly_production_page             False        29
+   138.4  merged_page                        False        27
+   138.8  meter_page                         False         9
+   139.3  monthly_page                       False        26
+   139.8  meter_page                         False         5
+   140.5  merged_page                        False        31
+   140.8  hourly_production_page             False        21
+   141.3  hourly_consumption_page            False        29
+   141.7  future_page                        False        23
+   142.2  phase_hourly_page                  False        23
+
+== Ekran bazinda gecis ozeti ==
+monthly_page                 adet=  6  max=    6260 ms  ort=    1561 ms
+future_page                  adet=  6  max=    5747 ms  ort=     984 ms
+error_page                   adet=  2  max=    4706 ms  ort=    4609 ms
+merged_page                  adet=  6  max=    3124 ms  ort=     556 ms
+hourly_consumption_page      adet=  6  max=    3099 ms  ort=     848 ms
+data_management              adet=  1  max=      60 ms  ort=      60 ms
+hourly_production_page       adet=  6  max=      50 ms  ort=      29 ms
+phase_hourly_page            adet=  4  max=      49 ms  ort=      33 ms
+meter_page                   adet=  6  max=      22 ms  ort=       9 ms
+trash_page                   adet=  3  max=      10 ms  ort=       6 ms
+column_dictionary_page       adet=  3  max=       8 ms  ort=       5 ms
+
+== Donmalar ==
+t=7.1s ekran=error_page en uzun=0.2s
+t=18.3s ekran=hourly_consumption_page en uzun=2.0s
+t=39.3s ekran=monthly_page en uzun=6.4s
+t=54.4s ekran=merged_page en uzun=3.0s
+t=71.8s ekran=error_page en uzun=4.6s
+t=82.6s ekran=hourly_consumption_page en uzun=3.0s
+t=123.1s ekran=future_page en uzun=5.8s
+t=134.7s ekran=monthly_page en uzun=2.9s

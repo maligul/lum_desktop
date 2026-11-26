@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 from time import monotonic
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,20 @@ from lum_app.storage.query import ColumnInfo
 from lum_app.storage.trash_inventory import valid_run_id, TrashSafetyError
 
 VISIBLE_STATUSES = {"success", "partial", "stopped_partial"}
+
+# v0.1.35: a parsed manifest is reused while its (mtime_ns, size) is unchanged.
+# One directory listing replaces N SMB opens (~50 ms each on the shared root).
+# Atomic manifest writes always replace the file, so a rewrite changes mtime.
+# A periodic full re-read bounds any filesystem timestamp anomaly.
+FULL_RESCAN_SECONDS = 300.0
+_manifest_cache_lock = threading.Lock()
+_manifest_cache: dict[str, dict[str, Any]] = {}
+
+
+def reset_manifest_cache() -> None:
+    """Test/diagnostic helper: forget every parsed manifest."""
+    with _manifest_cache_lock:
+        _manifest_cache.clear()
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,17 +77,167 @@ class RunInfo:
         return f"{format_run_time(self.extracted_at, self.run_id)} — {state}"
 
 
+class _BackgroundState:
+    """Process-wide GUI snapshot for one shared root (v0.1.35)."""
+
+    def __init__(self) -> None:
+        self.runs: list[RunInfo] = []
+        self.tombstones: set[str] = set()
+        self.loaded_at: float | None = None
+        self.stale = True
+        self.refreshing = False
+        self.pending = False
+        self.fingerprint: object = None
+        self.error: str | None = None
+        self.listeners: list[Callable[[], None]] = []
+        self.idle = threading.Event()
+        self.idle.set()
+
+
+def _fingerprint(runs: list[RunInfo]) -> object:
+    return frozenset(
+        (run.run_id, run.status, run.extracted_at, run.finished_at, run.error_count,
+         tuple(sorted(run.datasets)))
+        for run in runs
+    )
+
+
 class RunCatalog:
     _snapshot_lock = threading.RLock()
     _snapshots: dict[str, tuple[float, list[RunInfo], str]] = {}
+    _bg_lock = threading.Lock()
+    _bg_states: dict[str, _BackgroundState] = {}
 
-    def __init__(self, layout: RootLayout, *, cache_ttl: float = 0.0) -> None:
+    def __init__(self, layout: RootLayout, *, cache_ttl: float = 0.0,
+                 background: bool = False) -> None:
+        """``background=True`` (GUI): list/period/stale checks are memory-only.
+
+        A single daemon thread per shared root refreshes the snapshot and
+        notifies listeners. The GUI thread never performs shared-folder I/O
+        or waits for a scan. Workers still revalidate through get()/files().
+        """
         self.layout = layout
         self.cache_ttl = max(0.0, float(cache_ttl))
+        self.background = bool(background)
 
+    # ------------------------------------------------------------ background
+    @classmethod
+    def reset_background_state(cls) -> None:
+        """Test helper: wait for in-flight scans, then forget GUI snapshots."""
+        with cls._bg_lock:
+            states = list(cls._bg_states.values())
+        for state in states:
+            state.idle.wait(5)
+        with cls._bg_lock:
+            cls._bg_states.clear()
+
+    def _bg_state(self) -> _BackgroundState:
+        key = str(self.layout.run_manifests)
+        with self._bg_lock:
+            state = self._bg_states.get(key)
+            if state is None:
+                state = self._bg_states[key] = _BackgroundState()
+            return state
+
+    def add_listener(self, callback: Callable[[], None]) -> None:
+        """Called from the refresh thread when visible content changes."""
+        state = self._bg_state()
+        with self._bg_lock:
+            if callback not in state.listeners:
+                state.listeners.append(callback)
+
+    def remove_listener(self, callback: Callable[[], None]) -> None:
+        state = self._bg_state()
+        with self._bg_lock:
+            if callback in state.listeners:
+                state.listeners.remove(callback)
+
+    def snapshot_ready(self) -> bool:
+        return self._bg_state().loaded_at is not None
+
+    def last_error(self) -> str | None:
+        return self._bg_state().error
+
+    def is_refreshing(self) -> bool:
+        return self._bg_state().refreshing
+
+    def wait_until_idle(self, timeout: float | None = None) -> bool:
+        return self._bg_state().idle.wait(timeout)
+
+    def request_refresh(self) -> None:
+        """Start (or coalesce into) one background scan; never blocks."""
+        state = self._bg_state()
+        with self._bg_lock:
+            if state.refreshing:
+                state.pending = True
+                return
+            state.refreshing = True
+            state.pending = False
+            state.idle.clear()
+        thread = threading.Thread(target=self._bg_refresh_loop, args=(state,),
+                                  name='LUM-CatalogRefresh', daemon=True)
+        thread.start()
+
+    def refresh_if_stale(self) -> bool:
+        if self.cache_is_stale():
+            self.request_refresh()
+            return True
+        return False
+
+    def _bg_refresh_loop(self, state: _BackgroundState) -> None:
+        scanner = RunCatalog(self.layout)
+        while True:
+            notify = False
+            try:
+                tombstones = scanner._tombstone_ids()
+                runs = scanner._read_all_runs()
+                fingerprint = _fingerprint(runs)
+                with self._bg_lock:
+                    notify = (state.loaded_at is None or fingerprint != state.fingerprint
+                              or state.error is not None)
+                    state.runs, state.tombstones = runs, tombstones
+                    state.fingerprint, state.error = fingerprint, None
+                    state.loaded_at, state.stale = monotonic(), False
+            except Exception as exc:  # keep the last good list visible
+                with self._bg_lock:
+                    notify = state.error != str(exc)
+                    state.error = str(exc) or type(exc).__name__
+                    state.stale = False
+                    if state.loaded_at is None:
+                        state.loaded_at = monotonic()
+            if notify:
+                with self._bg_lock:
+                    listeners = list(state.listeners)
+                for callback in listeners:
+                    try:
+                        callback()
+                    except Exception:
+                        pass
+            with self._bg_lock:
+                if not state.pending:
+                    state.refreshing = False
+                    state.idle.set()
+                    return
+                state.pending = False
+
+    def _bg_snapshot(self) -> tuple[list[RunInfo], set[str]]:
+        state = self._bg_state()
+        if self.cache_is_stale():
+            self.request_refresh()
+        with self._bg_lock:
+            return state.runs, state.tombstones
+
+    # ---------------------------------------------------------------- cache
     def invalidate_cache(self) -> None:
         with self._snapshot_lock:
             self._snapshots.pop(str(self.layout.run_manifests), None)
+        key = str(self.layout.run_manifests)
+        with self._bg_lock:
+            state = self._bg_states.get(key)
+            if state is not None:
+                state.stale = True
+        if state is not None:
+            self.request_refresh()
 
     def _epoch(self) -> str:
         marker = self.layout.locks / 'catalog-trash-epoch.json'
@@ -94,6 +259,11 @@ class RunCatalog:
 
     def cache_is_stale(self) -> bool:
         """Whether a visited GUI page should reload the manifest selectors."""
+        if self.background:
+            state = self._bg_state()
+            loaded = state.loaded_at
+            return (state.stale or loaded is None
+                    or monotonic() - loaded >= max(self.cache_ttl, 0.5))
         if not self.cache_ttl:
             return True
         epoch = self._epoch()
@@ -102,19 +272,40 @@ class RunCatalog:
             return entry is None or monotonic() - entry[0] >= self.cache_ttl or entry[2] != epoch
 
     def _read_all_runs(self) -> list[RunInfo]:
-        if not self.layout.run_manifests.exists():
+        folder = self.layout.run_manifests
+        if not folder.exists():
             return []
-        runs = []
         tombstones = self._tombstone_ids()
-        for path in self.layout.run_manifests.glob('*.json'):
-            if path.stem in tombstones:
-                continue
-            try:
-                data = read_json(path)
-                runs.append(RunInfo.from_manifest(path, data))
-            except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
-                continue
-        return runs
+        key = str(folder)
+        with _manifest_cache_lock:
+            state = _manifest_cache.get(key)
+            full = state is None or monotonic() - state['full_at'] >= FULL_RESCAN_SECONDS
+            previous = {} if full else dict(state['entries'])
+            full_at = monotonic() if full else state['full_at']
+        entries: dict[str, tuple[int, int, RunInfo | None]] = {}
+        with os.scandir(folder) as iterator:
+            for entry in iterator:
+                if not entry.name.lower().endswith('.json'):
+                    continue
+                try:
+                    stat = entry.stat()
+                except OSError:
+                    continue
+                signature = (stat.st_mtime_ns, stat.st_size)
+                cached = previous.get(entry.name)
+                if cached is not None and cached[:2] == signature:
+                    entries[entry.name] = cached
+                    continue
+                path = folder / entry.name
+                try:
+                    info: RunInfo | None = RunInfo.from_manifest(path, read_json(path))
+                except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+                    info = None  # unreadable now; re-read once it changes
+                entries[entry.name] = (signature[0], signature[1], info)
+        with _manifest_cache_lock:
+            _manifest_cache[key] = {'entries': entries, 'full_at': full_at}
+        return [info for name, (_m, _s, info) in entries.items()
+                if info is not None and Path(name).stem not in tombstones]
 
     def _snapshot(self) -> list[RunInfo]:
         if not self.cache_ttl:
@@ -141,9 +332,13 @@ class RunCatalog:
         if period is not None:
             period = normalize_period(period)
         accepted = statuses if statuses is not None else VISIBLE_STATUSES
-        tombstones = self._tombstone_ids()
+        if self.background:
+            snapshot, tombstones = self._bg_snapshot()
+        else:
+            tombstones = self._tombstone_ids()
+            snapshot = self._snapshot()
         runs = [
-            run for run in self._snapshot()
+            run for run in snapshot
             if run.run_id not in tombstones
             and (group is None or run.group == group)
             and (period is None or run.period == period)

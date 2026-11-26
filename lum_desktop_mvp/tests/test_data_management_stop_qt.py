@@ -93,6 +93,13 @@ def test_invalid_resume_rejected_before_worker_starts(page, monkeypatch):
     queued=[]
     monkeypatch.setattr(page, '_start_worker', queued.append)
     monkeypatch.setattr(module.QMessageBox, 'warning', lambda *a: None)
+    tgt_calls = []
+    monkeypatch.setattr(module, 'TgtProvider', lambda *a: tgt_calls.append(a))
     page.start()
-    assert not queued
-    assert not page.running
+    # B1 (v0.1.29): manifest validation touches SMB, so it runs in the worker,
+    # never on the Qt thread. It must still reject before any CAS/EPYS/ETL work.
+    assert len(queued) == 1
+    with pytest.raises(ValueError):
+        queued[0].function(lambda *args: None)
+    assert tgt_calls == []
+    page.running = False

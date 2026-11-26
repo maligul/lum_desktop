@@ -41,6 +41,8 @@ def test_error_page_reads_partial_run_errors(tmp_path: Path) -> None:
     manifest = store.finish()
     assert manifest["status"] == "partial"
 
+    from conftest import warm_gui_catalog
+    warm_gui_catalog(layout)
     page = ErrorLogPage(config, layout)
     page.group_combo.setCurrentIndex(page.group_combo.findData("approved_meter"))
     app.processEvents()

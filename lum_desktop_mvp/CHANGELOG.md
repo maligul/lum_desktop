@@ -18,6 +18,18 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.35 — 2026-11-25 (Ekran geçişlerinde donma giderildi + bakım)
+
+- Kanıt: 25.11 Windows ölçümü — manifest başına ~50 ms SMB okuması, 133 manifest için 2,6–3,1 sn tam tarama; 1/3/4/5 ve Hata Kayıtları ekranları bunu ana Qt thread'inde yapıyordu (en uzun 6,3 sn). Ayrıca katalog kilidi tarama boyunca tutulduğu için arka plan taraması ana thread'i 1,8 sn bekletiyordu.
+- Artımlı katalog: değişmeyen (mtime+boyut) manifestler yeniden okunmaz; 5 dakikada bir tam doğrulama okuması yapılır. Tüm katalog kullanıcıları (ETL, Çöp Kutusu, E0) bundan yararlanır; davranışları değişmez.
+- Arayüz kataloğu arka plan modunda: dönem/çekim listeleri bellekten gelir, tek bir arka plan thread'i yeniler, kilit disk okuması sırasında tutulmaz. Ekran geçişinde ortak klasöre erişilmez. Boş ekran liste gelince dolar; dolu ekran kullanıcının filtrelerini korur ve bir sonraki ziyarette seçim korunarak yenilenir. Sorgular işçide get()/files()/okuma kilidiyle yeniden doğrulanmaya devam eder.
+- 1/3/4 ekranlarında yenilemede seçili çekim/görünüm korunur.
+- E0 düzeltmesi: okuma kilidi, ortak kök/manifest klasörü yoksa hiçbir klasör oluşturmadan hata verir.
+- B1'den beri eskimiş 3 test güncel davranışa uyarlandı (işçide devam doğrulaması, yalnız manuel devam, yalnız doğrulanmış batch tamamlanmış sayılır).
+- Teşhis: `scripts/diagnose_lum_storage.py` (eski adıyla gelen diag kopyası kaldırıldı), kalıcı `.guard` dosyaları eski kilit sayılmaz, 24 saati aşan `running` çekimler raporlanır. `watch_lum_ui.py` v2.
+- Testler (Linux, Py 3.12, PySide6 6.10.2): 414 geçti, 2 atlandı. Gecikme simülasyonunda (133 manifest × 50 ms) en uzun ekran geçişi 44 ms. Canlı SMB doğrulaması Windows'ta yapılmalıdır.
+
+
 ## 0.1.33 — 2026-11-11 (Onaylı sayaç CAS/TGT, bekleme görünürlüğü ve bellek sınırı)
 
 - CAS form-urlencoded TGT isteği korundu; CAS için bağımsız 60 sn timeout ve `TGT-` biçim doğrulaması eklendi. Token hiçbir UI/log alanına yazılmıyor.

@@ -68,6 +68,7 @@ class MergedPage(ExplorerPage):
             (self.summary_run_combo, "monthly_summary"),
             (self.meter_run_combo, "approved_meter"),
         ):
+            selected = combo.currentData()
             combo.blockSignals(True)
             combo.clear()
             if period:
@@ -75,6 +76,9 @@ class MergedPage(ExplorerPage):
                 run_labels = labels_for_runs(runs)
                 for run in runs:
                     add_run_item(combo, run, label=run_labels[run.run_id])
+            index = combo.findData(selected) if selected else -1
+            if index >= 0:
+                combo.setCurrentIndex(index)
             combo.blockSignals(False)
         self.source_changed()
 

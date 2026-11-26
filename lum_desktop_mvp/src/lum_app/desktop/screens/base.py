@@ -38,7 +38,8 @@ class ExplorerPage(QWidget):
         super().__init__()
         self.config = config
         self.layout = layout
-        self.catalog = RunCatalog(layout, cache_ttl=10.0)
+        # v0.1.35: memory-only selectors; MainWindow owns refresh notifications.
+        self.catalog = RunCatalog(layout, cache_ttl=10.0, background=True)
         self.column_dictionary = ColumnDictionaryStore(layout)
         self._dictionary_snapshot: dict | None = None
         self._known_columns: tuple[ColumnInfo, ...] = ()

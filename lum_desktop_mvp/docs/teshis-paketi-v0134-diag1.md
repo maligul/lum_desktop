@@ -5,13 +5,13 @@ EPYS/CAS isteği yoktur, kullanıcı adı/parola sorulmaz, ortak klasöre yazıl
 Raporlar proje klasöründeki yerel `lum_health_reports/` klasörüne yazılır.
 
 ## İçerik
-- `scripts/diagnose_lum_health.py` — Ortak klasör sağlık ve okuma maliyeti ölçümü
+- `scripts/diagnose_lum_storage.py` — Ortak klasör sağlık ve okuma maliyeti ölçümü
   (manifest sayısı/boyutu, okuma süreleri, katalog soğuk/sıcak tarama, kilitler,
   okuma kilitleri, çöp kutusu, yerel staging artıkları, isteğe bağlı DuckDB).
 - `scripts/watch_lum_ui.py` (v2) — Uygulamayı açar. Her ekran geçişinin,
   sayfa oluşturma/yenilemenin ve katalog okumalarının süresini ve ana
   thread'de mi çalıştığını kaydeder. Donmalarda stack izi alır.
-- `tests/test_diagnose_lum_health.py`, `tests/test_watch_lum_ui_timing.py`
+- `tests/test_diagnose_lum_storage.py`, `tests/test_watch_lum_ui_timing.py`
 - `.gitignore` — config.toml, .venv, release ve raporların repoya gitmesini engeller.
 
 ## Hipotez (ölçümle doğrulanacak)

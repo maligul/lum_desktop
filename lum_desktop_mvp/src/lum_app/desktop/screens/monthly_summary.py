@@ -57,6 +57,7 @@ class MonthlySummaryPage(ExplorerPage):
 
     def _reload_snapshots(self) -> None:
         period = self.period_combo.currentData()
+        selected = self.snapshot_combo.currentData()
         self.snapshot_combo.blockSignals(True)
         self.snapshot_combo.clear()
         if period:
@@ -66,6 +67,9 @@ class MonthlySummaryPage(ExplorerPage):
                 add_run_item(self.snapshot_combo, run, label=run_labels[run.run_id])
             if len(runs) > 1:
                 self.snapshot_combo.addItem("Tüm çekimler (geçmiş dâhil)", "__all__")
+        index = self.snapshot_combo.findData(selected) if selected else -1
+        if index >= 0:
+            self.snapshot_combo.setCurrentIndex(index)
         self.snapshot_combo.blockSignals(False)
         self.source_changed()
 

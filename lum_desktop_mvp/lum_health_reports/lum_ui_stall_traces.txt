@@ -1,0 +1,287 @@
+
+===== UI STALL 2026-11-25T17:14:39 gap=2.1s page=error_page =====
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771 in open
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 49 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 130 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\errors.py", line 61 in _reload_periods
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\errors.py", line 56 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\errors.py", line 49 in __init__
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 118 in _ensure_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 181 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+
+===== UI STALL (devam ornegi) 2026-11-25T17:14:42 gap=0.2s page=error_page =====
+Thread 0x00009644 [Thread (pooled)] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 38 in atomic_write_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\run_use.py", line 82 in run_read_lease
+  File "C:\Python314\Lib\contextlib.py", line 141 in __enter__
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\base.py", line 227 in work
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\workers.py", line 35 in run
+
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+===== UI RESPONSIVE AGAIN 2026-11-25T17:14:43 =====
+
+===== UI STALL 2026-11-25T17:14:51 gap=2.0s page=hourly_consumption_page =====
+Thread 0x00001658 [Thread (pooled)] (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 836 in iterdir
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 91 in _tombstone_ids
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 175 in files
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 270 in resolve_files
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\hourly_detail.py", line 114 in build_source_sql
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\base.py", line 228 in work
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\workers.py", line 35 in run
+
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 671 in exists
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 88 in _tombstone_ids
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 144 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\hourly_detail.py", line 76 in _reload_views
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\hourly_detail.py", line 66 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\hourly_detail.py", line 53 in __init__
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 118 in _ensure_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 181 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+===== UI RESPONSIVE AGAIN 2026-11-25T17:14:51 =====
+
+===== UI STALL 2026-11-25T17:15:12 gap=2.1s page=monthly_page =====
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771 in open
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 49 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 130 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 155 in periods
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\monthly_summary.py", line 55 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 192 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+
+===== UI STALL (devam ornegi) 2026-11-25T17:15:15 gap=5.2s page=monthly_page =====
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771 in open
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 49 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 130 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 155 in periods
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\monthly_summary.py", line 55 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 192 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+===== UI RESPONSIVE AGAIN 2026-11-25T17:15:16 =====
+
+===== UI STALL 2026-11-25T17:15:27 gap=2.2s page=merged_page =====
+Thread 0x00009644 [Thread (pooled)] (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771 in open
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 49 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 121 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\approved_meter.py", line 93 in work
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\workers.py", line 35 in run
+
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771 in open
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 49 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 130 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 155 in periods
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\merged.py", line 59 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 192 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+===== UI RESPONSIVE AGAIN 2026-11-25T17:15:28 =====
+
+===== UI STALL 2026-11-25T17:15:44 gap=2.1s page=error_page =====
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\json\__init__.py", line 298 in load
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 50 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 130 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\errors.py", line 61 in _reload_periods
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\errors.py", line 56 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 192 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+===== UI RESPONSIVE AGAIN 2026-11-25T17:15:47 =====
+
+===== UI STALL 2026-11-25T17:15:55 gap=2.2s page=hourly_consumption_page =====
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771 in open
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 49 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 130 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 155 in periods
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\hourly_detail.py", line 65 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 192 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+===== UI RESPONSIVE AGAIN 2026-11-25T17:15:56 =====
+
+===== UI STALL 2026-11-25T17:16:35 gap=2.1s page=future_page =====
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771 in open
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 49 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 130 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 155 in periods
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\hourly_detail.py", line 65 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 192 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+
+===== UI STALL (devam ornegi) 2026-11-25T17:16:38 gap=5.2s page=future_page =====
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771 in open
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 49 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 130 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 155 in periods
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\hourly_detail.py", line 65 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 192 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+===== UI RESPONSIVE AGAIN 2026-11-25T17:16:39 =====
+
+===== UI STALL 2026-11-25T17:16:47 gap=2.1s page=monthly_page =====
+Current thread 0x00009f40 [LUM-UI-Watchdog] (most recent call first):
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 255 in watchdog
+  File "C:\Python314\Lib\threading.py", line 1024 in run
+  File "C:\Python314\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Python314\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00004b00 (most recent call first):
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771 in open
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\atomic.py", line 49 in read_json
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 113 in _read_all_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 130 in _snapshot
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 146 in list_runs
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\storage\catalog.py", line 155 in periods
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\screens\monthly_summary.py", line 55 in reload
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 79 in timed
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\src\lum_app\desktop\main_window.py", line 192 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 171 in _activate_page
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 286 in main
+  File "C:\Users\ali.gul\Desktop\lumgui\lum_desktop_mvp\scripts\watch_lum_ui.py", line 305 in <module>
+===== UI RESPONSIVE AGAIN 2026-11-25T17:16:48 =====

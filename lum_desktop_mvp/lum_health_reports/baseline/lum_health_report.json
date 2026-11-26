@@ -1,0 +1,185 @@
+{
+  "diagnostic_version": "1.0.0",
+  "created_at_utc": "2026-11-12T07:12:58+00:00",
+  "period": "2026-10",
+  "run_id": "r-20261111T161353-8afdc0b6",
+  "probe_timeout_seconds": 30,
+  "results": {
+    "manifest": {
+      "status": "ok",
+      "result": {
+        "run_id": "r-20261111T161353-8afdc0b6",
+        "period": "2026-10",
+        "group": "approved_meter",
+        "status": "partial",
+        "error_count": 1,
+        "started_at": "2026-11-11T13:13:53.467895+00:00",
+        "finished_at": "2026-11-11T13:21:00.804449+00:00",
+        "finished": true,
+        "datasets": {
+          "input_rejects": {
+            "rows": 3257,
+            "file_count": 1,
+            "schema_complete": true,
+            "column_count": 8
+          },
+          "approved_meter": {
+            "rows": 86251,
+            "file_count": 9,
+            "schema_complete": true,
+            "column_count": 48
+          },
+          "errors": {
+            "rows": 1,
+            "file_count": 1,
+            "schema_complete": true,
+            "column_count": 8
+          }
+        },
+        "normalization": {
+          "state": "not_published",
+          "normalized_rows": 0,
+          "has_active_generation": false,
+          "has_stage_errors": null
+        },
+        "manifest_read_seconds": 0.075
+      },
+      "duration_seconds": 0.23,
+      "exit_code": 0
+    },
+    "batches": {
+      "status": "ok",
+      "result": {
+        "status": "complete",
+        "scanned_batch_files": 11,
+        "batch_limit_reached": false,
+        "malformed_batch_files": 0,
+        "outcome_status_counts": {
+          "approved_meter": {
+            "success": 94969,
+            "empty": 42
+          },
+          "input_rejects": {
+            "success": 1
+          },
+          "normalization_errors": {
+            "error": 1
+          }
+        },
+        "error_examples": [
+          {
+            "dataset": "normalization_errors",
+            "error_type": "[WinError 206] Dosya adı veya uzantısı çok uzun",
+            "detail": "[WinError 206] Dosya adı veya uzantısı çok uzun: '[NETWORK_PATH]"
+          }
+        ],
+        "unredacted_source_ids_in_report": false
+      },
+      "duration_seconds": 2.234,
+      "exit_code": 0
+    },
+    "catalog": {
+      "status": "ok",
+      "result": {
+        "status": "complete",
+        "sampled_manifests": 133,
+        "limit_reached": false,
+        "listing_seconds": 0.001,
+        "json_read_seconds": 7.515,
+        "read_errors": 0,
+        "status_counts": {
+          "success": 74,
+          "failed": 27,
+          "partial": 29,
+          "running": 3
+        },
+        "group_counts": {
+          "monthly_summary": 86,
+          "approved_meter": 26,
+          "hourly_detail": 11,
+          "approved_meter_hourly": 4,
+          "approved_meter_phase_hourly": 2,
+          "approved_meter_hourly_other": 4
+        },
+        "period_counts": {
+          "2026-08": 41,
+          "2026-09": 27,
+          "2026-07": 17,
+          "2026-06": 23,
+          "2026-05": 19,
+          "2026-10": 6
+        }
+      },
+      "duration_seconds": 7.673,
+      "exit_code": 0
+    },
+    "share": {
+      "status": "ok",
+      "result": {
+        "checks": {
+          "root": {
+            "status": "ok",
+            "seconds": 0.018,
+            "is_directory": true,
+            "size_bytes": null
+          },
+          "run_manifests": {
+            "status": "ok",
+            "seconds": 0.012,
+            "is_directory": true,
+            "size_bytes": null
+          },
+          "locks": {
+            "status": "ok",
+            "seconds": 0.019,
+            "is_directory": true,
+            "size_bytes": null
+          },
+          "trash": {
+            "status": "ok",
+            "seconds": 0.031,
+            "is_directory": true,
+            "size_bytes": null
+          },
+          "selected_run_manifest": {
+            "status": "ok",
+            "seconds": 0.0,
+            "is_directory": false,
+            "size_bytes": 8610
+          }
+        }
+      },
+      "duration_seconds": 0.26,
+      "exit_code": 0
+    },
+    "local": {
+      "status": "ok",
+      "result": {
+        "status": "ok",
+        "local_disk_free_gb": 305.14,
+        "staging_temporary_directory_count": 0,
+        "staging_directory_exists": true
+      },
+      "duration_seconds": 0.173,
+      "exit_code": 0
+    },
+    "parquet_errors": {
+      "status": "ok",
+      "result": {
+        "status": "ok",
+        "error_files_inspected": 1,
+        "oversize_files_skipped": 0,
+        "error_examples": [
+          {
+            "dataset": "errors",
+            "request_name": "approved_meter_normalization",
+            "detail": "[WinError 206] Dosya adı veya uzantısı çok uzun: '[NETWORK_PATH]"
+          }
+        ],
+        "read_errors": []
+      },
+      "duration_seconds": 0.994,
+      "exit_code": 0
+    }
+  }
+}

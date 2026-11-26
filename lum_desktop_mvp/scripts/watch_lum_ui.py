@@ -192,7 +192,10 @@ def main() -> int:
     if not src.is_dir():
         parser.error('Run from the lum_desktop_mvp project folder containing src/')
     sys.path.insert(0, str(src))
-    from diagnose_lum_health import validate_output_dir
+    try:
+        from diagnose_lum_storage import validate_output_dir
+    except ImportError:  # older local layout
+        from diagnose_lum_health import validate_output_dir
     from lum_app.config import load_config
     from lum_app.paths import RootLayout
     from PySide6.QtCore import QTimer
