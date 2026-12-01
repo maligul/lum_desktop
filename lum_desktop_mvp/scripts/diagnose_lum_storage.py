@@ -476,14 +476,144 @@ def section_duckdb(layout, rows: list[dict[str, Any]], max_files: int) -> dict[s
     return out
 
 
+class FsCallCounter:
+    """Counts metadata calls made by Trash safety checks (diagnosis only)."""
+
+    NAMES = ('is_symlink', 'is_junction', 'resolve', 'is_file', 'is_dir', 'exists')
+
+    def __init__(self) -> None:
+        self.counts: Counter = Counter()
+        self._originals: dict[str, Any] = {}
+
+    def __enter__(self):
+        for name in self.NAMES:
+            original = getattr(Path, name, None)
+            if original is None:
+                continue
+            self._originals[name] = original
+
+            def counting(path, *a, _original=original, _name=name, **k):
+                self.counts[_name] += 1
+                return _original(path, *a, **k)
+            setattr(Path, name, counting)
+        return self
+
+    def __exit__(self, *exc):
+        for name, original in self._originals.items():
+            setattr(Path, name, original)
+        return False
+
+    def total(self) -> int:
+        return sum(self.counts.values())
+
+
+def _pick_trash_probe_run(rows: list[dict[str, Any]]) -> str | None:
+    candidates = [r for r in rows if r['status'] != 'running']
+    if not candidates:
+        return None
+    return min(candidates, key=lambda r: (r['parquet_files'], r['run_id']))['run_id']
+
+
+def section_trash(layout, rows: list[dict[str, Any]], run_id: str | None,
+                  sample: int, timeout: float) -> dict[str, Any]:
+    """Read-only replay of Trash pre-move checks. Never locks, moves or writes."""
+    import threading
+    from lum_app.storage.trash import TrashService
+    from lum_app.storage import trash_inventory as inv
+    out: dict[str, Any] = {}
+
+    with FsCallCounter() as counter:
+        t, items, err = timed(lambda: TrashService(layout).list_items())
+    out['list_items'] = {'ms': round(t * 1000, 1), 'items': len(items or []),
+                         'fs_calls': counter.total(), 'error': err}
+
+    with FsCallCounter() as counter:
+        start = time.perf_counter()
+        try:
+            retained = list(inv._retained_manifests(layout))
+            err = None
+        except Exception as exc:
+            retained, err = [], f'{type(exc).__name__}: {str(exc)[:160]}'
+        elapsed = time.perf_counter() - start
+    out['retained_manifests'] = {'ms': round(elapsed * 1000, 1), 'count': len(retained),
+                                 'fs_calls': dict(counter.counts), 'error': err}
+
+    paths: list[Path] = []
+    for _rid, doc in retained:
+        for raw in inv._manifest_files(doc):
+            try:
+                paths.append(inv._normalized_file_path(layout, raw))
+            except Exception:
+                continue
+    unique_dirs = {path.parent for path in paths}
+    sample_paths = paths[:max(1, sample)]
+    per_file = []
+    with FsCallCounter() as counter:
+        for path in sample_paths:
+            t0 = time.perf_counter()
+            try:
+                inv._has_link(path, layout.root)
+            except Exception:
+                pass
+            per_file.append(time.perf_counter() - t0)
+    sampled = len(per_file)
+    mean = statistics.fmean(per_file) if per_file else 0.0
+    out['reference_symlink_check'] = {
+        'files_total': len(paths), 'unique_parent_dirs': len(unique_dirs),
+        'sampled_files': sampled, 'per_file': stats_ms(per_file),
+        'fs_calls_per_file': round(counter.total() / sampled, 1) if sampled else 0,
+        'projected_total_s': round(mean * len(paths), 1),
+        'note': ('Tasima/kalici silme oncesi diger tum cekimlerin her dosyasi icin '
+                 'kok klasore kadar sembolik baglanti kontrolu yapilir.'),
+    }
+
+    chosen = run_id if run_id and run_id != 'auto' else _pick_trash_probe_run(rows)
+    if chosen:
+        stages: list[tuple[str, int, float]] = []
+        result: dict[str, Any] = {}
+        start = time.perf_counter()
+
+        def progress(stage: str, count: int) -> None:
+            stages.append((stage, count, time.perf_counter() - start))
+
+        def run() -> None:
+            with FsCallCounter() as counter:
+                try:
+                    inventory = inv.build_deletion_inventory(layout, chosen, progress=progress)
+                    result['inventory'] = {
+                        'file_count': inventory.file_count, 'total_bytes': inventory.total_bytes,
+                        'shared_references': len(inventory.shared_references),
+                        'dependent_runs': len(inventory.dependent_run_ids)}
+                except Exception as exc:
+                    result['error'] = f'{type(exc).__name__}: {str(exc)[:200]}'
+                result['fs_calls'] = dict(counter.counts)
+        worker = threading.Thread(target=run, daemon=True, name='LUM-TrashProbe')
+        worker.start()
+        worker.join(timeout)
+        first: dict[str, float] = {}
+        last: dict[str, float] = {}
+        for stage, _count, at in stages:
+            first.setdefault(stage, at)
+            last[stage] = at
+        out['inventory_probe'] = {
+            'run_id': chosen, 'auto_selected': not run_id or run_id == 'auto',
+            'timed_out': worker.is_alive(), 'timeout_s': timeout,
+            'elapsed_s': round(time.perf_counter() - start, 1),
+            'stage_seconds': {k: round(last[k] - first[k], 1) for k in first},
+            'stage_start_s': {k: round(v, 1) for k, v in first.items()},
+            **result,
+        }
+    return out
+
+
 def findings(report: dict[str, Any]) -> list[str]:
     notes = []
     cat = report.get('catalog', {})
     man = report.get('manifests', {})
     cold = cat.get('list_runs_cold', {}).get('mean_ms')
     if cold is not None and cold >= 500:
-        notes.append(f'Tum manifest taramasi ortalama {cold:.0f} ms. Bu sure ana Qt thread\'inde '
-                     'calisan her ekran yenilemesinde arayuzu dondurur.')
+        notes.append(f'Tum manifest taramasi ortalama {cold:.0f} ms (v0.1.35+: arka planda ve '
+                     'artimli calisir; arayuzu dondurmaz, yalniz ilk yuklemeyi geciktirir).')
     inv = man.get('invisible_status_count', 0)
     total = man.get('manifest_count', 0)
     if total and inv / total >= 0.2:
@@ -514,6 +644,16 @@ def findings(report: dict[str, Any]) -> list[str]:
     if hk.get('read_lease_files'):
         notes.append(f"{hk['read_lease_files']} okuma kilidi (lease) duruyor; en eskisi "
                      f"{hk.get('oldest_read_lease_hours')} saat.")
+    trash = report.get('trash') or {}
+    ref = trash.get('reference_symlink_check') or {}
+    if ref.get('projected_total_s', 0) >= 30:
+        notes.append(f"Cop Kutusu referans kontrolu tahmini {ref['projected_total_s']:.0f} sn "
+                     f"({ref.get('files_total')} dosya x {ref.get('fs_calls_per_file')} dosya sistemi cagrisi).")
+    probe = trash.get('inventory_probe') or {}
+    if probe.get('timed_out'):
+        notes.append(f"Cop Kutusu envanter provasi {probe.get('timeout_s')} sn icinde bitmedi.")
+    elif probe.get('elapsed_s', 0) >= 30:
+        notes.append(f"Cop Kutusu envanter provasi {probe['elapsed_s']} sn surdu.")
     if not notes:
         notes.append('Belirgin esik asimi yok; UI izleme (watch_lum_ui) sonuclari belirleyici olacak.')
     return notes
@@ -527,6 +667,12 @@ def main() -> int:
     parser.add_argument('--duckdb-sample', action='store_true',
                         help='her grubun en buyuk cekiminden Parquet sema/okuma suresi olc')
     parser.add_argument('--duckdb-max-files', type=int, default=50)
+    parser.add_argument('--trash', action='store_true',
+                        help='Cop Kutusu tasima oncesi kontrollerinin salt okunur provasi')
+    parser.add_argument('--trash-run-id', default='auto',
+                        help='envanter provasi icin Run ID (varsayilan: en kucuk cekim)')
+    parser.add_argument('--trash-sample', type=int, default=500)
+    parser.add_argument('--trash-timeout', type=float, default=900.0)
     args = parser.parse_args()
     if not 1 <= args.repeat <= 10:
         parser.error('repeat 1-10 olmali')
@@ -577,6 +723,16 @@ def main() -> int:
         print('[duckdb] ...', flush=True)
         t, value, err = timed(lambda: section_duckdb(layout, rows, args.duckdb_max_files))
         report['duckdb'] = value if err is None else {'error': err}
+    if args.trash:
+        print('[trash] ... (salt okunur prova; uzun surebilir)', flush=True)
+        t, value, err = timed(lambda: section_trash(layout, rows, args.trash_run_id,
+                                                    args.trash_sample, args.trash_timeout))
+        report['trash'] = value if err is None else {'error': err}
+        trash = report['trash']
+        print(f"  list_items: {trash.get('list_items')}")
+        print(f"  manifest tarama: {trash.get('retained_manifests')}")
+        print(f"  referans kontrolu: {trash.get('reference_symlink_check')}")
+        print(f"  envanter provasi: {trash.get('inventory_probe')}")
     report['diagnosis_seconds'] = round(time.perf_counter() - total_start, 1)
     report['findings'] = findings(report)
 

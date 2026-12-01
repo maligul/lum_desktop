@@ -50,7 +50,7 @@ def test_stats_ms_and_findings_are_robust():
     assert stats_ms([0.001, 0.003])['max_ms'] == 3.0
     notes = findings({'catalog': {'list_runs_cold': {'mean_ms': 2000}},
                       'manifests': {'manifest_count': 10, 'invisible_status_count': 5}})
-    assert any('ana Qt' in n for n in notes) and any('gosterilmeyen' in n for n in notes)
+    assert any('arka planda' in n for n in notes) and any('gosterilmeyen' in n for n in notes)
 
 
 def test_cli_is_read_only_and_masks_root(tmp_path):
@@ -92,3 +92,37 @@ def test_permanent_guards_are_not_reported_as_stale(tmp_path):
     assert report['permanent_guard_files'] == 2
     assert [i['name'] for i in report['locks_older_than_stale_hours']] == ['hourly_2026-08.lock']
     assert report['orphaned_or_stale_lock_names'] == ['approved_meter_2026-08.lock.orphaned.20260921T115533Z']
+
+
+def test_trash_probe_is_read_only(tmp_path):
+    pytest.importorskip('duckdb')
+    root = tmp_path / 'shared'
+    _make_root(root)
+    for i in range(3):
+        run_dir = root / 'data' / 'monthly_summary' / 'period=2026-08' / f'run_id=20260801T000000Z_{i:04d}' / 'production'
+        run_dir.mkdir(parents=True)
+        (run_dir / f'x{i}.parquet').write_bytes(b'x')
+    runs = root / 'manifests' / 'runs'
+    for i in range(3):
+        path = runs / f'20260801T000000Z_{i:04d}.json'
+        doc = json.loads(path.read_text(encoding='utf-8'))
+        doc['datasets'] = {'production': {'files': [
+            f'data/monthly_summary/period=2026-08/run_id=20260801T000000Z_{i:04d}/production/x{i}.parquet']}}
+        path.write_text(json.dumps(doc), encoding='utf-8')
+    config = tmp_path / 'config.toml'
+    config.write_text(f"[paths]\ncommon_root_dir = '{root.as_posix()}'\n", encoding='utf-8')
+    before = _tree_digest(root)
+    out = tmp_path / 'reports'
+    env = dict(os.environ, PYTHONPATH=str(ROOT / 'src'))
+    proc = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'diagnose_lum_storage.py'),
+                           '--config', str(config), '--output-dir', str(out), '--repeat', '1',
+                           '--trash'], cwd=ROOT, env=env, capture_output=True, text=True, encoding='utf-8')
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert _tree_digest(root) == before            # no lock, journal, tombstone or move
+    assert not (root / 'locks').exists() and not (root / 'trash').exists()
+    report = json.loads(next(out.glob('lum_health_*.json')).read_text(encoding='utf-8'))
+    trash = report['trash']
+    assert trash['retained_manifests']['count'] == 3
+    assert trash['reference_symlink_check']['files_total'] == 3
+    probe = trash['inventory_probe']
+    assert probe['timed_out'] is False and probe['inventory']['file_count'] == 1

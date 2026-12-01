@@ -24,7 +24,8 @@ from lum_app.paths import RootLayout
 from lum_app.storage.run_use import _guard, _has_live_under_guard
 from lum_app.storage.trash_inventory import (
     TrashSafetyError, _has_link, _manifest_files, _normalized_file_path,
-    _read_manifest, _retained_manifests, _depends_on,
+    _read_manifest, _retained_manifests, _depends_on, _LinkScanner,
+    _other_run_uses_link, _own_dirs, _reference_targets,
     build_deletion_inventory, valid_run_id,
 )
 
@@ -163,17 +164,17 @@ class TrashService:
     def _check_retained_references(self, doc: dict[str, Any], *, for_purge: bool) -> None:
         base = self.layout.run_data_dir(doc['group'], doc['period'], doc['run_id'])
         target = doc['run_id']
-        for other_id, other in _retained_manifests(self.layout):
-            if other_id == target:
-                continue
+        retained = [(oid, other) for oid, other in _retained_manifests(self.layout) if oid != target]
+        targets = _reference_targets(self.layout, retained)
+        scanner = _LinkScanner(self.layout.root)
+        scanner.prefetch_trees(_own_dirs(self.layout, targets))
+        for other_id, other, paths in targets:
             if for_purge and _depends_on(other.get('parameters', {}), target):
                 raise TrashSafetyError(f'Diger cekim {other_id} bu cekime bagimli')
-            for raw in _manifest_files(other):
-                path = _normalized_file_path(self.layout, raw)
-                if _has_link(path, self.layout.root):
-                    raise TrashSafetyError(f'Diger cekimde sembolik baglanti var: {other_id}')
-                if path == base or base in path.parents:
-                    raise TrashSafetyError(f'Diger cekim {other_id} ayni fiziksel veriyi kullaniyor')
+            if _other_run_uses_link(self.layout, scanner, other_id, other, paths):
+                raise TrashSafetyError(f'Diger cekimde sembolik baglanti var: {other_id}')
+            if any(path == base or base in path.parents for path in paths):
+                raise TrashSafetyError(f'Diger cekim {other_id} ayni fiziksel veriyi kullaniyor')
 
     def move_to_trash(
         self,

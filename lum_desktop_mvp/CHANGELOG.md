@@ -18,6 +18,15 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.37 — 2026-11-26 (P3: Çöp Kutusu performansı + takılı çekimler)
+
+- Kanıt: 26.11 Windows salt okunur provası — 1 dosyalık çekimin taşıma denetimi 470 sn; sürenin tamamı diğer 9.401 dosya için kök klasöre kadar yapılan 151.516 sembolik bağlantı kontrolü.
+- Sahiplik denetimi artık klasör listelemesiyle: ortak üst klasörler bir kez kontrol edilir, her çekim ağacı bir kez (8 paralel iş parçacığıyla) listelenir; bağlantı bilgisi listelemeden gelir. Manifestler tek listelemeyle bulunur ve paralel okunur. Yerel modelde 475 sn → 6,4 sn; çağrı sayısı 147.840 → 9.808. Taşıma ve kalıcı silme aynı yöntemi kullanır.
+- Güvenlik garantisi korunur ve bir noktada sıkılaşır: başka bir çekimin ağacında manifestte geçmeyen bir yerde bile bağlantı varsa işlem reddedilir. Paylaşılan dosya tespiti, kilitler, jurnal adımları ve hata mesajları değişmedi; mevcut 51 Çöp Kutusu testi aynen geçer.
+- Yeni: Çöp Kutusu ekranında "Takılı Çekimleri Bul". 24 saattir hiçbir dosyası değişmeyen ve hiçbir yazıcı kilidi tutulmayan `running` çekimleri listeler; seçilen çekim Run ID aynen yazılıp onaylanınca `failed` olarak kapatılır (`abandoned` kaydı: kim, ne zaman, neden). Kilitler gerçekten alınamıyorsa reddedilir. Veri dosyalarına dokunulmaz; kapatılan çekim normal denetimlerle Çöp Kutusuna taşınabilir.
+- Teşhis: katalog taraması bulgusu güncel davranışı anlatır (arka planda, dondurmaz).
+- Testler (Linux, Py 3.12): 438 geçti, 2 atlandı.
+
 ## 0.1.36 — 2026-11-26 (P2b: filtre değer araması)
 
 - "Değerleri Listele" artık ana Qt thread'inde okuma kilidi almaz; kilit (ortak klasörde dosya işlemleri, Çöp Kutusu işlemi sürerken bekleyebilir) ve DISTINCT sorgusu işçide çalışır. Sütun tipi, filtre alanları yüklenirken okunan şemadan alınır.

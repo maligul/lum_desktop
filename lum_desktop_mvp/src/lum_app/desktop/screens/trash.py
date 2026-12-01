@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 from lum_app.config import AppConfig
 from lum_app.desktop.workers import FunctionWorker
 from lum_app.paths import RootLayout
+from lum_app.storage.run_maintenance import AbandonedRun, find_abandoned_runs, mark_abandoned
 from lum_app.storage.trash import TrashService
 
 
@@ -52,11 +53,18 @@ class TrashPage(QWidget):
         self.purge_button = QPushButton('Seçili Çekimi Kalıcı Sil')
         self.purge_button.setStyleSheet('color: #9c241d; font-weight: bold;')
         self.recover_button = QPushButton('Yarım Kalan İşlemleri Kontrol Et')
+        self.abandoned_button = QPushButton('Takılı Çekimleri Bul')
+        self.abandoned_button.setToolTip(
+            'Uygulama kapandığı için "çalışıyor" durumunda kalmış, 24 saattir değişmeyen ve '
+            'aktif kilidi olmayan çekimleri bulur; seçileni "başarısız" olarak kapatır. '
+            'Veri dosyalarına dokunmaz.'
+        )
         buttons = QHBoxLayout()
         buttons.addWidget(self.reload_button)
         buttons.addWidget(self.restore_button)
         buttons.addWidget(self.purge_button)
         buttons.addWidget(self.recover_button)
+        buttons.addWidget(self.abandoned_button)
         buttons.addStretch(1)
         root = QVBoxLayout(self)
         root.addWidget(title)
@@ -69,7 +77,12 @@ class TrashPage(QWidget):
         self.restore_button.clicked.connect(self.restore_selected)
         self.purge_button.clicked.connect(self.purge_selected)
         self.recover_button.clicked.connect(self.recover_incomplete)
+        self.abandoned_button.clicked.connect(self.find_abandoned)
         self.reload()
+
+    def _action_buttons(self):
+        return (self.reload_button, self.restore_button, self.purge_button,
+                self.recover_button, self.abandoned_button)
 
     def _start_worker(self, worker: FunctionWorker) -> None:
         key = id(worker)
@@ -118,7 +131,7 @@ class TrashPage(QWidget):
         self._show_error_dialog = show_error_dialog
         self.status_label.setText(message)
         self.activity_bar.show()
-        for button in (self.reload_button, self.restore_button, self.purge_button, self.recover_button):
+        for button in self._action_buttons():
             button.setEnabled(False)
         worker = FunctionWorker(action)
         worker.signals.result.connect(on_result or self._success)
@@ -129,7 +142,7 @@ class TrashPage(QWidget):
     def _finish(self) -> None:
         self._busy = False
         self.activity_bar.hide()
-        for button in (self.reload_button, self.restore_button, self.purge_button, self.recover_button):
+        for button in self._action_buttons():
             button.setEnabled(True)
         if self._reload_after_finish:
             self._reload_after_finish = False
@@ -192,3 +205,60 @@ class TrashPage(QWidget):
         ) != QMessageBox.Yes:
             return
         self._execute(self.service.recover_incomplete, message='İşlem günlükleri kontrol ediliyor…')
+
+    # ------------------------------------------------ stuck "running" runs
+    @staticmethod
+    def _abandoned_label(item: AbandonedRun) -> str:
+        days = item.age_hours / 24
+        return (f'{item.period}  {item.group}  {item.run_id}  '
+                f'({days:.0f} gündür değişmedi, {item.file_count} dosya)')
+
+    def find_abandoned(self) -> None:
+        if self._busy:
+            return
+        layout = self.layout
+        self._execute(lambda: find_abandoned_runs(layout), on_result=self._abandoned_found,
+                      message='Takılı kalmış çekimler aranıyor (salt okunur)…')
+
+    def _abandoned_found(self, result: object) -> None:
+        candidates = list(result or [])
+        if not candidates:
+            self.status_label.setText(
+                'Takılı kalmış çekim bulunamadı (24 saattir değişmeyen, kilitsiz "çalışıyor" çekim yok).')
+            return
+        labels = [self._abandoned_label(item) for item in candidates]
+        self.status_label.setText(f'{len(candidates)} takılı kalmış çekim bulundu.')
+        # Dialogs run after the worker's finished() re-enabled the buttons.
+        QTimer.singleShot(0, lambda: self._choose_abandoned(candidates, labels))
+
+    def _choose_abandoned(self, candidates: list[AbandonedRun], labels: list[str]) -> None:
+        if self._busy:
+            return
+        choice, ok = QInputDialog.getItem(
+            self, 'Takılı Kalmış Çekimler',
+            'Bu çekimler uygulama kapandığı için "çalışıyor" durumunda kalmış görünüyor.\n'
+            'Seçilen çekim "başarısız" olarak kapatılır; veri dosyalarına dokunulmaz.\n'
+            'Kapatılan çekim daha sonra Çöp Kutusuna taşınabilir.',
+            labels, 0, False,
+        )
+        if not ok or choice not in labels:
+            return
+        item = candidates[labels.index(choice)]
+        entered, ok = QInputDialog.getText(
+            self, 'Çekimi Kapat',
+            f'Onaylamak için teknik Run ID’yi aynen girin: {item.run_id}',
+        )
+        if not ok or entered != item.run_id:
+            self.status_label.setText('Run ID eşleşmedi; işlem yapılmadı.')
+            return
+        if QMessageBox.question(
+            self, 'Çekimi Kapat',
+            f'{item.run_id} ({item.group} {item.period}) "başarısız" olarak kapatılsın mı?\n'
+            'Aynı dönem/grup için başka bir bilgisayarda çekim çalışıyorsa işlem reddedilir.',
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+        ) != QMessageBox.Yes:
+            return
+        layout, run_id = self.layout, item.run_id
+        self._execute(lambda: mark_abandoned(layout, run_id),
+                      message=f'{run_id} kapatılıyor (kilitler doğrulanıyor)…')
+

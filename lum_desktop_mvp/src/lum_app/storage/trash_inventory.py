@@ -10,6 +10,8 @@ import json
 import os
 import re
 import stat
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from typing import Any, Callable, Iterator
@@ -53,6 +55,132 @@ def _has_link(path: Path, stop: Path) -> bool:
         path = path.parent
 
 
+_LINK_SCAN_WORKERS = 8
+
+
+def _entry_is_link(entry: os.DirEntry) -> bool:
+    # DirEntry answers from the directory listing itself (no extra SMB call).
+    if entry.is_symlink():
+        return True
+    is_junction = getattr(entry, 'is_junction', None)
+    return bool(is_junction and is_junction())
+
+
+class _LinkScanner:
+    """Directory-listing based link detection, memoized (v0.1.37 P3).
+
+    Same fail-closed rule as ``_has_link``: no path component from a file up
+    to the shared root may be a symlink/junction. Ancestors shared by many
+    files are checked once; a run's own tree is listed once (one call per
+    directory) and *any* link anywhere in it rejects the run, which is
+    stricter than checking only the paths named in its manifest.
+    """
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self._lock = threading.Lock()
+        self._ancestor: dict[Path, bool] = {}
+        self._tree: dict[Path, bool] = {}
+
+    def has_link(self, path: Path) -> bool:
+        """Memoized equivalent of ``_has_link(path, root)``."""
+        chain: list[Path] = []
+        current = path
+        result = False
+        while True:
+            with self._lock:
+                known = self._ancestor.get(current)
+            if known is not None:
+                result = known
+                break
+            chain.append(current)
+            if current.is_symlink() or (hasattr(current, 'is_junction') and current.is_junction()):
+                result = True
+                break
+            if current == self.root or current == current.parent:
+                break
+            current = current.parent
+        with self._lock:
+            # Everything below a link inherits it; everything else is clean.
+            for item in chain:
+                self._ancestor[item] = result
+        return result
+
+    def _walk_has_link(self, top: Path) -> bool:
+        pending = [top]
+        while pending:
+            directory = pending.pop()
+            try:
+                with os.scandir(directory) as entries:
+                    for entry in entries:
+                        if _entry_is_link(entry):
+                            return True
+                        if entry.is_dir(follow_symlinks=False):
+                            pending.append(Path(entry.path))
+            except FileNotFoundError:
+                if directory == top:
+                    return False  # e.g. archived run already moved to Trash
+                raise
+        return False
+
+    def tree_has_link(self, top: Path) -> bool:
+        with self._lock:
+            known = self._tree.get(top)
+        if known is None:
+            known = self._walk_has_link(top)
+            with self._lock:
+                self._tree[top] = known
+        return known
+
+    def prefetch_trees(self, tops: set[Path]) -> None:
+        todo = [top for top in tops if top not in self._tree]
+        if len(todo) <= 1:
+            for top in todo:
+                self.tree_has_link(top)
+            return
+        # Listings are network waits: overlap them (GIL released in scandir).
+        with ThreadPoolExecutor(max_workers=_LINK_SCAN_WORKERS,
+                                thread_name_prefix='LUM-TrashScan') as pool:
+            list(pool.map(self.tree_has_link, todo))
+
+
+def _other_run_uses_link(layout: RootLayout, scanner: _LinkScanner,
+                         other_id: str, other: dict[str, Any], paths: list[Path]) -> bool:
+    try:
+        own_dir = layout.run_data_dir(other['group'], other['period'], other_id)
+    except (KeyError, TypeError, ValueError):
+        own_dir = None
+    for path in paths:
+        if own_dir is not None and (path == own_dir or own_dir in path.parents):
+            # Components above own_dir: memoized; below it: one tree listing.
+            if scanner.has_link(own_dir) or scanner.tree_has_link(own_dir):
+                return True
+        elif scanner.has_link(path):
+            return True
+    return False
+
+
+def _reference_targets(layout: RootLayout, retained: list[tuple[str, dict[str, Any]]]
+                       ) -> list[tuple[str, dict[str, Any], list[Path]]]:
+    targets = []
+    for other_id, other in retained:
+        paths = [_normalized_file_path(layout, raw) for raw in _manifest_files(other)]
+        targets.append((other_id, other, paths))
+    return targets
+
+
+def _own_dirs(layout: RootLayout, targets) -> set[Path]:
+    dirs: set[Path] = set()
+    for other_id, other, paths in targets:
+        try:
+            own = layout.run_data_dir(other['group'], other['period'], other_id)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if any(path == own or own in path.parents for path in paths):
+            dirs.add(own)
+    return dirs
+
+
 def _normalized_file_path(layout: RootLayout, raw: object) -> Path:
     if not isinstance(raw, str) or not raw or '\\' in raw:
         raise TrashSafetyError('Manifestte dosya yolu belirsiz veya Windows ayirici iceriyor')
@@ -81,9 +209,10 @@ def _manifest_files(manifest: dict[str, Any]) -> Iterator[str]:
             yield raw
 
 
-def _read_manifest(path: Path, *, expected_run_id: str | None = None) -> dict[str, Any]:
+def _read_manifest(path: Path, *, expected_run_id: str | None = None,
+                   link_checked: bool = False) -> dict[str, Any]:
     try:
-        if _has_link(path, path.parent.parent.parent):
+        if not link_checked and _has_link(path, path.parent.parent.parent):
             raise TrashSafetyError(f'Sembol baglantili manifest: {path}')
         doc = read_json(path)
         run_id = valid_run_id(doc.get('run_id'))
@@ -106,8 +235,28 @@ def _read_manifest(path: Path, *, expected_run_id: str | None = None) -> dict[st
 def _retained_manifests(layout: RootLayout) -> Iterator[tuple[str, dict[str, Any]]]:
     if not layout.run_manifests.is_dir():
         return
-    for path in layout.run_manifests.glob('*.json'):
-        doc = _read_manifest(path, expected_run_id=path.stem)
+    folder = layout.run_manifests
+    # One listing gives every manifest's link flag; the shared ancestors
+    # (runs/, manifests/, root) are checked once instead of per file.
+    if _has_link(folder, folder.parent.parent):
+        raise TrashSafetyError(f'Sembol baglantili manifest klasoru: {folder}')
+    paths: list[Path] = []
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if not entry.name.endswith('.json'):
+                continue
+            if _entry_is_link(entry):
+                raise TrashSafetyError(f'Sembol baglantili manifest: {entry.path}')
+            paths.append(Path(entry.path))
+    paths.sort()
+
+    def load(path: Path) -> dict[str, Any]:
+        return _read_manifest(path, expected_run_id=path.stem, link_checked=True)
+    # Reads are network waits (~35 ms each): overlap them, keep order.
+    with ThreadPoolExecutor(max_workers=_LINK_SCAN_WORKERS,
+                            thread_name_prefix='LUM-TrashRead') as pool:
+        docs = list(pool.map(load, paths))
+    for path, doc in zip(paths, docs):
         yield path.stem, doc
     if layout.trash.is_dir():
         for directory in layout.trash.iterdir():
@@ -131,6 +280,10 @@ def _retained_manifests(layout: RootLayout) -> Iterator[tuple[str, dict[str, Any
                 yield str(doc['run_id']), doc
             elif state not in {'preparing', 'tombstoned', 'data_moved', 'restored', 'purging'}:
                 raise TrashSafetyError('Cop Kutusu manifesti eksik ve durum belirsiz')
+
+
+def _path_key(path: Path) -> str:
+    return os.path.normcase(os.path.normpath(str(path)))
 
 
 def _depends_on(value: object, needle: str) -> bool:
@@ -161,6 +314,7 @@ def build_deletion_inventory(
         if not run_dir.is_dir() or _has_link(run_dir, layout.root):
             raise TrashSafetyError('Cekim veri dizini yok veya baglanti iceriyor')
         file_count, total_bytes = 0, 0
+        owned_files: set[str] = set()
         if progress:
             progress('files', 0)
         # scandir caches directory-entry metadata; rglob + repeated _has_link
@@ -178,6 +332,7 @@ def build_deletion_inventory(
                     if stat.S_ISDIR(metadata.st_mode):
                         pending.append(path)
                     elif stat.S_ISREG(metadata.st_mode):
+                        owned_files.add(_path_key(path))
                         file_count += 1
                         total_bytes += metadata.st_size
                         if progress and file_count % 128 == 0:
@@ -186,12 +341,11 @@ def build_deletion_inventory(
                         raise TrashSafetyError(f'Bilinmeyen dosya turu: {path}')
         if progress:
             progress('files', file_count)
+        # run_dir and its ancestors are link-free and its whole tree was just
+        # listed without links, so a listed regular file *is* its resolved path.
         for raw in _manifest_files(manifest):
             path = _normalized_file_path(layout, raw)
-            if _has_link(path, layout.root):
-                raise TrashSafetyError(f'Sembol baglantili manifest veri yolu: {raw}')
-            resolved = path.resolve(strict=True)
-            if not resolved.is_relative_to(base) or not resolved.is_file():
+            if run_dir not in path.parents or _path_key(path) not in owned_files:
                 raise TrashSafetyError(f'Dosya kendi cekimine ait degil: {raw}')
     except (OSError, ValueError, TypeError) as exc:
         if isinstance(exc, TrashSafetyError):
@@ -202,24 +356,25 @@ def build_deletion_inventory(
     checked = 0
     if progress:
         progress('references', 0)
-    for other_id, other in _retained_manifests(layout):
+    all_retained = list(_retained_manifests(layout))
+    retained = [(oid, doc) for oid, doc in all_retained if oid != run_id]
+    checked = len(all_retained) - len(retained)   # own manifest counts as inspected
+    targets = _reference_targets(layout, retained)
+    scanner = _LinkScanner(layout.root)
+    scanner.prefetch_trees(_own_dirs(layout, targets))
+    for other_id, other, paths in targets:
         checked += 1
         if progress and checked % 64 == 0:
             progress('references', checked)
-        if other_id == run_id:
-            continue
         if _depends_on(other.get('parameters', {}), run_id):
             dependent.add(other_id)
-        for raw in _manifest_files(other):
-            path = _normalized_file_path(layout, raw)
-            # Other manifests are untrusted too: a symlink under their own
-            # folder can silently point to our run's files.
-            if _has_link(path, layout.root):
-                raise TrashSafetyError(f'Diger cekim sembolik baglantili dosya kullaniyor: {other_id}')
-            # Compare lexically before strict file resolution: archived runs may
-            # have moved their own data to Trash already.
-            if path == run_dir or run_dir in path.parents:
-                shared.add(other_id)
+        # Other manifests are untrusted too: a link under their own folder
+        # can silently point to our run's files.
+        if _other_run_uses_link(layout, scanner, other_id, other, paths):
+            raise TrashSafetyError(f'Diger cekim sembolik baglantili dosya kullaniyor: {other_id}')
+        # Lexical comparison: archived runs may have moved their data already.
+        if any(path == run_dir or run_dir in path.parents for path in paths):
+            shared.add(other_id)
     if progress:
         progress('references', checked)
     return RunDeletionInventory(

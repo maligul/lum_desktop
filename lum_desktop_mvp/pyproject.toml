@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lum-desktop"
-version = "0.1.36"
+version = "0.1.37"
 description = "LÜM verilerini çekmek, saklamak, karşılaştırmak ve dışa aktarmak için masaüstü uygulaması"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"

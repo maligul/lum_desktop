@@ -1,3 +1,7 @@
+### v0.1.37 — Çöp Kutusu denetimi dakikalardan saniyelere; takılı çekimler kapatılabilir
+
+Kurulum ve Windows doğrulaması: `GUNCELLEME_v0.1.37.md`.
+
 ### v0.1.36 — Filtre değer araması donmaz ve iptal edilebilir
 
 "Değerleri Listele" işçide çalışır, İptal düğmesi vardır, eski arama sonucu
