@@ -18,6 +18,29 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.40 — 2026-12-01 (P4: EXE + canlı klasör kabul kılavuzu)
+
+- P4 kılavuzu (`docs/p4-iki-bilgisayar-kabul.md`) yeniden yazıldı: Python yalnız PC1'de; PC2 yalnız EXE ile normal işlemler yapar. Testler kullanıcı kararıyla canlı ortak klasörde, gerçek ama önemsiz çekimlerle (başarısız eski bir çekim, 3 gerçek takılı çekim) yapılır; kalıcı silme yalnız gereksiz bir çekimde.
+- `scripts/p4_test_root.py`: `status` her kökte (salt okunur); yeni `snapshot` / `verify-run` (tek çekimi taşıma öncesi kaydeder, Çöp Kutusunda ve geri yükleme sonrası bayt bayt karşılaştırır); kilit tutucular canlı kökte yalnız açık `--live` bayrağıyla çalışır.
+- Pencere başlığı sürümü gösterir (`LÜM Desktop v0.1.40`): iki bilgisayarın aynı sürümde olduğu EXE'den görülebilir.
+- Güvence testi: dönem kilidi tutuluyken çekim, hiçbir giriş/HTTP isteği yapılmadan ve manifest oluşturulmadan reddedilir.
+- Testler (Linux, Py 3.12): 449 geçti, 2 atlandı.
+
+## 0.1.39 — 2026-12-01 (P4 hazırlığı: iki bilgisayarlı kabul aracı ve protokolü)
+
+- `scripts/p4_test_root.py`: canlı kökten yalnız okuyarak küçük bir TEST kökü hazırlar (3 çekim + referans çekimi + 48 saatlik takılı çekim, SHA-256 baseline, `config.p4.toml`); `status`, `verify` (bayt bayt; Çöp Kutusundaki aynı baytlar korunmuş sayılır; `--expect-purged`), `hold-lease`, `hold-writer-lock` (uygulamanın gerçek kilit kodu). İşaret dosyası olmayan köklerde kilit/durum komutları çalışmaz; canlı kök yanlışlıkla kilitlenemez. `LUM_COMMON_ROOT_DIR` tanımlıysa durur.
+- `docs/p4-iki-bilgisayar-kabul.md`: B1/B2/C kabul maddelerini EPYS gerektirmeyen 11 iki bilgisayarlı test (T1–T11) ve 2 EPYS'li tek bilgisayar testi (T12–T13) olarak, beklenen sonuçlar ve sonuç formuyla tanımlar.
+- Düzeltme (v0.1.37–38 talimatı): B2 kabulü tamamlanana dek canlı kökte Çöp Kutusu işlemleri ve takılı çekim kapatma yapılmamalı; bunlar P4'te test kökünde denenir.
+- Uygulama kodu değişmedi. Testler (Linux, Py 3.12): 446 geçti, 2 atlandı.
+
+## 0.1.38 — 2026-12-01 (Takılı çekimleri kapatma: tek adım)
+
+- "Takılı Çekimleri Bul" artık Run ID yazdırmaz: tek pencerede tüm takılı çekimler onay kutularıyla (varsayılan seçili) listelenir; "Seçilenleri Kapat" seçilenlerin hepsini tek işlemde kapatır. Kapatılamayan olursa çekim bazında nedeni gösterilir; sonuç mesajı liste yenilendikten sonra da görünür kalır.
+- Güvenlik denetimleri değişmedi: her çekim, işlem anında ortak koruma kilidi ve yazıcı kilitleri altında yeniden kontrol edilir (24 saat hareketsizlik, kilit alınabilmesi, durum hâlâ running). Kalıcı silmedeki Run ID onayı korunur (geri alınamaz işlem).
+- Teşhis: Çöp Kutusu "referans taraması" artık v0.1.37 yöntemini ölçer (klasör listelemesi sayısı, süre, listeleme başına süre); epoch okuma bulgusu güncel davranışı anlatır.
+- 26.11→01.12 Windows ölçümü (v0.1.37): Çöp Kutusu envanter provası 470,2 sn → 28,1 sn; manifest taraması 4,9 sn → 0,5 sn.
+- Testler (Linux, Py 3.12): 440 geçti, 2 atlandı.
+
 ## 0.1.37 — 2026-11-26 (P3: Çöp Kutusu performansı + takılı çekimler)
 
 - Kanıt: 26.11 Windows salt okunur provası — 1 dosyalık çekimin taşıma denetimi 470 sn; sürenin tamamı diğer 9.401 dosya için kök klasöre kadar yapılan 151.516 sembolik bağlantı kontrolü.

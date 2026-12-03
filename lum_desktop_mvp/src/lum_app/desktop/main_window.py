@@ -59,7 +59,9 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.config = config
         self.layout = layout
-        self.setWindowTitle('LÜM Desktop')
+        from lum_app import __version__
+        # Version visible to EXE users (P4 / support: both PCs must match).
+        self.setWindowTitle(f'LÜM Desktop v{__version__}')
         self.resize(1500, 900)
         self.navigation = QListWidget()
         self.navigation.setFixedWidth(290)

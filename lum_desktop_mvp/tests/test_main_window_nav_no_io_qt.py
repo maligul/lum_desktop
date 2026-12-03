@@ -140,3 +140,9 @@ def test_catalog_warmup_starts_after_window_is_built(env, monkeypatch):
     assert calls == []        # first screen is built without a competing scan
     _pump(app, 0.2)
     assert calls
+
+
+def test_window_title_shows_version(env):
+    from lum_app import __version__
+    app, layout, make = env
+    assert make().windowTitle() == f'LÜM Desktop v{__version__}'

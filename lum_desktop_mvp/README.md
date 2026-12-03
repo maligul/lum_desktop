@@ -1,3 +1,16 @@
+### v0.1.40 — P4 kılavuzu (EXE + canlı klasör)
+
+Adım adım kılavuz: `docs/p4-iki-bilgisayar-kabul.md`.
+
+### v0.1.39 — P4 iki bilgisayarlı kabul aracı
+
+Protokol: `docs/p4-iki-bilgisayar-kabul.md`. Kabul tamamlanana dek canlı kökte
+Çöp Kutusu işlemi yapmayın.
+
+### v0.1.38 — Takılı çekimler tek adımda kapatılır
+
+Kurulum ve doğrulama: `GUNCELLEME_v0.1.38.md`.
+
 ### v0.1.37 — Çöp Kutusu denetimi dakikalardan saniyelere; takılı çekimler kapatılabilir
 
 Kurulum ve Windows doğrulaması: `GUNCELLEME_v0.1.37.md`.

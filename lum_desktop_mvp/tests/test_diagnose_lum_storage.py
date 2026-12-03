@@ -123,6 +123,7 @@ def test_trash_probe_is_read_only(tmp_path):
     report = json.loads(next(out.glob('lum_health_*.json')).read_text(encoding='utf-8'))
     trash = report['trash']
     assert trash['retained_manifests']['count'] == 3
-    assert trash['reference_symlink_check']['files_total'] == 3
+    assert trash['reference_scan']['files_total'] == 3       # every run tree is scanned
+    assert trash['reference_scan']['run_trees'] == 3
     probe = trash['inventory_probe']
     assert probe['timed_out'] is False and probe['inventory']['file_count'] == 1

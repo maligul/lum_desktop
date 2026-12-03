@@ -3,15 +3,58 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, QThreadPool, QTimer, Signal
 from PySide6.QtWidgets import (
-    QAbstractItemView, QHBoxLayout, QInputDialog, QLabel, QMessageBox,
-    QProgressBar, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QAbstractItemView, QDialog, QDialogButtonBox, QHBoxLayout, QInputDialog, QLabel,
+    QListWidget, QListWidgetItem, QMessageBox, QProgressBar, QPushButton, QTableWidget,
+    QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from lum_app.config import AppConfig
 from lum_app.desktop.workers import FunctionWorker
 from lum_app.paths import RootLayout
-from lum_app.storage.run_maintenance import AbandonedRun, find_abandoned_runs, mark_abandoned
+from lum_app.storage.run_maintenance import (
+    AbandonedRun, RunMaintenanceError, find_abandoned_runs, mark_abandoned,
+)
 from lum_app.storage.trash import TrashService
+
+
+class AbandonedRunsDialog(QDialog):
+    """One-step picker: all stuck runs checked; one button closes the selection."""
+
+    def __init__(self, candidates: list[AbandonedRun], parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle('Takılı Kalmış Çekimler')
+        self.resize(640, 360)
+        info = QLabel(
+            'Bu çekimler uygulama veri çekerken kapandığı için "çalışıyor" durumunda kalmış. '
+            'En az 24 saattir değişmiyorlar ve hiçbir bilgisayarda aktif kilitleri yok.\n\n'
+            'Seçilenler "başarısız" olarak kapatılır; veri dosyalarına dokunulmaz. '
+            'Kapatılan çekimleri daha sonra Veri Yönetimi\'nden Çöp Kutusuna taşıyabilirsiniz.'
+        )
+        info.setWordWrap(True)
+        self.list = QListWidget()
+        for item in candidates:
+            row = QListWidgetItem(TrashPage._abandoned_label(item))
+            row.setData(Qt.UserRole, item.run_id)
+            row.setFlags(row.flags() | Qt.ItemIsUserCheckable)
+            row.setCheckState(Qt.Checked)
+            self.list.addItem(row)
+        buttons = QDialogButtonBox()
+        self.close_button = buttons.addButton('Seçilenleri Kapat', QDialogButtonBox.AcceptRole)
+        buttons.addButton('Vazgeç', QDialogButtonBox.RejectRole)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        self.list.itemChanged.connect(self._update_button)
+        layout = QVBoxLayout(self)
+        layout.addWidget(info)
+        layout.addWidget(self.list, 1)
+        layout.addWidget(buttons)
+
+    def selected_run_ids(self) -> list[str]:
+        return [str(self.list.item(i).data(Qt.UserRole)) for i in range(self.list.count())
+                if self.list.item(i).checkState() == Qt.Checked]
+
+    def _update_button(self, *_args) -> None:
+        self.close_button.setEnabled(bool(self.selected_run_ids()))
 
 
 class TrashPage(QWidget):
@@ -28,6 +71,7 @@ class TrashPage(QWidget):
         self._busy = False
         self._reload_after_finish = False
         self._show_error_dialog = False
+        self._notice = ''   # result message kept visible across the list reload
 
         title = QLabel('Çöp Kutusu')
         title.setObjectName('pageTitle')
@@ -94,7 +138,10 @@ class TrashPage(QWidget):
     def reload(self) -> None:
         if self._busy:
             return
-        self._execute(self.service.list_items, message='Çöp Kutusu listesi ağdan okunuyor...',
+        message = 'Çöp Kutusu listesi ağdan okunuyor...'
+        if self._notice:
+            message = f'{self._notice}  {message}'
+        self._execute(self.service.list_items, message=message,
                       on_result=self._items_loaded, show_error_dialog=False)
 
     def _items_loaded(self, rows: object) -> None:
@@ -112,7 +159,11 @@ class TrashPage(QWidget):
                 if index == 0:
                     cell.setData(Qt.UserRole, entry['trash_id'])
                 self.table.setItem(row_number, index, cell)
-        self.status_label.setText(f'{len(rows)} Çöp Kutusu kaydı bulundu.')
+        text = f'{len(rows)} Çöp Kutusu kaydı bulundu.'
+        if self._notice:
+            text = f'{self._notice}  {text}'
+            self._notice = ''
+        self.status_label.setText(text)
         if rows:
             self.table.selectRow(0)
 
@@ -234,31 +285,35 @@ class TrashPage(QWidget):
     def _choose_abandoned(self, candidates: list[AbandonedRun], labels: list[str]) -> None:
         if self._busy:
             return
-        choice, ok = QInputDialog.getItem(
-            self, 'Takılı Kalmış Çekimler',
-            'Bu çekimler uygulama kapandığı için "çalışıyor" durumunda kalmış görünüyor.\n'
-            'Seçilen çekim "başarısız" olarak kapatılır; veri dosyalarına dokunulmaz.\n'
-            'Kapatılan çekim daha sonra Çöp Kutusuna taşınabilir.',
-            labels, 0, False,
-        )
-        if not ok or choice not in labels:
+        dialog = AbandonedRunsDialog(candidates, self)
+        if dialog.exec() != QDialog.Accepted:
             return
-        item = candidates[labels.index(choice)]
-        entered, ok = QInputDialog.getText(
-            self, 'Çekimi Kapat',
-            f'Onaylamak için teknik Run ID’yi aynen girin: {item.run_id}',
-        )
-        if not ok or entered != item.run_id:
-            self.status_label.setText('Run ID eşleşmedi; işlem yapılmadı.')
+        run_ids = dialog.selected_run_ids()
+        if not run_ids:
             return
-        if QMessageBox.question(
-            self, 'Çekimi Kapat',
-            f'{item.run_id} ({item.group} {item.period}) "başarısız" olarak kapatılsın mı?\n'
-            'Aynı dönem/grup için başka bir bilgisayarda çekim çalışıyorsa işlem reddedilir.',
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
-        ) != QMessageBox.Yes:
-            return
-        layout, run_id = self.layout, item.run_id
-        self._execute(lambda: mark_abandoned(layout, run_id),
-                      message=f'{run_id} kapatılıyor (kilitler doğrulanıyor)…')
+        layout = self.layout
 
+        def close_all() -> dict:
+            # Each run is re-checked under the shared guard and its writer locks.
+            closed, failed = [], []
+            for run_id in run_ids:
+                try:
+                    mark_abandoned(layout, run_id)
+                    closed.append(run_id)
+                except (RunMaintenanceError, ValueError, OSError) as exc:
+                    failed.append((run_id, str(exc)))
+            return {'closed': closed, 'failed': failed}
+        self._execute(close_all, on_result=self._abandoned_closed,
+                      message=f'{len(run_ids)} çekim kapatılıyor (kilitler doğrulanıyor)…')
+
+    def _abandoned_closed(self, result: object) -> None:
+        closed = list(result.get('closed', [])) if isinstance(result, dict) else []
+        failed = list(result.get('failed', [])) if isinstance(result, dict) else []
+        text = f'{len(closed)} çekim kapatıldı.'
+        if failed:
+            text += ' Kapatılamayan: ' + '; '.join(f'{rid} ({msg})' for rid, msg in failed)
+        self.status_label.setText(text)
+        if closed:
+            self._notice = text
+            self._reload_after_finish = True
+            self.data_changed.emit()

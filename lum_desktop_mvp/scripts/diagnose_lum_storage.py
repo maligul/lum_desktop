@@ -538,33 +538,29 @@ def section_trash(layout, rows: list[dict[str, Any]], run_id: str | None,
     out['retained_manifests'] = {'ms': round(elapsed * 1000, 1), 'count': len(retained),
                                  'fs_calls': dict(counter.counts), 'error': err}
 
-    paths: list[Path] = []
-    for _rid, doc in retained:
-        for raw in inv._manifest_files(doc):
-            try:
-                paths.append(inv._normalized_file_path(layout, raw))
-            except Exception:
-                continue
-    unique_dirs = {path.parent for path in paths}
-    sample_paths = paths[:max(1, sample)]
-    per_file = []
-    with FsCallCounter() as counter:
-        for path in sample_paths:
-            t0 = time.perf_counter()
-            try:
-                inv._has_link(path, layout.root)
-            except Exception:
-                pass
-            per_file.append(time.perf_counter() - t0)
-    sampled = len(per_file)
-    mean = statistics.fmean(per_file) if per_file else 0.0
-    out['reference_symlink_check'] = {
-        'files_total': len(paths), 'unique_parent_dirs': len(unique_dirs),
-        'sampled_files': sampled, 'per_file': stats_ms(per_file),
-        'fs_calls_per_file': round(counter.total() / sampled, 1) if sampled else 0,
-        'projected_total_s': round(mean * len(paths), 1),
-        'note': ('Tasima/kalici silme oncesi diger tum cekimlerin her dosyasi icin '
-                 'kok klasore kadar sembolik baglanti kontrolu yapilir.'),
+    # v0.1.37 method: memoized ancestors + one listing per directory, parallel.
+    targets = inv._reference_targets(layout, retained)
+    own_dirs = inv._own_dirs(layout, targets)
+    listings = {'n': 0}
+    original_scandir = inv.os.scandir
+
+    def counting_scandir(*a, **k):
+        listings['n'] += 1
+        return original_scandir(*a, **k)
+    inv.os.scandir = counting_scandir
+    try:
+        scanner = inv._LinkScanner(layout.root)
+        t, _, err = timed(lambda: scanner.prefetch_trees(own_dirs))
+    finally:
+        inv.os.scandir = original_scandir
+    files_total = sum(len(paths) for _rid, _doc, paths in targets)
+    out['reference_scan'] = {
+        'runs': len(targets), 'run_trees': len(own_dirs), 'files_total': files_total,
+        'directory_listings': listings['n'], 'threads': inv._LINK_SCAN_WORKERS,
+        'seconds': round(t, 1), 'error': err,
+        'ms_per_listing_sequential': round(t * 1000 * inv._LINK_SCAN_WORKERS / listings['n'], 1)
+        if listings['n'] else None,
+        'note': 'Diger cekim agaclari bir kez, paralel listelenir (v0.1.37 yontemi).',
     }
 
     chosen = run_id if run_id and run_id != 'auto' else _pick_trash_probe_run(rows)
@@ -627,7 +623,8 @@ def findings(report: dict[str, Any]) -> list[str]:
         notes.append(f'Onbellek gecerliyken bile list_runs {warm:.0f} ms (epoch + tombstone kontrolu SMB\'ye gidiyor).')
     stale = cat.get('cache_is_stale', {}).get('p50_ms')
     if stale is not None and stale >= 20:
-        notes.append(f'Ekran gecisindeki cache_is_stale kontrolu {stale:.0f} ms (ana thread).')
+        notes.append(f'Epoch dosyasi okumasi {stale:.0f} ms (arayuz v0.1.35+ bunu bellekten yapar; '
+                     'yalniz arka plan yenilemesi ve isciler oder).')
     lat = report.get('latency', {}).get('root_stat', {}).get('p50_ms')
     if lat is not None and lat >= 10:
         notes.append(f'Ortak klasorde tek dosya sistemi cagrisi ~{lat:.0f} ms; cagri sayisi kritik.')
@@ -645,10 +642,11 @@ def findings(report: dict[str, Any]) -> list[str]:
         notes.append(f"{hk['read_lease_files']} okuma kilidi (lease) duruyor; en eskisi "
                      f"{hk.get('oldest_read_lease_hours')} saat.")
     trash = report.get('trash') or {}
-    ref = trash.get('reference_symlink_check') or {}
-    if ref.get('projected_total_s', 0) >= 30:
-        notes.append(f"Cop Kutusu referans kontrolu tahmini {ref['projected_total_s']:.0f} sn "
-                     f"({ref.get('files_total')} dosya x {ref.get('fs_calls_per_file')} dosya sistemi cagrisi).")
+    ref = trash.get('reference_scan') or {}
+    if ref.get('seconds', 0) >= 20:
+        notes.append(f"Cop Kutusu referans taramasi {ref['seconds']} sn "
+                     f"({ref.get('directory_listings')} klasor listelemesi, {ref.get('threads')} paralel). "
+                     'Kalici cozum: cekim basina dosya/klasor sayisini azaltmak.')
     probe = trash.get('inventory_probe') or {}
     if probe.get('timed_out'):
         notes.append(f"Cop Kutusu envanter provasi {probe.get('timeout_s')} sn icinde bitmedi.")
@@ -731,7 +729,7 @@ def main() -> int:
         trash = report['trash']
         print(f"  list_items: {trash.get('list_items')}")
         print(f"  manifest tarama: {trash.get('retained_manifests')}")
-        print(f"  referans kontrolu: {trash.get('reference_symlink_check')}")
+        print(f"  referans taramasi: {trash.get('reference_scan')}")
         print(f"  envanter provasi: {trash.get('inventory_probe')}")
     report['diagnosis_seconds'] = round(time.perf_counter() - total_start, 1)
     report['findings'] = findings(report)
