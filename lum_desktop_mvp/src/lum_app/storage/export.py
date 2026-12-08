@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -45,9 +45,17 @@ class ExcelExporter:
         max_rows: int | None,
         progress: Callable[[int, int], None] | None = None,
         header_labels: Mapping[str, str] | None = None,
+        selected_columns: Sequence[str] | None = None,
+        raw_headers: bool = False,
     ) -> int:
         filters = tuple(filters)
-        select_sql, parameters, columns = self.engine.select_sql(source_sql, filters)
+        if raw_headers:
+            header_labels = None
+        if selected_columns:
+            select_sql, parameters, columns = self.engine.select_sql(
+                source_sql, filters, selected_columns=selected_columns)
+        else:
+            select_sql, parameters, columns = self.engine.select_sql(source_sql, filters)
         temporal_columns = tuple(
             _is_temporal_column(col.name, col.data_type) for col in columns
         )

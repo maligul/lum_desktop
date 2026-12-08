@@ -8,6 +8,7 @@ from PySide6.QtCore import QThreadPool, QTimer
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from lum_app.config import AppConfig
+from lum_app.desktop.column_view_dialog import ColumnViewDialog
 from lum_app.desktop.filter_widget import FilterWidget
 from lum_app.desktop.table_model import PageTableModel
 from lum_app.desktop.workers import FunctionWorker
@@ -28,6 +30,7 @@ from lum_app.paths import RootLayout
 from lum_app.storage.catalog import RunCatalog
 from lum_app.storage.column_dictionary import ColumnDictionaryStore, ColumnDictionaryError
 from lum_app.storage.column_presentation import column_headers, ColumnSource
+from lum_app.storage.column_views import ColumnView, ColumnViewStore, apply_view
 from lum_app.storage.export import ExcelExporter
 from lum_app.errors import QueryCancelledError
 from lum_app.storage.query import ColumnInfo, PageResult, QueryCancel, QueryEngine
@@ -49,6 +52,10 @@ class ExplorerPage(QWidget):
             schema_cache_dir=config.local_cache / "query_schemas",
         )
         self.exporter = ExcelExporter(self.engine)
+        # v0.1.41 D1: personal column views (local cache; presentation only).
+        self.column_views = ColumnViewStore(config.local_cache)
+        self._column_view: ColumnView | None = None
+        self._column_view_scope: str | None = None
         self.thread_pool = QThreadPool.globalInstance()
         self._active_workers: dict[int, FunctionWorker] = {}
         self.model = PageTableModel()
@@ -79,6 +86,12 @@ class ExplorerPage(QWidget):
         self.filter_widget.suggestions_requested.connect(self._request_suggestions)
         self.filter_widget.suggestions_cancelled.connect(self._cancel_suggestions)
         self.query_button = QPushButton("Sorgula")
+        self.columns_button = QPushButton("Sütunları Düzenle")
+        self.columns_button.setToolTip("Sütunları gizle/göster ve sırala; tablo ve Excel bu düzeni kullanır")
+        self.raw_headers_check = QCheckBox("Excel'de ham sütun adları")
+        self.raw_headers_check.setToolTip(
+            "İşaretliyse Excel başlıkları sözlük adları yerine teknik sütun adlarıyla yazılır."
+        )
         self.export_button = QPushButton("Filtrelenen Veriyi Excel'e Aktar")
         self.exact_count_check = QCheckBox("Kesin toplamı hesapla (yavaş)")
         self.exact_count_check.setToolTip(
@@ -119,7 +132,9 @@ class ExplorerPage(QWidget):
 
         action_layout = QHBoxLayout()
         action_layout.addWidget(self.query_button)
+        action_layout.addWidget(self.columns_button)
         action_layout.addWidget(self.export_button)
+        action_layout.addWidget(self.raw_headers_check)
         action_layout.addWidget(QLabel("Satır limiti:"))
         action_layout.addWidget(self.page_limit_combo)
         action_layout.addWidget(self.exact_count_check)
@@ -139,6 +154,7 @@ class ExplorerPage(QWidget):
 
         self.query_button.clicked.connect(lambda: self.query(reset_offset=True))
         self.export_button.clicked.connect(self.export_excel)
+        self.columns_button.clicked.connect(self.edit_columns)
         self.previous_button.clicked.connect(self.previous_page)
         self.next_button.clicked.connect(self.next_page)
         self.page_limit_combo.currentIndexChanged.connect(self._page_limit_changed)
@@ -147,6 +163,73 @@ class ExplorerPage(QWidget):
 
     def build_source_sql(self) -> str:
         raise NotImplementedError
+
+    # ------------------------------------------------- column views (D1)
+    def view_scope(self) -> str:
+        """Key of the remembered column view: screen + selected data type."""
+        combo = getattr(self, 'dataset_combo', None)
+        dataset = combo.currentData() if combo is not None else None
+        name = type(self).__name__
+        return f'{name}:{dataset}' if dataset else name
+
+    def current_column_view(self) -> ColumnView:
+        scope = self.view_scope()
+        if self._column_view is None or self._column_view_scope != scope:
+            try:
+                self._column_view = self.column_views.last(scope)   # small local file
+            except OSError:
+                self._column_view = ColumnView()
+            self._column_view_scope = scope
+        return self._column_view
+
+    @staticmethod
+    def _visible_selection(view: ColumnView, names: tuple[str, ...]) -> tuple[str, ...] | None:
+        if view.is_default():
+            return None
+        visible = apply_view(view, names)
+        return None if visible == names else visible
+
+    def _update_columns_button(self) -> None:
+        names = tuple(column.name for column in self._known_columns)
+        visible = apply_view(self.current_column_view(), names) if names else ()
+        if names and visible != names:
+            self.columns_button.setText(f"Sütunları Düzenle ({len(visible)}/{len(names)} sütun)")
+        else:
+            self.columns_button.setText("Sütunları Düzenle")
+
+    def edit_columns(self) -> None:
+        if self.busy:
+            return
+        columns = self._known_columns
+        if not columns:
+            QMessageBox.information(self, "Sütunları Düzenle",
+                                    "Önce bir veri kaynağı seçin; sütunlar yüklenince düzenleyebilirsiniz.")
+            return
+        scope = self.view_scope()
+        labels = column_headers(columns, self._dictionary_snapshot or {}, self.dictionary_sources())
+        try:
+            named = self.column_views.named(scope)
+        except OSError:
+            named = {}
+        dialog = ColumnViewDialog(tuple(c.name for c in columns), self.current_column_view(),
+                                  labels, named, self)
+        if dialog.exec() != QDialog.Accepted:
+            return
+        view = dialog.current_view()
+        self._column_view, self._column_view_scope = view, scope
+        try:
+            self.column_views.save_last(scope, view)
+            for name, saved in dialog.named_changes().items():
+                if saved is None:
+                    self.column_views.delete_named(scope, name)
+                else:
+                    self.column_views.save_named(scope, name, saved)
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Sütunları Düzenle",
+                                f"Görünüm bu oturumda uygulandı ancak kaydedilemedi: {exc}")
+        self._update_columns_button()
+        if self.model.result is not None:
+            self.query()          # re-read the current page with the new layout
 
     def source_sql_factory(self):
         """Capture a source builder before dispatch; pages can pin UI selections."""
@@ -351,17 +434,23 @@ class ExplorerPage(QWidget):
         sources = self.dictionary_sources()
         source_sql_snapshot = self.active_source_sql
         build_source = self.source_sql_factory()
+        view = self.current_column_view()
+        visible_selection = self._visible_selection
 
         def work() -> tuple:
             started = perf_counter()
             with run_read_lease(self.layout, source_run_ids):
                 source_sql = source_sql_snapshot or build_source()
+                all_columns = self.engine.columns(source_sql)
+                selected = visible_selection(view, tuple(c.name for c in all_columns))
                 result = self.engine.page(
                     source_sql, filters, limit=limit, offset=offset,
                     order_by=order_by, descending=descending, exact_count=exact_count,
+                    **({'selected_columns': selected} if selected else {}),
                 )
             snapshot = self._safe_dictionary_read() if sources else None
-            return generation, source_sql, result, perf_counter() - started, snapshot
+            return (generation, source_sql, result, perf_counter() - started, snapshot,
+                    tuple(all_columns))
 
         worker = FunctionWorker(work)
         worker.signals.result.connect(self._query_succeeded)
@@ -381,7 +470,10 @@ class ExplorerPage(QWidget):
             self.table.setUpdatesEnabled(False)
             try:
                 self.model.set_result(result)
-                self._apply_column_headers(result.columns)
+                # Filters keep every column; the table shows the visible ones.
+                all_columns = payload[5] if len(payload) > 5 else result.columns
+                self._apply_column_headers(all_columns)
+                self._update_columns_button()
             finally:
                 self.table.setUpdatesEnabled(True)
             first = result.offset + 1 if result.rows else 0
@@ -468,15 +560,20 @@ class ExplorerPage(QWidget):
         sources = self.dictionary_sources()
         source_sql_snapshot = self.active_source_sql
         build_source = self.source_sql_factory()
+        view = self.current_column_view()
+        raw_headers = self.raw_headers_check.isChecked()
+        visible_selection = self._visible_selection
 
         def work(progress_callback):
             with run_read_lease(self.layout, source_run_ids):
                 source_sql = source_sql_snapshot or build_source()
                 snapshot = self._safe_dictionary_read() if sources else None
-                labels = column_headers(self.engine.columns(source_sql), snapshot or {}, sources)
+                all_columns = self.engine.columns(source_sql)
+                labels = column_headers(all_columns, snapshot or {}, sources)
+                selected = visible_selection(view, tuple(c.name for c in all_columns))
                 return self.exporter.export(
                     source_sql, filters, output, max_rows=self.export_limit,
-                    header_labels=labels,
+                    header_labels=labels, selected_columns=selected, raw_headers=raw_headers,
                     progress=lambda done, total: progress_callback(
                         done, total, f"Excel yazılıyor: {done:,}/{total:,}"
                     ),

@@ -1,3 +1,7 @@
+### v0.1.41 — Sütunları Düzenle (D1)
+
+Yol haritası: D1 → D2 (Rapor Hazırla) → D3 → P4 en son. Ayrıntı: `GUNCELLEME_v0.1.41.md`.
+
 ### v0.1.40 — P4 kılavuzu (EXE + canlı klasör)
 
 Adım adım kılavuz: `docs/p4-iki-bilgisayar-kabul.md`.

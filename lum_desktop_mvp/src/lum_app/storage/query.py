@@ -305,8 +305,12 @@ class QueryEngine:
             unknown = set(selected_columns) - available_names
             if unknown:
                 raise ConfigurationError(f"Bilinmeyen sütunlar: {', '.join(sorted(unknown))}")
+            selected_columns = tuple(dict.fromkeys(selected_columns))
             projection = ", ".join(quote_identifier(name) for name in selected_columns)
-            selected_info = tuple(column for column in available if column.name in selected_columns)
+            # v0.1.41: column info must follow the projection order, or the
+            # table header and the data would be paired wrongly on reorder.
+            by_name = {column.name: column for column in available}
+            selected_info = tuple(by_name[name] for name in selected_columns)
         else:
             projection = "*"
             selected_info = available
@@ -328,10 +332,12 @@ class QueryEngine:
         order_by: str | None = None,
         descending: bool = False,
         exact_count: bool = True,
+        selected_columns: Sequence[str] | None = None,
     ) -> PageResult:
         select_sql, parameters, columns = self.select_sql(
             source_sql,
             filters,
+            selected_columns=selected_columns,
             order_by=order_by,
             descending=descending,
         )

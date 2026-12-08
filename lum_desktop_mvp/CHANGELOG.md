@@ -18,6 +18,16 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.41 — 2026-12-03 (D1: Sütunları Düzenle)
+
+- Yol haritası (kullanıcı kararı): D1 → D2 → D3 öne alındı; E1 kapalı sayıldı (v0.1.26 EIC düzeltmesi kullanıcı tarafından doğrulandı); P4 iki bilgisayarlı kabul, EXE dağıtımından hemen önceye, en sona alındı.
+- Tüm veri ekranlarında **Sütunları Düzenle**: sütunları gizle/göster, sırala (En Üste/Yukarı/Aşağı/En Alta), ara, Tümünü Göster, Varsayılana Dön. Düğme özelleştirilmiş görünümde "N/M sütun" gösterir.
+- Görünüm ekran + veri türü bazında hatırlanır (ör. LÜM Özet / Üretim) ve adlandırılmış kişisel görünümler kaydedilip uygulanabilir. Görünümler yerel önbellekte (`column_views.json`) tutulur; ortak klasöre yazılmaz. Bozuk dosya görüntülemeyi engellemez.
+- Tablo ve Excel dışa aktarımı görünür sütunları seçilen sırayla kullanır; filtreler ve sıralama gizli sütunlarda da çalışır, veriler değişmez. Excel'de isteğe bağlı **ham sütun adları** seçeneği.
+- Şema değişirse kayıtlı görünümde olmayan yeni sütunlar görünür olarak eklenir (veri sessizce gizlenmez); hepsini gizleyen görünüm tüm sütunları gösterir.
+- Düzeltme: `QueryEngine.select_sql(selected_columns=…)` sütun bilgisini kaynak sırasıyla döndürüyordu; sıralama değişince başlık ile veri yanlış eşleşirdi. Artık seçim sırasını izler.
+- Testler (Linux, Py 3.12): 470 geçti, 2 atlandı.
+
 ## 0.1.40 — 2026-12-01 (P4: EXE + canlı klasör kabul kılavuzu)
 
 - P4 kılavuzu (`docs/p4-iki-bilgisayar-kabul.md`) yeniden yazıldı: Python yalnız PC1'de; PC2 yalnız EXE ile normal işlemler yapar. Testler kullanıcı kararıyla canlı ortak klasörde, gerçek ama önemsiz çekimlerle (başarısız eski bir çekim, 3 gerçek takılı çekim) yapılır; kalıcı silme yalnız gereksiz bir çekimde.
