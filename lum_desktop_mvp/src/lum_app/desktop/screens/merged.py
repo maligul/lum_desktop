@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from lum_app.analysis.sources import merged_summary_meter_sql
+
 from PySide6.QtWidgets import QComboBox, QLabel
 
 from lum_app.config import AppConfig
@@ -87,44 +89,29 @@ class MergedPage(ExplorerPage):
             self.summary_run_combo.currentData(), self.meter_run_combo.currentData()
         ) if run_id)
 
+    def current_selection(self) -> dict:
+        return {'summary_run_id': self.summary_run_combo.currentData(),
+                'meter_run_id': self.meter_run_combo.currentData(),
+                'dataset': self.dataset_combo.currentData()}
+
+    def selection_summary(self) -> str:
+        return ' · '.join(part for part in (
+            self.dataset_combo.currentText(), self.summary_run_combo.currentText(),
+            self.meter_run_combo.currentText()) if part)
+
     def build_source_sql(self) -> str:
-        summary_run_id = self.summary_run_combo.currentData()
-        meter_run_id = self.meter_run_combo.currentData()
-        dataset = self.dataset_combo.currentData()
+        return self.build_source_sql_from(self.current_selection())
+
+    def build_source_sql_from(self, selection: dict) -> str:
+        summary_run_id = selection['summary_run_id']
+        meter_run_id = selection['meter_run_id']
+        dataset = selection['dataset']
         if not summary_run_id or not meter_run_id or not dataset:
             raise DatasetNotFoundError(
                 "Merge için aynı dönemde hem LÜM özet hem onaylı sayaç çekimi bulunmalı."
             )
-        summary_run = self.catalog.get(str(summary_run_id))
-        summary_datasets = (str(dataset),)
-        summary_sql = self.engine.parquet_source_with_columns(
-            self.catalog.files(summary_run, str(dataset)),
-            self.catalog.resolve_columns([summary_run], summary_datasets),
-        )
-        # Historical summaries may contain an EIC but have an empty meterId.
-        # Derive this only in the comparison query; no stored rows are changed.
-        summary_sql = self.engine.summary_with_meter_fallback(
-            summary_sql,
-            meter_column=self.config.columns.summary_meter_id,
-            eic_columns=(
-                self.config.columns.production_eic if dataset == "production"
-                else self.config.columns.consumption_eic,
-                "uniqueId", "eic", "etsoCode", "uniqueId/eic",
-            ),
-        )
-        meter_run = self.catalog.get(str(meter_run_id))
-        meter_dataset = (
-            "approved_meter_normalized"
-            if "approved_meter_normalized" in meter_run.datasets
-            else "approved_meter"
-        )
-        meter_sql = self.engine.parquet_source_with_columns(
-            self.catalog.files(meter_run, meter_dataset),
-            self.catalog.resolve_columns([meter_run], (meter_dataset,)),
-        )
-        return self.engine.merged_source(
-            summary_sql,
-            meter_sql,
-            summary_meter_id=self.config.columns.summary_meter_id,
-            meter_meter_id=self.config.columns.approved_meter_id,
+        # Same join as the analysis screen's "1+2 Birleşik" source (one implementation).
+        return merged_summary_meter_sql(
+            self.engine, self.catalog, self.config,
+            self.catalog.get(str(summary_run_id)), self.catalog.get(str(meter_run_id)), str(dataset),
         )

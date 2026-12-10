@@ -56,7 +56,7 @@ def test_hourly_meter_keeps_versions_and_periods(tmp_path: Path, monkeypatch):
     observed = {}
     original = hourly_module.bounded_parallel_map
 
-    def recording_map(function, items, *, max_workers, pending_factor):
+    def recording_map(function, items, *, max_workers, pending_factor, **_scheduler_extras):  # on_idle (v0.1.44)
         observed['pending_factor'] = pending_factor
         yield from original(function, items, max_workers=max_workers,
                             pending_factor=pending_factor)

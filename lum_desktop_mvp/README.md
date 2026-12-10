@@ -1,3 +1,15 @@
+### v0.1.44 — Düzeltme sürümü: Ekran 1 gösterimi, arka plan yazma, EPYS bekleme sınırları
+
+Kılavuz: `GUNCELLEME_v0.1.44.md`. Tanı raporu: `scripts/diagnose_fetch_stall.py` (v2).
+
+### v0.1.43 — Analizde tablo birleştirme, eşleşme denetimi, ortak klasöre yayın
+
+Kılavuz: `GUNCELLEME_v0.1.43.md`.
+
+### v0.1.42 — 7 Analiz ve Raporlama (D2a)
+
+Formüller, formül filtresi, özet/pivot, Excel/CSV/Parquet. Kılavuz: `GUNCELLEME_v0.1.42.md`.
+
 ### v0.1.41 — Sütunları Düzenle (D1)
 
 Yol haritası: D1 → D2 (Rapor Hazırla) → D3 → P4 en son. Ayrıntı: `GUNCELLEME_v0.1.41.md`.

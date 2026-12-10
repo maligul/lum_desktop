@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from lum_app import __version__
 from lum_app.atomic import atomic_write_json, read_json
 from lum_app.etl.writer import copy_file_atomic, parquet_columns, write_parquet_atomic
+from lum_app.etl.checkpoint_writer import retry_transient
 from lum_app.etl.resume_state import validate_resume_identity, valid_batch_files, source_fingerprint
 from lum_app.paths import RootLayout, normalize_period
 
@@ -181,24 +182,23 @@ class RunStore:
             target = self.run_dir / dataset / f"batch={batch_name}" / "part-00000.parquet"
             write_target = local_batch / f"{dataset}.parquet" if local_batch else target
             step_started = perf_counter()
-            row_count = write_parquet_atomic(
-                write_target,
-                rows,
-                metadata={
-                    "_lum_run_id": self.run_id,
-                    "_lum_extracted_at": self.extracted_at,
-                    "_lum_period": self.period,
-                    "_lum_dataset": dataset,
-                },
-            )
-            columns = parquet_columns(write_target)
+            metadata = {
+                "_lum_run_id": self.run_id,
+                "_lum_extracted_at": self.extracted_at,
+                "_lum_period": self.period,
+                "_lum_dataset": dataset,
+            }
+            # Without staging this writes straight to the share: retry blips.
+            row_count = retry_transient(
+                lambda: write_parquet_atomic(write_target, rows, metadata=metadata))
+            columns = retry_transient(lambda: parquet_columns(write_target))
             if timings is not None:
                 timings["parquet_seconds"] = timings.get("parquet_seconds", 0.0) + (
                     perf_counter() - step_started
                 )
             if local_batch:
                 step_started = perf_counter()
-                copy_file_atomic(write_target, target)
+                retry_transient(lambda: copy_file_atomic(write_target, target))
                 if timings is not None:
                     timings["copy_seconds"] = timings.get("copy_seconds", 0.0) + (
                         perf_counter() - step_started
@@ -217,7 +217,7 @@ class RunStore:
             "outcomes": outcomes,
         }
         step_started = perf_counter()
-        atomic_write_json(self.batch_dir / f"{batch_name}.json", batch_manifest)
+        retry_transient(lambda: atomic_write_json(self.batch_dir / f"{batch_name}.json", batch_manifest))
         # Önceki sürüm her checkpointte bütün eski batch JSON'larını yeniden okuyordu.
         # Özellikle ağ diskinde bu O(n²) davranışa dönüşüyordu. Yeni batch yalnızca
         # bellekteki manifest durumuna eklenir; tam tarama sadece resume sırasında olur.
@@ -234,7 +234,7 @@ class RunStore:
                     key: value for key, value in self._latest_outcomes.items()
                     if key[0] != 'approved_meter_normalized'
                 }
-        atomic_write_json(self.manifest_path, self.manifest)
+        retry_transient(lambda: atomic_write_json(self.manifest_path, self.manifest))
         if timings is not None:
             timings["manifest_seconds"] = timings.get("manifest_seconds", 0.0) + (
                 perf_counter() - step_started

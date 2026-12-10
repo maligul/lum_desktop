@@ -100,10 +100,21 @@ class HourlyDetailPage(ExplorerPage):
                 group=self.GROUP, period=str(period)) if str(dataset) in run.datasets)
         return (str(view),)
 
+    def current_selection(self) -> dict:
+        return {'period': self.period_combo.currentData(),
+                'dataset': self.dataset_combo.currentData(),
+                'view': self.view_combo.currentData()}
+
+    def selection_summary(self) -> str:
+        return ' · '.join(part for part in (
+            self.dataset_combo.currentText(), str(self.period_combo.currentData() or ''),
+            self.view_combo.currentText()) if part)
+
     def build_source_sql(self) -> str:
-        period = self.period_combo.currentData()
-        dataset = self.dataset_combo.currentData()
-        view = self.view_combo.currentData()
+        return self.build_source_sql_from(self.current_selection())
+
+    def build_source_sql_from(self, selection: dict) -> str:
+        period, dataset, view = selection['period'], selection['dataset'], selection['view']
         if not period or not dataset or not view:
             raise DatasetNotFoundError("Saatlik detay verisi bulunamadı.")
         if view in {"__current__", "__all__"}:

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from lum_app.config import AppConfig
+from lum_app.desktop.screens.analysis import AnalysisPage
 from lum_app.desktop.screens.approved_meter import ApprovedMeterPage
 from lum_app.desktop.screens.approved_meter_hourly import (
     ApprovedMeterHourlyPage, ApprovedMeterPhaseHourlyPage,
@@ -27,7 +28,7 @@ from lum_app.storage.catalog import RunCatalog
 SNAPSHOT_PAGES = frozenset({
     'error_page', 'monthly_page', 'merged_page', 'hourly_production_page',
     'hourly_consumption_page', 'hourly_irregularity_page', 'future_page',
-    'phase_hourly_page',
+    'phase_hourly_page', 'analysis_page',
 })
 
 
@@ -53,6 +54,7 @@ class MainWindow(QMainWindow):
         'hourly_irregularity_page': HourlyIrregularityPage,
         'future_page': ApprovedMeterHourlyPage,
         'phase_hourly_page': ApprovedMeterPhaseHourlyPage,
+        'analysis_page': AnalysisPage,
     }
 
     def __init__(self, config: AppConfig, layout: RootLayout) -> None:
@@ -83,6 +85,7 @@ class MainWindow(QMainWindow):
         page_labels.extend([
             ('5- Onaylı Sayaç Verileri- Saatlik', 'future_page'),
             ('6- Tek/Üç Zamanlı Sayaç Detay', 'phase_hourly_page'),
+            ('7  Analiz ve Raporlama', 'analysis_page'),
             ('Çöp Kutusu', 'trash_page'),
             ('Sütun Sözlüğü', 'column_dictionary_page'),
         ])

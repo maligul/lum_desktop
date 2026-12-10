@@ -113,6 +113,9 @@ class ExplorerPage(QWidget):
         self.previous_button = QPushButton("◀ Önceki")
         self.next_button = QPushButton("Sonraki ▶")
         self.page_label = QLabel("Henüz sorgulanmadı")
+        # v0.1.44: tablodaki verinin hangi seçime ait olduğunu açıkça yaz.
+        self.shown_label = QLabel("")
+        self.shown_label.setObjectName("shownLabel")
         self.progress = QProgressBar()
         self.progress.setVisible(False)
 
@@ -150,6 +153,7 @@ class ExplorerPage(QWidget):
         layout_box.addWidget(self.filter_widget)
         layout_box.addLayout(action_layout)
         layout_box.addWidget(self.progress)
+        layout_box.addWidget(self.shown_label)
         layout_box.addWidget(self.table, 1)
 
         self.query_button.clicked.connect(lambda: self.query(reset_offset=True))
@@ -231,9 +235,27 @@ class ExplorerPage(QWidget):
         if self.model.result is not None:
             self.query()          # re-read the current page with the new layout
 
+    def current_selection(self) -> dict | None:
+        """Plain values of the source selectors, read on the GUI thread.
+
+        Pages that return a dict here implement build_source_sql_from(); workers
+        then never read a QComboBox nor follow a newer selection (v0.1.44).
+        """
+        return None
+
+    def build_source_sql_from(self, selection: dict) -> str:
+        raise NotImplementedError
+
+    def selection_summary(self) -> str:
+        """Short human text of what is selected, e.g. 'Tüketim · 2026-11'."""
+        return ""
+
     def source_sql_factory(self):
         """Capture a source builder before dispatch; pages can pin UI selections."""
-        return self.build_source_sql
+        selection = self.current_selection()
+        if selection is None:
+            return self.build_source_sql
+        return lambda: self.build_source_sql_from(selection)
 
     def dictionary_sources(self) -> tuple[ColumnSource, ...]:
         """Presentation-only mapping from visible SQL aliases to source metadata."""
@@ -295,6 +317,13 @@ class ExplorerPage(QWidget):
         self.order_by = None
         self.descending = False
         self.active_source_sql = None
+        # v0.1.44: eski seçimin satırları yeni seçimin altında görünmesin.
+        self.model.set_result(None)
+        self.previous_button.setEnabled(False)
+        self.next_button.setEnabled(False)
+        summary = self.selection_summary()
+        self.shown_label.setText(
+            f"Seçim: {summary} — sonuçları görmek için Sorgula'ya basın" if summary else "")
         self.filter_widget.clear()
         self.filter_widget.clear_columns()
         self.query_button.setEnabled(False)
@@ -436,6 +465,7 @@ class ExplorerPage(QWidget):
         build_source = self.source_sql_factory()
         view = self.current_column_view()
         visible_selection = self._visible_selection
+        summary = self.selection_summary()
 
         def work() -> tuple:
             started = perf_counter()
@@ -450,7 +480,7 @@ class ExplorerPage(QWidget):
                 )
             snapshot = self._safe_dictionary_read() if sources else None
             return (generation, source_sql, result, perf_counter() - started, snapshot,
-                    tuple(all_columns))
+                    tuple(all_columns), summary)
 
         worker = FunctionWorker(work)
         worker.signals.result.connect(self._query_succeeded)
@@ -476,6 +506,8 @@ class ExplorerPage(QWidget):
                 self._update_columns_button()
             finally:
                 self.table.setUpdatesEnabled(True)
+            summary = payload[6] if len(payload) > 6 else ""
+            self.shown_label.setText(f"Gösterilen: {summary}" if summary else "")
             first = result.offset + 1 if result.rows else 0
             last = result.offset + len(result.rows)
             current = result.offset // max(1, result.limit) + 1

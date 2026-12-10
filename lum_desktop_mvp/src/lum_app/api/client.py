@@ -20,6 +20,20 @@ from lum_app.errors import ApiError
 from lum_app.etl.cancellation import CancellationToken
 
 
+class CappedRetry(Retry):
+    """Retry that never sleeps longer than ``retry_after_cap`` for Retry-After."""
+
+    retry_after_cap: float = 60.0
+
+    def new(self, **kw):  # type: ignore[override]
+        retry = super().new(**kw)
+        retry.retry_after_cap = self.retry_after_cap
+        return retry
+
+    def parse_retry_after(self, retry_after: str) -> float:
+        return min(float(super().parse_retry_after(retry_after)), float(self.retry_after_cap))
+
+
 class ApiClient:
     """Thread başına Session, bağlantı havuzu, retry ve TGT yenileme sağlar."""
 
@@ -57,17 +71,20 @@ class ApiClient:
                 self.diagnostic_lost_count += 1
 
     def _new_session(self) -> requests.Session:
-        retry = Retry(
-            total=max(0, self.http.max_attempts - 1),
-            connect=max(0, self.http.max_attempts - 1),
-            read=max(0, self.http.max_attempts - 1),
-            status=max(0, self.http.max_attempts - 1),
+        retries = max(0, self.http.max_attempts - 1)
+        retry = CappedRetry(
+            total=retries,
+            connect=retries,
+            read=max(0, min(retries, self.http.read_attempts - 1)),
+            status=retries,
             backoff_factor=self.http.backoff_factor,
+            backoff_max=max(1, self.http.retry_after_max_seconds),
             status_forcelist=(429, 500, 502, 503, 504),
             allowed_methods=frozenset({"POST", "GET"}),
             respect_retry_after_header=True,
             raise_on_status=False,
         )
+        retry.retry_after_cap = max(1, self.http.retry_after_max_seconds)
         adapter = HTTPAdapter(
             max_retries=retry,
             pool_connections=self.http.pool_connections,

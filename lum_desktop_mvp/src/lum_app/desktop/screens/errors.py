@@ -90,8 +90,17 @@ class ErrorLogPage(ExplorerPage):
         run_id = self.run_combo.currentData()
         return (str(run_id),) if run_id else ()
 
+    def current_selection(self) -> dict:
+        return {'run_id': self.run_combo.currentData()}
+
+    def selection_summary(self) -> str:
+        return self.run_combo.currentText()
+
     def build_source_sql(self) -> str:
-        run_id = self.run_combo.currentData()
+        return self.build_source_sql_from(self.current_selection())
+
+    def build_source_sql_from(self, selection: dict) -> str:
+        run_id = selection['run_id']
         if not run_id:
             raise DatasetNotFoundError("Seçilen işlem/dönem için ayrıntılı hata kaydı yok.")
         run = self.catalog.get(str(run_id))

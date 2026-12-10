@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from time import perf_counter
+
 import traceback
 import uuid
 from collections.abc import Callable
@@ -9,6 +11,8 @@ from typing import Any, ClassVar
 from lum_app.api.client import ApiClient
 from lum_app.atomic import FileLock
 from lum_app.config import AppConfig
+from lum_app.etl.checkpoint_writer import CheckpointWriter, staging_dir_for
+from lum_app.etl.helpers import waiting_text
 from lum_app.etl.concurrency import bounded_parallel_map
 from lum_app.etl.cancellation import CancellationToken, CancellationRequested
 from lum_app.etl.helpers import distinct_values, meter_id_from_eic
@@ -126,6 +130,7 @@ class MonthlySummaryPipeline:
                 }
             ],
             batch_name="000000-tax-groups",
+            staging_dir=staging_dir_for(self.config),
         )
         return rows
 
@@ -229,14 +234,20 @@ class MonthlySummaryPipeline:
         buffered_facilities = 0
         completed_count = 0
 
+        # v0.1.44: checkpoints are written by a background thread (local
+        # Parquet first, then a copy to the share) so requests keep flowing.
+        writer = CheckpointWriter(store, staging_dir=staging_dir_for(self.config),
+                                  queue_limit=self.config.etl.hourly_write_queue_size,
+                                  name='lum-monthly-writer')
+
         def flush() -> None:
             nonlocal buffered_datasets, buffered_outcomes, buffered_facilities
             if not buffered_outcomes:
                 return
-            store.commit_batch(
+            writer.submit(
                 buffered_datasets,
                 buffered_outcomes,
-                batch_name=f"{completed_count:08d}-{uuid.uuid4().hex[:8]}",
+                f"{completed_count:08d}-{uuid.uuid4().hex[:8]}",
             )
             buffered_datasets = {}
             buffered_outcomes = []
@@ -245,46 +256,53 @@ class MonthlySummaryPipeline:
         scheduler_kwargs: dict[str, Any] = {'max_workers': self.config.etl.max_workers}
         if cancellation is not None:
             scheduler_kwargs['cancellation'] = cancellation
-        for facility_id, future in bounded_parallel_map(
-            fetch_one, pending_ids, **scheduler_kwargs,
-        ):
-            try:
-                bundle = future.result()
-            except CancellationRequested:
-                continue
-            except Exception as exc:
-                source_key = str(facility_id)
-                bundle = {
-                    "datasets": {
-                        "errors": [
+        idle_started = perf_counter()
+        if progress is not None:
+            scheduler_kwargs['on_idle'] = lambda: progress(
+                completed_count, total, waiting_text(completed_count, total, idle_started))
+        with writer:
+            for facility_id, future in bounded_parallel_map(
+                fetch_one, pending_ids, **scheduler_kwargs,
+            ):
+                try:
+                    bundle = future.result()
+                except CancellationRequested:
+                    continue
+                except Exception as exc:
+                    source_key = str(facility_id)
+                    bundle = {
+                        "datasets": {
+                            "errors": [
+                                {
+                                    "_lum_source_id": source_key,
+                                    "facilityGroupDetailId": facility_id,
+                                    "request_name": "GENERAL",
+                                    "error": str(exc),
+                                    "traceback": traceback.format_exc(),
+                                }
+                            ]
+                        },
+                        "outcomes": [
                             {
-                                "_lum_source_id": source_key,
-                                "facilityGroupDetailId": facility_id,
-                                "request_name": "GENERAL",
+                                "dataset": dataset,
+                                "source_id": source_key,
+                                "status": "error",
                                 "error": str(exc),
-                                "traceback": traceback.format_exc(),
                             }
-                        ]
-                    },
-                    "outcomes": [
-                        {
-                            "dataset": dataset,
-                            "source_id": source_key,
-                            "status": "error",
-                            "error": str(exc),
-                        }
-                        for dataset, _ in endpoint_items
-                        if (dataset, source_key) not in completed_keys
-                    ],
-                }
-            for dataset, rows in bundle["datasets"].items():
-                buffered_datasets.setdefault(dataset, []).extend(rows)
-            buffered_outcomes.extend(bundle["outcomes"])
-            buffered_facilities += 1
-            completed_count += 1
-            if progress and (completed_count == total or completed_count % progress_every == 0):
-                progress(completed_count, total, f"{completed_count:,}/{total:,} tesis işlendi.")
-            if buffered_facilities >= self.config.etl.monthly_checkpoint_every:
-                flush()
-        flush()
+                            for dataset, _ in endpoint_items
+                            if (dataset, source_key) not in completed_keys
+                        ],
+                    }
+                for dataset, rows in bundle["datasets"].items():
+                    buffered_datasets.setdefault(dataset, []).extend(rows)
+                buffered_outcomes.extend(bundle["outcomes"])
+                buffered_facilities += 1
+                completed_count += 1
+                if progress and (completed_count == total or completed_count % progress_every == 0):
+                    progress(completed_count, total, f"{completed_count:,}/{total:,} tesis işlendi.")
+                if buffered_facilities >= self.config.etl.monthly_checkpoint_every:
+                    flush()
+            flush()
+        if progress and writer.stats['batches']:
+            progress(completed_count, total, writer.describe())
         return store.finish(stop_requested_at=(cancellation.requested_at if cancellation and cancellation.requested else None))

@@ -183,7 +183,11 @@ def main() -> int:
     parser.add_argument('--stall-seconds', type=float, default=5.0)
     parser.add_argument('--resample-seconds', type=float, default=3.0)
     parser.add_argument('--no-timing', action='store_true', help='yalnizca eski donma izi davranisi')
+    parser.add_argument('--thread-dump-every', type=float, default=0.0,
+                        help='Veri cekimi donmasi icin: N saniyede bir tum thread stacklerini yaz (0=kapali)')
     args = parser.parse_args()
+    if args.thread_dump_every and not 15.0 <= args.thread_dump_every <= 3600.0:
+        parser.error('thread-dump-every must be 15-3600')
     if not 0.5 <= args.stall_seconds <= 120.0:
         parser.error('stall-seconds must be 0.5-120')
 
@@ -281,13 +285,25 @@ def main() -> int:
 
     thread = threading.Thread(target=watchdog, daemon=True, name='LUM-UI-Watchdog')
     thread.start()
+    etl_dump = None
+    if args.thread_dump_every:
+        etl_dump_path = output / f'lum_etl_threads_{stamp}.txt'
+        etl_dump = etl_dump_path.open('w', encoding='utf-8')
+        # Arka plan cekim threadleri (HTTP, Retry-After uykusu, ortak alana yazma)
+        # GUI'yi dondurmadigi icin stall izine dusmez; periyodik dokum gerekir.
+        faulthandler.dump_traceback_later(args.thread_dump_every, repeat=True, file=etl_dump)
+        print(f'Cekim thread dokumu her {args.thread_dump_every:.0f} sn: {etl_dump_path}', flush=True)
     print('GUI watchdog v2 active. UI stall trace file:', path, flush=True)
     if not args.no_timing:
         print(f'Sure olcumu aktif ({len(patched)} nokta). Ozet kapanista yazilacak: {summary_path}', flush=True)
-    print('Close other LUM windows first; do not start new data extraction in this diagnosis.', flush=True)
+    if not args.thread_dump_every:
+        print('Close other LUM windows first; do not start new data extraction in this diagnosis.', flush=True)
     try:
         return app.exec()
     finally:
+        if etl_dump is not None:
+            faulthandler.cancel_dump_traceback_later()
+            etl_dump.close()
         stopped.set()
         thread.join(timeout=3.0)
         log.close()

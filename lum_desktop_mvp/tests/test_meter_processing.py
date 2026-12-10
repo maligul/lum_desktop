@@ -205,7 +205,7 @@ def test_approved_meter_tasks_come_from_summary(tmp_path: Path, monkeypatch, wai
     observed: dict[str, int] = {}
     original = approved_meter_module.bounded_parallel_map
 
-    def recording_map(function, items, *, max_workers, pending_factor=3):
+    def recording_map(function, items, *, max_workers, pending_factor=3, **_scheduler_extras):  # on_idle (v0.1.44)
         observed["max_workers"] = max_workers
         observed["pending_factor"] = pending_factor
         yield from original(

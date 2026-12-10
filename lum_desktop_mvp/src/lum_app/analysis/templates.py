@@ -1,0 +1,114 @@
+"""Saved analyses: personal (local cache) and shared (common root) (v0.1.42).
+
+Only the analysis definition is stored (source, formulas, summary), never data.
+A shared template may be overwritten or deleted only by its owner; saving a
+shared template never creates a missing common root.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import getpass
+import hashlib
+import json
+from pathlib import Path
+import re
+import socket
+
+from lum_app.analysis.spec import AnalysisSpec
+from lum_app.atomic import atomic_write_json
+from lum_app.paths import RootLayout
+
+SCHEMA_VERSION = 1
+
+
+class TemplateError(ValueError):
+    """Template cannot be saved, loaded or deleted; message is for the user."""
+
+
+@dataclass(frozen=True)
+class TemplateInfo:
+    name: str
+    shared: bool
+    owner: str
+    saved_at: str
+
+
+class AnalysisTemplateStore:
+    def __init__(self, cache_dir: Path, layout: RootLayout, *, user: str | None = None) -> None:
+        self.personal_dir = Path(cache_dir) / 'analyses'
+        self.layout = layout
+        self.shared_dir = layout.root / 'shared' / 'analysis_templates'
+        self.user = user or getpass.getuser()
+
+    @staticmethod
+    def _file_name(name: str) -> str:
+        ascii_part = re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-')[:40] or 'analiz'
+        digest = hashlib.sha1(name.casefold().encode('utf-8')).hexdigest()[:10]
+        return f'{ascii_part}-{digest}.json'
+
+    def _folder(self, shared: bool) -> Path:
+        if not shared:
+            return self.personal_dir
+        if not self.layout.root.is_dir():
+            raise TemplateError('Ortak klasöre erişilemiyor; paylaşılan şablon kullanılamaz.')
+        return self.shared_dir
+
+    @staticmethod
+    def _read(path: Path) -> dict | None:
+        try:
+            doc = json.loads(path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            return None
+        if not isinstance(doc, dict) or doc.get('schema_version') != SCHEMA_VERSION:
+            return None
+        return doc
+
+    def list(self) -> list[TemplateInfo]:
+        found: list[TemplateInfo] = []
+        for shared in (False, True):
+            if shared and not self.layout.root.is_dir():
+                continue
+            folder = self.shared_dir if shared else self.personal_dir
+            if not folder.is_dir():
+                continue
+            for path in folder.glob('*.json'):
+                doc = self._read(path)
+                if doc and isinstance(doc.get('name'), str):
+                    found.append(TemplateInfo(doc['name'], shared, str(doc.get('owner', '')),
+                                              str(doc.get('saved_at', ''))))
+        return sorted(found, key=lambda t: (t.shared, t.name.casefold()))
+
+    def save(self, name: str, spec: AnalysisSpec, *, shared: bool) -> None:
+        name = (name or '').strip()
+        if not name:
+            raise TemplateError('Analiz adı boş olamaz.')
+        folder = self._folder(shared)
+        path = folder / self._file_name(name)
+        existing = self._read(path) if path.exists() else None
+        if shared and existing and existing.get('owner') not in (None, self.user):
+            raise TemplateError(f'"{name}" paylaşılan analizi {existing.get("owner")} kullanıcısına '
+                                'ait; farklı bir ad verin.')
+        folder.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(path, {
+            'schema_version': SCHEMA_VERSION, 'name': name, 'owner': self.user,
+            'host': socket.gethostname(),
+            'saved_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+            'spec': spec.to_json(),
+        })
+
+    def load(self, name: str, *, shared: bool) -> AnalysisSpec:
+        doc = self._read(self._folder(shared) / self._file_name(name))
+        if doc is None:
+            raise TemplateError(f'"{name}" analizi bulunamadı veya okunamadı.')
+        return AnalysisSpec.from_json(doc.get('spec'))
+
+    def delete(self, name: str, *, shared: bool) -> None:
+        path = self._folder(shared) / self._file_name(name)
+        doc = self._read(path)
+        if doc is None:
+            raise TemplateError(f'"{name}" analizi bulunamadı.')
+        if shared and doc.get('owner') != self.user:
+            raise TemplateError(f'"{name}" paylaşılan analizini yalnız sahibi '
+                                f'({doc.get("owner")}) silebilir.')
+        path.unlink()

@@ -24,6 +24,11 @@ max_attempts = 5
 backoff_factor = 1.0
 pool_connections = 20
 pool_maxsize = 20
+# v0.1.44: sunucu "sonra dene" (Retry-After) derse en fazla bu kadar saniye bekle
+# (kütüphane varsayılanı 6 saate kadar sessiz bekleyebiliyordu).
+retry_after_max_seconds = 60
+# Okuma zaman aşımında (sunucu yanıt vermedi) toplam deneme sayısı; 429/5xx için max_attempts geçerli.
+read_attempts = 2
 
 [services]
 approved_meter_hourly_url = ""
@@ -59,7 +64,8 @@ approved_meter_hourly_page_size = 800
 max_workers = 10
 approved_meter_max_workers = 15
 approved_meter_pending_factor = 10
-hourly_max_workers = 15
+# v0.1.44: EPYS yavaşken 20 paralel istek tüm istekleri bekletti; 10 önerilir.
+hourly_max_workers = 10
 hourly_pending_factor = 10
 hourly_write_queue_size = 2
 approved_meter_hourly_write_queue_size = 1

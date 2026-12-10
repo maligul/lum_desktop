@@ -81,10 +81,24 @@ class MonthlySummaryPage(ExplorerPage):
                 group='monthly_summary', period=str(period)))
         return (str(run_id),) if run_id else ()
 
+    def current_selection(self) -> dict:
+        return {
+            'period': self.period_combo.currentData(),
+            'run_id': self.snapshot_combo.currentData(),
+            'dataset': self.dataset_combo.currentData(),
+        }
+
+    def selection_summary(self) -> str:
+        parts = [self.dataset_combo.currentText(), str(self.period_combo.currentData() or '')]
+        if self.snapshot_combo.currentData():
+            parts.append(self.snapshot_combo.currentText())
+        return ' · '.join(part for part in parts if part)
+
     def build_source_sql(self) -> str:
-        period = self.period_combo.currentData()
-        run_id = self.snapshot_combo.currentData()
-        dataset = self.dataset_combo.currentData()
+        return self.build_source_sql_from(self.current_selection())
+
+    def build_source_sql_from(self, selection: dict) -> str:
+        period, run_id, dataset = selection['period'], selection['run_id'], selection['dataset']
         if not period or not run_id or not dataset:
             raise DatasetNotFoundError("Önce veri çekilmeli ve dönem/çekim seçilmeli.")
         runs = (

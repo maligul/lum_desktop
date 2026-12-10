@@ -21,7 +21,7 @@ def test_failed_group_persists_successful_singles_then_resumes_only_failed(tmp_p
         def completed_keys(self):
             return {key for key, outcome in self.latest.items()
                     if outcome['status'] in {'success', 'empty', 'skipped'}}
-        def commit_batch(self, data, outcomes, *, batch_name):
+        def commit_batch(self, data, outcomes, *, batch_name, **_kwargs):  # staging_dir, timings (v0.1.44)
             self.batches.append((data, outcomes))
             self.latest.update({(o['dataset'], o['source_id']): o for o in outcomes})
 

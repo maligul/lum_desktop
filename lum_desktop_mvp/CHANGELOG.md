@@ -18,6 +18,41 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.44 — 2026-12-10 (Düzeltme: Ekran 1 gösterimi, arka plan yazma, EPYS bekleme sınırları)
+
+- **Ekran 1 gösterim hatası:** veri türü/dönem/çekim değişince eski satırlar tabloda kalıyordu ("Tüketim seçtim, Üretim görünüyor"). Seçim değişince tablo artık hemen boşalır; tablonun üstünde gösterilen verinin türü · dönemi · çekimi yazar. Kaynak seçimi iş parçacığı başlamadan GUI'de sabitlenir (Ekran 1, 4, birleşik ve hata ekranları; 2 zaten öyleydi). Geç gelen eski sonuç yine reddedilir.
+- **Arka plan yazıcı:** Ekran 1 ve 2 çekimleri checkpoint'leri ayrı bir yazıcı thread'inde yazar (önce yerel Parquet, sonra ortak alana kopya). 10.12 thread dökümlerinde Ekran 1 detay aşamasının ~%75'i ortak alana yazmayı beklerken tüm istek thread'leri boştaydı.
+- **Ortak alan ağ hatası:** WinError 59/64/53/121 gibi geçici ağ hatalarında Parquet/JSON yazımı (atomik, tekrarlanabilir) en fazla 4 kez yeniden denenir. 08.12'de bir Ekran 1 çekimi tek bir WinError 59 ile tamamen düşmüştü. Erişim reddi gibi kalıcı hatalar denenmez.
+- **EPYS bekleme sınırları:** sunucunun "sonra dene" (Retry-After) süresi en fazla `retry_after_max_seconds` (varsayılan 60 sn; kütüphane 6 saate kadar bekleyebiliyordu). Okuma zaman aşımı `read_attempts` (varsayılan 2) kez denenir; 429/5xx için `max_attempts` geçerli. Hiç istek bitmediğinde ekranda "EPYS yanıtı bekleniyor; geçen süre" yazar (Ekran 1, 4).
+- **Parquet yazıcı:** bir checkpoint'in ilk satırında olmayan (veya iç içe nesnesi boş gelen) alanlar o checkpoint'in tamamında düşüyordu (pyarrow `from_pylist` yalnız ilk satıra bakar). Artık tüm satırlardaki alanların birleşimi yazılır; dönüştürme ~%15-25 daha hızlı.
+- `config.example.toml`: `hourly_max_workers` 15 → 10; `[http]` altına `retry_after_max_seconds`, `read_attempts`. Mevcut config'e eklemek zorunlu değil (varsayılanlar geçerli).
+- **Tanı raporu v2:** EPYS hata mesajı tam (correlationId ayıklanır), saatlik çekimin bağlı olduğu Ekran 1 çekimi en yeni mi, kaynak/sn hızı, checkpoint'ler arası sütun farkı, örnek hatalı kaynak ID'leri.
+
+## 0.1.43 — 2026-12-08 (Analiz: her tablo her tabloyla, eşleşme denetimi, ortak klasöre yayın)
+
+- Analiz ekranında **Tablolar** ve **Birleştirme** sekmeleri: istediğiniz kadar tablo (her biri kendi kaynağı ve dönemleriyle; aynı kaynak farklı dönemlerle de olur). Tablolar sırayla birleştirilir: eşleşenler, soldakilerin tümü + eşleşen, iki tarafın tümü, yalnız eşleşmeyen (tutarsızlık tespiti) veya alt alta ekleme. Sütunlar tablo adıyla öneklenir (`Özet.meterId`).
+- Anahtar eşitleme kuralları: olduğu gibi, sayı, metin (boşluk/büyük-küçük harf/İ-I duyarsız), saat/gün/ay (İstanbul). Gerçek şemadaki farklar için: `meterId` 1–2 ham/5/6'da sayı, 2 normalize'de metin; saat `+03:00` / `Z`. Birleştirme penceresi tiplere göre kural önerir.
+- **Eşleşme denetimi** her çalıştırmada: iki tarafın satır sayıları, eşleşen/eşleşmeyen ve tekrar eden anahtarlar. Tekrar eden anahtar satırları çoğaltacaksa durur ve onay ister; onay analizin tanımına kaydedilir. "Eşleşme Raporu" son denetimi gösterir.
+- Ölçüler metin olarak saklanan sayıları (5/6 numaralı ekranlar) otomatik çevirir.
+- **Hazır…** tarifler: 1+2 Özet Üretim/Tüketim ⟷ Onaylı Sayaç (meterId, sayı kuralı) ve 4+5 Saatlik Tüketim ⟷ Onaylı Sayaç Saatlik (eic ⟷ meterEic metin + effectiveDate saat). Sıradan analiz olarak yüklenir, düzenlenip kaydedilebilir.
+- **Ortak Klasöre Yayınla…**: sonuç (tablo filtreleri ve görünür sütunlarla) `yayin\<Konu>\<Ad>.csv|.parquet` olarak, analiz tanımını içeren `.json` ile yazılır. "Sabit adla güncelle" (Oracle DV aynı dosyayı yeniler) veya tarihli kopya. Ortak kök yoksa oluşturmaz; ad temizlenir, klasör dışına yazılamaz.
+- v0.1.42'de kaydedilmiş analizler tek tablolu ("A") olarak açılır.
+- Ölçek (yerel): 1,49 M ⟷ 1,46 M saatlik satır EIC + saat birleştirmesi: denetim 0,9 sn, birleştir + formül + sayaç×gün özeti 1,1 sn.
+- Testler (Linux, Py 3.12): 556 geçti, 2 atlandı.
+
+## 0.1.42 — 2026-12-08 (D2a: 7 Analiz ve Raporlama)
+
+- Yeni ekran **7 Analiz ve Raporlama**: kaynak (1, 2, 4, 5, 6 numaralı ekranların verileri veya 1+2 birleşik) ve bir/birden çok dönem seçilir; formüllü sütunlar, formülle satır filtresi, gruplama + ölçüler (toplam, ortalama, min., maks., sayı, ayrık sayı, medyan, std. sapma, satır sayısı), sütunlara yayma (pivot) ve özet sonrası formüller tanımlanır.
+- Formüller Türkçe Excel gibi yazılır (`EĞER([Üretim] > 0; [Kayıp] / [Üretim]; 0)`, ayraç `;`, ondalık `1,5`). 48 işlev: mantık, matematik, metin, İstanbul saatine göre tarih/saat (SAAT, GÜN, HAFTANINGÜNÜ…) ve aykırı değer için grup işlevleri (ZSKOR, GRUPORTALAMA, GRUPSTD, GRUPMEDYAN, ÖNCEKİ, SONRAKİ…). Yalnız izin verilen işlevler çevrilir; formülle dosya okunamaz/yazılamaz. Sıfıra bölme ve çevrilemeyen değer hata değil boş verir; metin karşılaştırması büyük/küçük harf (ve İ/I) duyarsızdır.
+- **Çalıştır** sonucu bir kez hesaplayıp bilgisayarınızda yerel bir Parquet dosyasına yazar (ortak klasöre değil); tablo bu dosyayı sayfalar, sıralar, filtreler. Hesaplama iptal edilebilir; okuma kilidi yalnız hesap süresince tutulur.
+- Dışa aktarma: Excel (mevcut), **CSV** ve **Parquet** (milyonlarca satır için). Sütunları Düzenle görünümü ve sonuç filtreleri dışa aktarıma uygulanır.
+- Analizler kaydedilir: **kişisel** (yerel) veya **ortak klasörde paylaşılan** (yalnız sahibi değiştirir/siler). Yalnız tanım saklanır, veri saklanmaz.
+- Ölçü eklerken sütun sözlüğündeki varsayılan özet işlemi önerilir; güç/fiyat/oran sütunlarında "Toplam" için uyarı gösterilir.
+- 3. ekran birleştirmesi analiz kaynağıyla aynı ortak fonksiyonu kullanır (davranış değişmedi).
+- `scripts/dump_lum_schemas.py`: her ekranın son çekiminin sütun adları/tipleri (veri değeri yazmaz; zaman sütunları için tek örnek biçim). 4+5 birleştirmesi için.
+- Ölçek denemesi (yerel disk, 1,49 M saatlik satır, 40 dosya): sayaç bazında ZSKOR filtresi 1,0 sn, sayaç×gün özeti 0,5 sn, sayaç×saat pivotu 1,0 sn; hazır sonuçta sayfa ~30 ms.
+- Testler (Linux, Py 3.12): 523 geçti, 2 atlandı.
+
 ## 0.1.41 — 2026-12-03 (D1: Sütunları Düzenle)
 
 - Yol haritası (kullanıcı kararı): D1 → D2 → D3 öne alındı; E1 kapalı sayıldı (v0.1.26 EIC düzeltmesi kullanıcı tarafından doğrulandı); P4 iki bilgisayarlı kabul, EXE dağıtımından hemen önceye, en sona alındı.

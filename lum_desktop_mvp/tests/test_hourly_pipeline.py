@@ -46,7 +46,7 @@ def test_hourly_pipeline_uses_dedicated_concurrency_settings(
     observed: dict[str, int] = {}
     original = hourly_module.bounded_parallel_map
 
-    def recording_map(function, items, *, max_workers, pending_factor=3):
+    def recording_map(function, items, *, max_workers, pending_factor=3, **_scheduler_extras):  # on_idle (v0.1.44)
         observed["max_workers"] = max_workers
         observed["pending_factor"] = pending_factor
         yield from original(

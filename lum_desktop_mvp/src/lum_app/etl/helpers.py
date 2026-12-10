@@ -73,3 +73,11 @@ def distinct_pairs(
 def chunks(values: list[Any], size: int) -> Iterable[list[Any]]:
     for index in range(0, len(values), size):
         yield values[index : index + size]
+
+
+def waiting_text(done: int, total: int, started: float) -> str:
+    """Progress line shown while no request finished for a while (v0.1.44)."""
+    from time import perf_counter
+    elapsed = max(0.0, perf_counter() - started)
+    return (f"EPYS yanıtı bekleniyor; {done:,}/{total:,} tamamlandı, "
+            f"geçen süre {elapsed / 60:.1f} dk. Sunucu yavaşsa istekler sırayla sonuçlanır.")

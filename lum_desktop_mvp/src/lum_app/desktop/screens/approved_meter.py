@@ -191,6 +191,12 @@ class ApprovedMeterPage(ExplorerPage):
     def source_run_ids(self) -> tuple[str, ...]:
         return tuple(run.run_id for run in self._selected_runs())
 
+    def selection_summary(self) -> str:
+        parts = [self.dataset_combo.currentText(), str(self.period_combo.currentData() or '')]
+        if self.snapshot_combo.currentData():
+            parts.append(self.snapshot_combo.currentText())
+        return ' · '.join(part for part in parts if part)
+
     def source_sql_factory(self):
         # Capture Qt selections on the GUI thread, before acquiring any lease.
         # A worker must never read QComboBox or follow a newer selection.

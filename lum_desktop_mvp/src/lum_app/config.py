@@ -37,6 +37,17 @@ class HttpConfig:
     backoff_factor: float = 1.0
     pool_connections: int = 20
     pool_maxsize: int = 20
+    # v0.1.44: bound silent waits. A server "Retry-After" is obeyed only up to
+    # this many seconds (urllib3 default would sleep up to 6 hours) and a read
+    # timeout is retried fewer times than 429/5xx answers.
+    retry_after_max_seconds: int = 60
+    read_attempts: int = 2
+
+    def worst_case_request_seconds(self) -> int:
+        """Longest one request may wait without an error (one TGT attempt)."""
+        attempts = max(1, self.max_attempts)
+        return (attempts * (self.connect_timeout_seconds + self.read_timeout_seconds)
+                + (attempts - 1) * self.retry_after_max_seconds)
 
     @property
     def verify_value(self) -> bool | str:

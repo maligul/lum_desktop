@@ -19,6 +19,7 @@ from lum_app.api.environment import validate_cas_service_environment
 from lum_app.atomic import FileLock
 from lum_app.config import AppConfig
 from lum_app.errors import ConfigurationError, DatasetNotFoundError
+from lum_app.etl.checkpoint_writer import CheckpointWriter, staging_dir_for
 from lum_app.etl.concurrency import bounded_parallel_map
 from lum_app.etl.cancellation import CancellationToken, CancellationRequested
 from lum_app.etl.resume_state import source_fingerprint
@@ -343,6 +344,11 @@ class ApprovedMeterPipeline:
         fallback_count = 0
         last_version_fallback_count = 0
 
+        # v0.1.44: background writer (local Parquet + copy) keeps requests flowing.
+        writer = CheckpointWriter(store, staging_dir=staging_dir_for(self.config),
+                                  queue_limit=self.config.etl.hourly_write_queue_size,
+                                  name='lum-meter-writer')
+
         def flush() -> None:
             nonlocal buffered_rows, buffered_errors, buffered_outcomes
             if not buffered_outcomes:
@@ -350,10 +356,10 @@ class ApprovedMeterPipeline:
             datasets = {"approved_meter": buffered_rows}
             if buffered_errors:
                 datasets["errors"] = buffered_errors
-            store.commit_batch(
+            writer.submit(
                 datasets,
                 buffered_outcomes,
-                batch_name=f"{completed_count:08d}-{uuid.uuid4().hex[:8]}",
+                f"{completed_count:08d}-{uuid.uuid4().hex[:8]}",
             )
             buffered_rows = []
             buffered_errors = []
@@ -379,27 +385,30 @@ class ApprovedMeterPipeline:
                 f"{self.config.etl.approved_meter_max_workers} işçi çalışıyor. "
                 "Ağ timeout/tekrarları zaman alabilir.",
             )
-        for _task, future in bounded_parallel_map(fetch, pending, **scheduler_kwargs):
-            try:
-                result = future.result()
-            except CancellationRequested:
-                continue
-            buffered_rows.extend(result.rows)
-            buffered_outcomes.extend(result.outcomes)
-            buffered_errors.extend(result.errors)
-            fallback_count += result.fallback_count
-            last_version_fallback_count += result.last_version_fallback_count
-            completed_count += 1
-            if progress and (completed_count == total or completed_count % progress_every == 0):
-                progress(
-                    completed_count, total,
-                    f"{completed_count:,}/{total:,} request tamamlandı; "
-                    f"{fallback_count:,} tekli kurtarma sorgusu; "
-                    f"{last_version_fallback_count:,} isLastVersion=null denemesi."
-                )
-            if completed_count % self.config.etl.approved_meter_checkpoint_every == 0:
-                flush()
-        flush()
+        with writer:
+            for _task, future in bounded_parallel_map(fetch, pending, **scheduler_kwargs):
+                try:
+                    result = future.result()
+                except CancellationRequested:
+                    continue
+                buffered_rows.extend(result.rows)
+                buffered_outcomes.extend(result.outcomes)
+                buffered_errors.extend(result.errors)
+                fallback_count += result.fallback_count
+                last_version_fallback_count += result.last_version_fallback_count
+                completed_count += 1
+                if progress and (completed_count == total or completed_count % progress_every == 0):
+                    progress(
+                        completed_count, total,
+                        f"{completed_count:,}/{total:,} request tamamlandı; "
+                        f"{fallback_count:,} tekli kurtarma sorgusu; "
+                        f"{last_version_fallback_count:,} isLastVersion=null denemesi."
+                    )
+                if completed_count % self.config.etl.approved_meter_checkpoint_every == 0:
+                    flush()
+            flush()
+        if progress and writer.stats['batches']:
+            progress(completed_count, total, writer.describe())
 
     def _normalize_run(
         self,

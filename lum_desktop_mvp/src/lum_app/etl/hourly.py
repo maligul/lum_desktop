@@ -15,6 +15,7 @@ from typing import Any
 from lum_app.api.client import ApiClient
 from lum_app.atomic import FileLock
 from lum_app.config import AppConfig
+from lum_app.etl.helpers import waiting_text
 from lum_app.etl.concurrency import bounded_parallel_map
 from lum_app.etl.cancellation import CancellationToken, CancellationRequested
 from lum_app.etl.helpers import distinct_values
@@ -305,6 +306,9 @@ class HourlyDetailPipeline:
                                 'pending_factor': self._pending_factor()}
             if cancellation is not None:
                 scheduler_kwargs['cancellation'] = cancellation
+            if progress is not None:
+                scheduler_kwargs['on_idle'] = lambda: progress(
+                    completed_count, total, waiting_text(completed_count, total, started_at))
             for task, future in bounded_parallel_map(fetch, pending, **scheduler_kwargs):
                 try:
                     result = future.result()

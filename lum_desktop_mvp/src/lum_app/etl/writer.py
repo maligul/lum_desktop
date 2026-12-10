@@ -77,15 +77,51 @@ def _scalar(value: Any) -> Any:
     return str(value)
 
 
+_PLAIN = (str, int, bool, type(None))
+
+
 def flatten_record(record: dict[str, Any], prefix: str = "") -> dict[str, Any]:
     flattened: dict[str, Any] = {}
     for key, value in record.items():
-        name = f"{prefix}.{key}" if prefix else str(key)
-        if isinstance(value, dict):
+        name = f"{prefix}.{key}" if prefix else (key if type(key) is str else str(key))
+        kind = type(value)
+        if kind in _PLAIN:          # fast path: most EPYS values
+            flattened[name] = value
+        elif kind is dict or isinstance(value, dict):
             flattened.update(flatten_record(value, name))
         else:
             flattened[name] = _scalar(value)
     return flattened
+
+
+def _to_table(rows: list[Any], metadata: dict[str, Any]) -> pa.Table:
+    """Rows -> Arrow table; keeps every field, in order of first appearance (v0.1.44).
+
+    pyarrow's Table.from_pylist infers names from the FIRST row only, so a field
+    missing (or null-nested) in row 1 was silently dropped for the whole batch.
+    The first row is widened to the union of names; metadata becomes constant
+    columns instead of being merged into every row dict.
+    """
+    normalized = [flatten_record(row if isinstance(row, dict) else {"raw_result": row})
+                  for row in rows]
+    names: dict[str, None] = dict.fromkeys(normalized[0])
+    width = len(names)
+    for item in normalized:
+        if len(item) > width or not names.keys() >= item.keys():
+            names.update(dict.fromkeys(item))
+            width = len(names)
+    for key in metadata:
+        names.pop(key, None)              # metadata wins over same-named fields
+    first = normalized[0]
+    normalized[0] = {name: first.get(name) for name in names}
+    if names:
+        table = pa.Table.from_pylist(normalized)
+    else:
+        table = pa.table({"__rows": pa.nulls(len(normalized))}).drop_columns(["__rows"])
+    count = len(normalized)
+    for key, value in metadata.items():
+        table = table.append_column(key, pa.array([_scalar(value)] * count))
+    return table
 
 
 def write_parquet_atomic(
@@ -96,14 +132,7 @@ def write_parquet_atomic(
 ) -> int:
     if not rows:
         return 0
-    normalized: list[dict[str, Any]] = []
-    for row in rows:
-        item = flatten_record(row if isinstance(row, dict) else {"raw_result": row})
-        for key, value in metadata.items():
-            item[key] = _scalar(value)
-        normalized.append(item)
-
-    table = pa.Table.from_pylist(normalized)
+    table = _to_table(rows, metadata)
     # Hedef adını geçici dosya adına tekrar eklemek, derin Windows klasörlerinde
     # 260 karakter sınırını gereksiz yere aşabiliyor. Kısa ve benzersiz bir ad kullan.
     descriptor, temporary = create_sibling_temp(target, prefix=".pq-")
