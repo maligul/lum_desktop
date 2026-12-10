@@ -68,3 +68,9 @@ Remove-Item Env:QT_QPA_PLATFORM
   5.030 adet HTTP 400 bu yüzden mi, raporda servisin tam mesajı ile göreceğiz.
 - **hiz:** kaynak/sn; v0.1.44 öncesi ile karşılaştıracağız.
 - **en sik hatalar:** EPYS'in kendi hata mesajı artık kesilmeden görünür.
+
+## v0.1.44.post1 (10.12 öğleden sonra)
+- İzleyiciyle (`watch_lum_ui.py`) açıldığında seçim değişikliklerinin hiç
+  uygulanmaması düzeltildi. 10.12 öğleden sonraki Ekran 1 kontrolü bu yüzden
+  geçersizdi; lütfen tekrar deneyin (hem izleyiciyle hem normal açılışla).
+- Tanı raporu sayfa boyutlarını ve `meterId` kaybı uyarısını gösterir.

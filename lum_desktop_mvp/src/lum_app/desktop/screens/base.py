@@ -308,7 +308,7 @@ class ExplorerPage(QWidget):
     def reload(self) -> None:
         """Alt sınıflar ortak alana yeni veri geldiğinde selector'ları yenileyebilir."""
 
-    def source_changed(self) -> None:
+    def source_changed(self, *_signal_args) -> None:
         self.source_generation += 1
         self._cancel_suggestions()
         self._suggestion_cache.clear()

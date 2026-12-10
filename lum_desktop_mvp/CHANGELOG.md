@@ -18,6 +18,11 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.44.post1 — 2026-12-10 (İzleyici düzeltmesi, tanı raporu eklemeleri)
+
+- `watch_lum_ui.py` zamanlama sarmalayıcısı Qt sinyal argümanını (`currentIndexChanged(int)`) `source_changed`'e geçiriyordu; uygulama izleyiciyle açıldığında Üretim/Tüketim, dönem ve çekim değişiklikleri `TypeError` ile hiç uygulanmıyordu (Ekran 1, 3, 4, Hatalar). Sarmalayıcı artık fonksiyonun kabul ettiği argüman sayısını korur; `source_changed` de fazladan sinyal argümanlarını yok sayar. Normal (EXE/izleyicisiz) açılış etkilenmiyordu.
+- Tanı raporu: sayfa boyutu ayarları başlıkta; `meterId` sütunu bazı checkpoint'lerde tamamen yoksa (v0.1.44 öncesi yazıcı hatası) dönemin yeniden çekilmesi uyarısı.
+
 ## 0.1.44 — 2026-12-10 (Düzeltme: Ekran 1 gösterimi, arka plan yazma, EPYS bekleme sınırları)
 
 - **Ekran 1 gösterim hatası:** veri türü/dönem/çekim değişince eski satırlar tabloda kalıyordu ("Tüketim seçtim, Üretim görünüyor"). Seçim değişince tablo artık hemen boşalır; tablonun üstünde gösterilen verinin türü · dönemi · çekimi yazar. Kaynak seçimi iş parçacığı başlamadan GUI'de sabitlenir (Ekran 1, 4, birleşik ve hata ekranları; 2 zaten öyleydi). Geç gelen eski sonuç yine reddedilir.

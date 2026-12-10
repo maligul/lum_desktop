@@ -158,6 +158,9 @@ def summarize_run(manifest: dict[str, Any], batch_dir: Path, now: datetime,
     for dataset, missing in sorted(column_gaps(batches).items()):
         shown = ', '.join(sorted(missing)[:8]) + (' ...' if len(missing) > 8 else '')
         lines.append(f'  sutun farki ({dataset}): bazi checkpointlerde yok -> {shown}')
+        if 'meterId' in missing:
+            lines.append('  !! meterId bazi checkpointlerde tamamen yok (v0.1.44 oncesi yazici hatasi); '
+                         'bu donemi v0.1.44 ile yeniden cekin, aksi halde 1+2 eslesmesinde satir kaybi olur.')
     if errors:
         lines.append('  en sik hatalar:')
         lines += [f'    {count:>6,} x {message}' for count, message in
@@ -202,6 +205,8 @@ def main() -> int:
         f'hourly_checkpoint_every={etl.hourly_checkpoint_every} '
         f'monthly_checkpoint_every={etl.monthly_checkpoint_every} '
         f'yerel_hazirlama={etl.hourly_local_staging}',
+        f'sayfa: hourly_page_size={etl.hourly_page_size} monthly_page_size={etl.monthly_page_size} '
+        f'facility_page_size={etl.facility_page_size} tax_groups_page_size={etl.tax_groups_page_size}',
         f'Tek istegin hata vermeden bekleyebilecegi en uzun sure: ~{worst / 60:.0f} dk',
         '',
         '== Kilitler ==',

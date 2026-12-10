@@ -34,6 +34,23 @@ def needs_stall_dump(*, last_gui_beat: float, now: float,
     return not already_reported and (now - last_gui_beat) >= threshold
 
 
+def _max_positional(func: Callable) -> int | None:
+    """Positional parameters func accepts; None when it takes *args."""
+    import inspect
+    try:
+        parameters = inspect.signature(func).parameters.values()
+    except (TypeError, ValueError):
+        return None
+    count = 0
+    for parameter in parameters:
+        if parameter.kind is inspect.Parameter.VAR_POSITIONAL:
+            return None
+        if parameter.kind in (inspect.Parameter.POSITIONAL_ONLY,
+                              inspect.Parameter.POSITIONAL_OR_KEYWORD):
+            count += 1
+    return count
+
+
 class TimingRecorder:
     """Thread-safe, in-memory timing log; optional JSONL sink."""
 
@@ -70,8 +87,15 @@ class TimingRecorder:
         if getattr(func, '__lum_timed__', False):
             return func
 
+        # Qt hands signal arguments (e.g. currentIndexChanged's int) to a slot
+        # only if it accepts them; a bare *args wrapper accepted everything and
+        # source_changed(self) then raised TypeError. Keep the original arity.
+        max_positional = _max_positional(func)
+
         @functools.wraps(func)
         def timed(*args, **kwargs):
+            if max_positional is not None and len(args) > max_positional:
+                args = args[:max_positional]
             self._depth.value = self.depth() + 1
             start = time.perf_counter()
             error = None
