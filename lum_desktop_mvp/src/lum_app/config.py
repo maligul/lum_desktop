@@ -31,6 +31,12 @@ class AuthConfig:
 class HttpConfig:
     verify_ssl: bool = True
     ca_bundle: str = ""
+    # Standart (certifi) listeye EKLENECEK kurumsal/VPN kök sertifikaları.
+    # .cer/.crt/.pem; PEM veya DER olabilir. Göreli yollar config.toml klasörüne göredir.
+    extra_ca_certs: list[str] = field(default_factory=list)
+    # false: Python 3.13+ katı X.509 kontrolünü kapatır ("Missing Authority Key
+    # Identifier" hatası için). Sertifika doğrulaması yine yapılır.
+    x509_strict: bool = True
     connect_timeout_seconds: int = 15
     read_timeout_seconds: int = 180
     max_attempts: int = 5
@@ -142,23 +148,6 @@ class EtlConfig:
     approved_meter_request_sleep_seconds: float = 0.08
     approved_meter_normalization_partitions: int = 32
     lock_stale_hours: int = 12
-    # v0.1.45: screen 4 is bound by EPYS latency per request. When this is
-    # above hourly_max_workers, parallelism starts at hourly_max_workers and is
-    # raised up to this ceiling while it increases throughput (0 = off).
-    hourly_adaptive_max_workers: int = 30
-    # v0.1.45: EPYS consumption-hourly answers in ~1 s but sometimes stalls
-    # for minutes (205 s measured). A request slower than this is not waited
-    # for; the ID is retried once at the end of the run with the normal
-    # [http] read timeout (0 = off).
-    hourly_read_timeout_seconds: int = 30
-    # EPYS answers that mean "no data for this ID" (IDs change when EPYS
-    # recalculates). Stored as status not_found / error_kind 'veri_yok' and
-    # not counted as errors. Only when EVERY errorCode of the answer is listed.
-    not_found_error_codes: list[str] = field(
-        default_factory=lambda: ["(VAL)LUY-154", "(VAL)LUY-389"])
-
-
-HOURLY_PAGE_SIZE_RANGE = (1_000, 10_000)
 
 
 @dataclass(slots=True)
@@ -230,6 +219,64 @@ def _section(data: dict[str, Any], name: str) -> dict[str, Any]:
     return value
 
 
+def _resolve_config_relative(raw: str, base_dir: Path) -> Path:
+    candidate = Path(os.path.expandvars(os.path.expanduser(raw)))
+    return candidate if candidate.is_absolute() else (base_dir / candidate)
+
+
+def _read_cert_as_pem(path: Path) -> str:
+    """PEM veya DER (Windows'tan dışa aktarılan .cer) sertifikayı PEM metnine çevirir."""
+    import ssl
+
+    data = path.read_bytes()
+    if b"-----BEGIN CERTIFICATE-----" in data:
+        text = data.decode("ascii", errors="ignore")
+        if "-----END CERTIFICATE-----" not in text:
+            raise ConfigurationError(f"Sertifika dosyası eksik/bozuk: {path}")
+        return text.strip() + "\n"
+    try:
+        return ssl.DER_cert_to_PEM_cert(data)
+    except Exception as exc:
+        raise ConfigurationError(f"Sertifika okunamadı (PEM/DER değil): {path}") from exc
+
+
+def _apply_tls_settings(http: HttpConfig, base_dir: Path, cache_dir: Path) -> None:
+    """ca_bundle yolunu çözer; extra_ca_certs varsa certifi + ek sertifikalardan
+    birleşik bir paket üretip ca_bundle olarak kullanır.
+
+    Birleşik paket sayesinde aynı ayar hem şirket ağında (normal genel CA'lar)
+    hem de VPN'de (VPN'in araya koyduğu kurumsal CA'lar) çalışır.
+    """
+    if http.ca_bundle:
+        bundle = _resolve_config_relative(http.ca_bundle, base_dir)
+        if not bundle.is_file():
+            raise ConfigurationError(f"http.ca_bundle dosyası bulunamadı: {bundle}")
+        http.ca_bundle = str(bundle)
+    if isinstance(http.extra_ca_certs, str):
+        http.extra_ca_certs = [http.extra_ca_certs]
+    extras = [item for item in http.extra_ca_certs if str(item).strip()]
+    if not extras:
+        return
+    if http.ca_bundle:
+        base_text = Path(http.ca_bundle).read_text(encoding="ascii", errors="ignore")
+    else:
+        import certifi
+
+        base_text = Path(certifi.where()).read_text(encoding="ascii", errors="ignore")
+    parts = [base_text.rstrip() + "\n"]
+    for raw in extras:
+        cert_path = _resolve_config_relative(str(raw), base_dir)
+        if not cert_path.is_file():
+            raise ConfigurationError(f"http.extra_ca_certs dosyası bulunamadı: {cert_path}")
+        parts.append(f"# LUM extra CA: {cert_path.name}\n" + _read_cert_as_pem(cert_path))
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    combined = cache_dir / "lum_ca_bundle.pem"
+    tmp = combined.with_suffix(".pem.tmp")
+    tmp.write_text("".join(parts), encoding="ascii")
+    os.replace(tmp, combined)
+    http.ca_bundle = str(combined)
+
+
 def load_config(path: str | Path | None = None) -> AppConfig:
     selected: Path | None = Path(path) if path else None
     if selected is None:
@@ -265,11 +312,11 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     except TypeError as exc:
         raise ConfigurationError(f"config.toml alanları geçersiz: {exc}") from exc
 
-    validate_config(config)
-    return config
+    try:
+        _apply_tls_settings(config.http, selected.resolve().parent, config.local_cache.parent)
+    except OSError as exc:
+        raise ConfigurationError(f"SSL sertifika ayarı uygulanamadı: {exc}") from exc
 
-
-def validate_config(config: AppConfig) -> None:
     if config.auth.token_refresh_minutes >= config.auth.token_valid_minutes:
         raise ConfigurationError(
             "token_refresh_minutes, token_valid_minutes değerinden küçük olmalı."
@@ -294,13 +341,4 @@ def validate_config(config: AppConfig) -> None:
         raise ConfigurationError("desktop.page_size en az 1 olmalı.")
     if config.desktop.query_threads < 1:
         raise ConfigurationError("desktop.query_threads en az 1 olmalı.")
-    low, high = HOURLY_PAGE_SIZE_RANGE
-    if not low <= config.etl.hourly_page_size <= high:
-        raise ConfigurationError(
-            f"etl.hourly_page_size {low:,}–{high:,} arasında olmalı (EPYS sınırı; daha büyük "
-            "değerler RCORE-1042 '... adet kayıttan fazlası bir seferde sorgulanamaz' hatası verir)."
-            .replace(',', '.'))
-    if config.etl.hourly_read_timeout_seconds < 0:
-        raise ConfigurationError("etl.hourly_read_timeout_seconds 0 (kapalı) veya pozitif olmalı.")
-    if config.etl.hourly_adaptive_max_workers < 0:
-        raise ConfigurationError("etl.hourly_adaptive_max_workers 0 (kapalı) veya pozitif olmalı.")
+    return config

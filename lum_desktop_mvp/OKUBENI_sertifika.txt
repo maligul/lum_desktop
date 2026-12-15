@@ -1,0 +1,9 @@
+LUM Desktop - VPN sertifika duzeltmesi
+=======================================
+1) Bu zip'in icindekileri lum_desktop_mvp klasorunun ICINE cikarin
+   (src, tests ve config.example.toml ile ayni seviyeye). "Degistir" deyin.
+2) config.toml [http] bolumu:
+     verify_ssl = true
+     ca_bundle = 'C:\...\cacert.pem'
+     x509_strict = false
+3) .\.venv\Scripts\python.exe -m lum_app.desktop.app --config .\config.toml

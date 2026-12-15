@@ -60,8 +60,14 @@ class TgtProvider:
     def _request_new_token(self, now: datetime) -> str:
         self.credentials.validate()
         url = f"{self.auth.cas_url.rstrip('/')}/{self.auth.ticket_path.lstrip('/')}"
+        if self.http.x509_strict:
+            post = requests.post
+        else:
+            from lum_app.api.tls import relaxed_session
+
+            post = relaxed_session().post
         try:
-            response = requests.post(
+            response = post(
                 url,
                 headers={
                     "Content-Type": "application/x-www-form-urlencoded",
