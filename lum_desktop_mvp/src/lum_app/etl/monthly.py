@@ -13,6 +13,7 @@ from lum_app.atomic import FileLock
 from lum_app.config import AppConfig
 from lum_app.etl.checkpoint_writer import CheckpointWriter, staging_dir_for
 from lum_app.etl.helpers import waiting_text
+from lum_app.etl.outcomes import classify_error, error_kind
 from lum_app.etl.concurrency import bounded_parallel_map
 from lum_app.etl.cancellation import CancellationToken, CancellationRequested
 from lum_app.etl.helpers import distinct_values, meter_id_from_eic
@@ -209,10 +210,13 @@ class MonthlySummaryPipeline:
                     # Incomplete pagination is never reported as empty/error.
                     break
                 except Exception as exc:
+                    # v0.1.45: EPYS "grup verisi bulunamadı" (LUY-154) etc. -> veri yok
+                    status = classify_error(str(exc), self.config.etl.not_found_error_codes)
                     error = {
                         "_lum_source_id": source_key,
                         "facilityGroupDetailId": facility_id,
                         "request_name": dataset,
+                        "error_kind": error_kind(status),
                         "error": str(exc),
                         "traceback": traceback.format_exc(),
                     }
@@ -221,7 +225,7 @@ class MonthlySummaryPipeline:
                         {
                             "dataset": dataset,
                             "source_id": source_key,
-                            "status": "error",
+                            "status": status,
                             "error": str(exc),
                         }
                     )

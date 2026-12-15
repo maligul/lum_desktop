@@ -1,3 +1,7 @@
+### v0.1.45 — Ekran 4 hızı: uyarlamalı paralellik, takılma kesici, "veri yok" durumu
+
+Kılavuz: `GUNCELLEME_v0.1.45.md`. Tanı: `scripts/diagnose_fetch_stall.py` (v3), `scripts/epys_latency_probe.py`.
+
 ### v0.1.44 — Düzeltme sürümü: Ekran 1 gösterimi, arka plan yazma, EPYS bekleme sınırları
 
 Kılavuz: `GUNCELLEME_v0.1.44.md`. Tanı raporu: `scripts/diagnose_fetch_stall.py` (v2).

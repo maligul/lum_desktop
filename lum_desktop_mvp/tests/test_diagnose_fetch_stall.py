@@ -70,3 +70,25 @@ def test_rate_line_counts_sources_per_second():
     from datetime import UTC, datetime, timedelta
     start = datetime(2026, 12, 10, tzinfo=UTC)
     assert module.rate_text([start, start + timedelta(seconds=100)], 1000) == '10.0 kaynak/sn'
+
+
+def test_v3_reports_not_found_latency_and_adaptive(tmp_path):
+    from datetime import UTC, datetime
+    import json
+    batches = tmp_path / '_batches'
+    batches.mkdir()
+    now = datetime.now(UTC)
+    (batches / 'b.json').write_text(json.dumps({'committed_at': now.isoformat(), 'outcomes': [
+        {'dataset': 'consumption', 'source_id': '1', 'status': 'success', 'seconds': 1.0},
+        {'dataset': 'consumption', 'source_id': '2', 'status': 'success', 'seconds': 3.0},
+        {'dataset': 'consumption', 'source_id': '3', 'status': 'not_found', 'seconds': 0.5,
+         'error': '{"errors": [{"errorCode": "(VAL)LUY-389", "errorMessage": "yok"}]}'},
+    ]}), encoding='utf-8')
+    manifest = {'run_id': 'r', 'status': 'success',
+                'adaptive_concurrency': {'initial': 20, 'peak': 28, 'final': 24, 'maximum': 30,
+                                         'changes': 5}}
+    text = '\n'.join(module.summarize_run(manifest, batches, now))
+    assert 'istek suresi (v0.1.45+): ortalama 1.50 sn' in text
+    assert 'uyarlamali paralellik: baslangic 20, en yuksek 28, son 24' in text
+    assert 'veri yok (EPYS, hata sayilmaz): (VAL)LUY-389=1' in text
+    assert 'not_found=1' in text

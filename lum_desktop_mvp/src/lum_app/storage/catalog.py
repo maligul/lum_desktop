@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lum_app.etl.outcomes import COMPLETED_STATUSES
 from lum_app.atomic import read_json
 from lum_app.etl.resume_state import valid_batch_files
 from lum_app.errors import DatasetNotFoundError
@@ -467,7 +468,7 @@ class RunCatalog:
                     key = (str(outcome.get('dataset')), str(outcome.get('source_id')))
                     outcomes[key] = str(outcome.get('status'))
             completed.update(source_id for (ds, source_id), status in outcomes.items()
-                             if ds == dataset and status in {'success', 'empty', 'skipped'})
+                             if ds == dataset and status in COMPLETED_STATUSES)
         return completed
 
     def resolve_files(

@@ -16,6 +16,7 @@ from lum_app import __version__
 from lum_app.atomic import atomic_write_json, read_json
 from lum_app.etl.writer import copy_file_atomic, parquet_columns, write_parquet_atomic
 from lum_app.etl.checkpoint_writer import retry_transient
+from lum_app.etl.outcomes import COMPLETED_STATUSES
 from lum_app.etl.resume_state import validate_resume_identity, valid_batch_files, source_fingerprint
 from lum_app.paths import RootLayout, normalize_period
 
@@ -100,7 +101,7 @@ class RunStore:
         return {
             key
             for key, outcome in self._latest_outcomes.items()
-            if outcome.get("status") in {"success", "empty", "skipped"}
+            if outcome.get("status") in COMPLETED_STATUSES
         }
 
     @staticmethod
@@ -376,7 +377,7 @@ class RunStore:
         self.manifest['finished_at'] = datetime.now(UTC).isoformat()
         completed_by_dataset: dict[str, list[str]] = {}
         for (dataset, source_id), outcome in self._latest_outcomes.items():
-            if outcome.get("status") in {"success", "empty", "skipped"}:
+            if outcome.get("status") in COMPLETED_STATUSES:
                 completed_by_dataset.setdefault(dataset, []).append(source_id)
         try:
             atomic_write_json(

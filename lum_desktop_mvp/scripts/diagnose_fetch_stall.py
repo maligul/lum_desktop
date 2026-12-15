@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only: why do extractions / resumes stall or stop half way?  (v2, LUM 0.1.44)
+"""Read-only: why do extractions / resumes stall or stop half way?  (v3, LUM 0.1.45)
 
 For runs started in the last --days days it reports, from the shared root only:
   * manifest status, start/finish, resume/stop events, fatal error
@@ -155,6 +155,26 @@ def summarize_run(manifest: dict[str, Any], batch_dir: Path, now: datetime,
     for dataset, counts in sorted(by_dataset.items()):
         lines.append(f'  {dataset}: ' + ', '.join(f'{k}={v:,}' for k, v in sorted(counts.items())))
     lines.append(f'  hiz: {rate_text(commits, len(latest))}')
+    seconds = [float(o['seconds']) for o in latest.values() if o.get('seconds') is not None]
+    if seconds:
+        ordered = sorted(seconds)
+        lines.append(f'  istek suresi (v0.1.45+): ortalama {sum(seconds) / len(seconds):.2f} sn, '
+                     f'ortanca {ordered[len(ordered) // 2]:.2f} sn, en uzun {ordered[-1]:.1f} sn '
+                     f'({len(seconds):,} istek)')
+    adaptive = manifest.get('adaptive_concurrency')
+    if adaptive:
+        lines.append(f"  uyarlamali paralellik: baslangic {adaptive.get('initial')}, en yuksek "
+                     f"{adaptive.get('peak')}, son {adaptive.get('final')} (ust sinir "
+                     f"{adaptive.get('maximum')}, {adaptive.get('changes')} degisiklik)")
+    not_found = Counter(normalize_error(o.get('error', '')) for o in latest.values()
+                        if o.get('status') == 'not_found')
+    if not_found:
+        codes = Counter()
+        for message, count in not_found.items():
+            for code in re.findall(r'\(VAL\)[A-Z]+-\d+', message) or ['?']:
+                codes[code] += count
+        lines.append('  veri yok (EPYS, hata sayilmaz): ' +
+                     ', '.join(f'{code}={count:,}' for code, count in codes.most_common()))
     for dataset, missing in sorted(column_gaps(batches).items()):
         shown = ', '.join(sorted(missing)[:8]) + (' ...' if len(missing) > 8 else '')
         lines.append(f'  sutun farki ({dataset}): bazi checkpointlerde yok -> {shown}')
@@ -195,7 +215,7 @@ def main() -> int:
              else http.max_attempts * (http.connect_timeout_seconds + http.read_timeout_seconds))
     from lum_app import __version__
     lines = [
-        f'LUM cekim donma tanisi v2 {datetime.now().isoformat(timespec="seconds")}  '
+        f'LUM cekim donma tanisi v3 {datetime.now().isoformat(timespec="seconds")}  '
         f'(son {args.days:g} gun, kurulu surum {__version__})',
         f'http: connect={http.connect_timeout_seconds}s read={http.read_timeout_seconds}s '
         f'max_attempts={http.max_attempts} read_attempts={getattr(http, "read_attempts", "-")} '
@@ -204,7 +224,9 @@ def main() -> int:
         f'approved_meter_max_workers={etl.approved_meter_max_workers} '
         f'hourly_checkpoint_every={etl.hourly_checkpoint_every} '
         f'monthly_checkpoint_every={etl.monthly_checkpoint_every} '
-        f'yerel_hazirlama={etl.hourly_local_staging}',
+        f'yerel_hazirlama={etl.hourly_local_staging} '
+        f'uyarlamali_ust={getattr(etl, "hourly_adaptive_max_workers", "-")} '
+        f'saatlik_kisa_zaman_asimi={getattr(etl, "hourly_read_timeout_seconds", "-")}s',
         f'sayfa: hourly_page_size={etl.hourly_page_size} monthly_page_size={etl.monthly_page_size} '
         f'facility_page_size={etl.facility_page_size} tax_groups_page_size={etl.tax_groups_page_size}',
         f'Tek istegin hata vermeden bekleyebilecegi en uzun sure: ~{worst / 60:.0f} dk',

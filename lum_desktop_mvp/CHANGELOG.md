@@ -18,6 +18,18 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.45 — 2026-12-14 (Ekran 4 hızı: uyarlamalı paralellik, takılma kesici; "veri yok" durumu)
+
+Kanıt (14.12): 41 dakikalık çekim dökümünde istek thread örneklerinin %91'i EPYS'in yanıtını bekliyordu. Ham yanıt testi (`scripts/epys_latency_probe.py`): tüketim saatlik servisi aynı 720 satır için üretimden 11 kat yavaş (ortalama 2,4 sn, 12 sn'ye kadar takılma); tüketimde 92.444, üretimde 37.759 ID var. ~5 paralelde ortalama yanıt yalnız %13 uzarken iş hacmi ~4,4 kat artıyor. Sayfa boyutu 2000, 15 ve 100'den hızlı (15'te tek ID 205 sn'ye çıktı).
+
+- **Uyarlamalı paralellik (Ekran 4):** `hourly_max_workers` ile başlar, saniyede tamamlanan istek sayısı arttıkça `hourly_adaptive_max_workers` (varsayılan 30) sınırına kadar 4'er yükselir; artış durursa bir adım geri çekilip bekler, iki 429/5xx/zaman aşımında %30 düşer. Gönderilen iş sayısı = paralellik (kuyrukta bekleyen yok). İlerleme satırı ve manifest paralelliği, istek başına süreyi ve iş hacmini gösterir.
+- **Takılma kesici:** saatlik istekler `hourly_read_timeout_seconds` (30 sn) içinde yanıt vermezse beklenmez; ID çekimin sonunda normal zaman aşımıyla bir kez daha denenir, yine olmazsa hata. İş parçacığına özel zaman aşımı (`ApiClient.read_timeout`), diğer ekranlar etkilenmez.
+- **"Veri yok" durumu:** EPYS `(VAL)LUY-154` (grup verisi bulunamadı) ve `(VAL)LUY-389` (saatlik detay kaydı bulunamadı) yanıtları — yalnız yanıttaki tüm hata kodları bu listedeyse — `not_found` durumu olur: hata sayılmaz, çekimi `partial` yapmaz, yeniden istenmez; Hatalar ekranında satırı korunur, `error_kind = veri_yok` ile filtrelenir (gerçek hatalar `hata`). Liste `etl.not_found_error_codes` ile değiştirilebilir. Ekran 1 ve 4.
+- **Sayfa boyutu sınırı:** `etl.hourly_page_size` 1.000–10.000 dışında ise uygulama açılmaz (RCORE-1042).
+- Her istek süresi checkpoint sonucuna yazılır; tanı raporu v3: istek süresi, paralellik özeti, "veri yok" sayımı.
+- `config.example.toml`: `hourly_max_workers = 20`, yeni `hourly_adaptive_max_workers`, `hourly_read_timeout_seconds`, `not_found_error_codes`.
+- Hız testi v2: sayfa boyutu modu; eşzamanlılık yorumu ortalama süre ve iş hacmine göre.
+
 ## 0.1.44.post1 — 2026-12-10 (İzleyici düzeltmesi, tanı raporu eklemeleri)
 
 - `watch_lum_ui.py` zamanlama sarmalayıcısı Qt sinyal argümanını (`currentIndexChanged(int)`) `source_changed`'e geçiriyordu; uygulama izleyiciyle açıldığında Üretim/Tüketim, dönem ve çekim değişiklikleri `TypeError` ile hiç uygulanmıyordu (Ekran 1, 3, 4, Hatalar). Sarmalayıcı artık fonksiyonun kabul ettiği argüman sayısını korur; `source_changed` de fazladan sinyal argümanlarını yok sayar. Normal (EXE/izleyicisiz) açılış etkilenmiyordu.
