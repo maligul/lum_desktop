@@ -1,3 +1,7 @@
+### v0.1.46 — Veri Modeli ekranı (BI tasarımı Faz 1)
+
+Kılavuz ve kullanım rehberi: `GUNCELLEME_v0.1.46.md`. Tanı: `scripts/diagnose_data_model.py`.
+
 ### v0.1.45 — Ekran 4 hızı: uyarlamalı paralellik, takılma kesici, "veri yok" durumu
 
 Kılavuz: `GUNCELLEME_v0.1.45.md`. Tanı: `scripts/diagnose_fetch_stall.py` (v3), `scripts/epys_latency_probe.py`.

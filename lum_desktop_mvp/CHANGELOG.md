@@ -18,6 +18,18 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.46 — 2026-12-17 (Veri Modeli ekranı — BI tasarımı Faz 1)
+
+Tasarım: `docs/superpowers/specs/2026-12-15-lum-bi-workspace-design.md` · Alan bilgisi: `docs/lum-veri-bilgisi.md`.
+
+- **Veri Modeli** ekranı "Sütun Sözlüğü"nün yerini aldı: solda tablolar (Ekran 1, 2, 4, 5, 6 ve hataları), sağda seçili tablonun **tüm sütunları tek ızgarada** (ham sütun, tip, durum, görünen ad, rol, anlamsal tür, toplama, birim, ortak alan, açıklama). Düzenlemeler tablo başına bekler, tek **Kaydet** hepsini tek kilitte yazar; başkası araya girerse uyarır, değişiklikleriniz korunur.
+- **Öneri listesi:** 17.12 açıklamalarınız ve şema dökümünden 17 tabloda 455 sütun için hazır tanım (gri italik). "Önerileri kabul et" seçili satırları (seçim yoksa tümünü) işaretler.
+- **Ortak alanlar:** sayaç, EIC, detay kaydı, VKN, tesis grubu (VKN + Grup No, bileşik), okuyan kurum, perakende şirket, tesis tipi, kaynak türü, dönem, saat. Yeni alan eklenebilir. Sütun bağı çift tıkla (parça ve kural seçilebilir); bir sütun bir ortak alanın **etiketi** (adı) olarak işaretlenebilir.
+- **Eşitleme kuralları:** `meter_id` (sayı/metin farkı), `vkn` (baştaki sıfırlar), `text_id`, **`eic_to_meter_id`** (40Z… → sayaç ID).
+- **Eşleşme kontrolü:** iki tablonun ortak alan değerleri ne kadar tutuyor (eşleşen, yalnız solda/sağda, örnekler) veya aynı tabloda iki sütun kuralla aynı mı (ör. EIC → Sayaç ID ↔ meterId).
+- **Geçmiş / geri al** sütun bazında korunuyor. Sözlük dosyası eski sürümlerle uyumlu (schema 1); ortak alanlar `metadata/common_fields.json`.
+- Tanı: `scripts/diagnose_data_model.py` (salt okuma).
+
 ## 0.1.45.post1 — 2026-12-15 (Sertifika düzeltmesi + v0.1.45 geri yüklendi)
 
 - 15.12 "SERTİFİKA DÜZELTMESİ" eski dosya tabanından hazırlanmıştı ve `config.py`, `api/client.py`, `config.example.toml` içindeki v0.1.45 parçalarını geri almıştı: `hourly_adaptive_max_workers`, `hourly_read_timeout_seconds`, `not_found_error_codes`, sayfa boyutu doğrulaması ve `ApiClient.read_timeout`. Sonuç: Ekran 1, 4 ve 5/6 saatlik çekimleri `AttributeError` ile düşüyordu (14 test). Sertifika değişiklikleri (`extra_ca_certs`, `x509_strict`, `api/tls.py`, birleşik CA paketi) korunarak v0.1.45 geri getirildi.

@@ -58,6 +58,9 @@ JOIN_KINDS: dict[str, str] = {
 KEY_RULES: dict[str, str] = {
     'raw': 'Olduğu gibi', 'number': 'Sayı', 'text': 'Metin (boşluk/harf duyarsız)',
     'hour': 'Saat (İstanbul)', 'day': 'Gün', 'month': 'Ay',
+    # v0.1.46 data model rules
+    'meter_id': 'Sayaç kimliği', 'vkn': 'VKN', 'text_id': 'Kimlik (metin)',
+    'eic_to_meter_id': 'EIC → Sayaç ID',
 }
 
 

@@ -80,6 +80,12 @@ class JoinAudit:
         return '\n'.join(lines)
 
 
+def _text_id_sql(reference: str) -> str:
+    """Identifier as trimmed text; numbers lose a trailing '.0' (12345.0 -> '12345')."""
+    text = f"trim(CAST({reference} AS VARCHAR))"
+    return f"NULLIF(regexp_replace({text}, '\\.0+$', ''), '')"
+
+
 def key_sql(reference: str, data_type: str, rule: str) -> str:
     if rule == 'raw':
         return reference
@@ -87,6 +93,19 @@ def key_sql(reference: str, data_type: str, rule: str) -> str:
         return f"TRY_CAST(replace(trim(CAST({reference} AS VARCHAR)), ',', '.') AS DOUBLE)"
     if rule == 'text':
         return folded_text_sql(reference)
+    if rule in ('meter_id', 'text_id'):
+        return _text_id_sql(reference)
+    if rule == 'vkn':
+        text = _text_id_sql(reference)
+        return (f"CASE WHEN regexp_full_match({text}, '[0-9]{{1,9}}') "
+                f"THEN lpad({text}, 10, '0') ELSE {text} END")
+    if rule == 'eic_to_meter_id':
+        # EIC: drop the 4-char prefix (40Z, 40X, 40Z1 …), leading zeros and the
+        # check character; anything that is not then all digits is no meter id.
+        eic = f"upper(trim(CAST({reference} AS VARCHAR)))"
+        core = f"ltrim(substr({eic}, 5, length({eic}) - 5), '0')"
+        return (f"CASE WHEN starts_with({eic}, '40') AND regexp_full_match({core}, '[0-9]+') "
+                f"THEN {core} END")
     time = local_time_sql(reference, data_type)
     if rule == 'hour':
         return f"date_trunc('hour', {time})"

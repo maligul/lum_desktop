@@ -13,7 +13,7 @@ from lum_app.desktop.screens.approved_meter_hourly import (
     ApprovedMeterHourlyPage, ApprovedMeterPhaseHourlyPage,
 )
 from lum_app.desktop.screens.data_management import DataManagementPage
-from lum_app.desktop.screens.column_dictionary import ColumnDictionaryPage
+from lum_app.desktop.screens.data_model import DataModelPage
 from lum_app.desktop.screens.errors import ErrorLogPage
 from lum_app.desktop.screens.hourly_detail import (
     HourlyConsumptionPage, HourlyIrregularityPage, HourlyProductionPage,
@@ -44,7 +44,7 @@ class MainWindow(QMainWindow):
     _PAGE_CLASSES = {
         'data_management': DataManagementPage,
         'trash_page': TrashPage,
-        'column_dictionary_page': ColumnDictionaryPage,
+        'column_dictionary_page': DataModelPage,
         'error_page': ErrorLogPage,
         'monthly_page': MonthlySummaryPage,
         'meter_page': ApprovedMeterPage,
@@ -87,7 +87,7 @@ class MainWindow(QMainWindow):
             ('6- Tek/Üç Zamanlı Sayaç Detay', 'phase_hourly_page'),
             ('7  Analiz ve Raporlama', 'analysis_page'),
             ('Çöp Kutusu', 'trash_page'),
-            ('Sütun Sözlüğü', 'column_dictionary_page'),
+            ('Veri Modeli', 'column_dictionary_page'),
         ])
         for label, name in page_labels:
             self._page_names.append(name)

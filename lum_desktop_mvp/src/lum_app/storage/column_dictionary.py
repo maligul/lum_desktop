@@ -38,6 +38,19 @@ AGGREGATIONS = frozenset({
     '', 'none', 'sum', 'avg', 'min', 'max',
     'count', 'distinct_count', 'first', 'last',
 })
+# v0.1.46 data model. Extra keys stay readable by v0.1.45 (its read() only
+# checks display_name), so the file keeps schema_version 1.
+ROLES = ('', 'dimension', 'measure', 'time', 'text', 'technical')
+TEXT_PROPERTIES = ('role', 'description', 'label_for')
+ALL_PROPERTIES = PROPERTIES + TEXT_PROPERTIES + ('bindings',)
+# Must equal lum_app.analysis.spec.KEY_RULES keys plus '' (= common field rule);
+# kept here to avoid importing the analysis package from storage.
+BINDING_RULES = frozenset({
+    '', 'raw', 'number', 'text', 'hour', 'day', 'month',
+    'meter_id', 'vkn', 'text_id', 'eic_to_meter_id',
+})
+MAX_BINDING_PART = 4
+_FIELD_KEY = re.compile(r'[a-z][a-z0-9_]*')
 
 
 def _empty() -> dict[str, Any]:
@@ -55,13 +68,39 @@ def _identity(group: str, dataset: str, column: str) -> tuple[str, str, str]:
     return group, dataset, column
 
 
-def _properties(properties: Mapping[str, Any]) -> dict[str, str]:
-    if not isinstance(properties, Mapping) or set(properties) - set(PROPERTIES):
+def _bindings(raw: Any) -> list[dict[str, Any]]:
+    if raw in (None, ''):
+        return []
+    if not isinstance(raw, list) or len(raw) > 8:
+        raise ColumnDictionaryError('Bindings must be a list (max 8)')
+    result, seen = [], set()
+    for item in raw:
+        if not isinstance(item, Mapping) or set(item) - {'field', 'part', 'rule'}:
+            raise ColumnDictionaryError('Invalid binding')
+        field = item.get('field')
+        part = item.get('part', 0)
+        rule = item.get('rule', '') or ''
+        if not isinstance(field, str) or _FIELD_KEY.fullmatch(field) is None:
+            raise ColumnDictionaryError('Binding field must be lowercase snake_case')
+        if type(part) is not int or not 0 <= part <= MAX_BINDING_PART:
+            raise ColumnDictionaryError('Binding part must be 0-4')
+        if rule not in BINDING_RULES:
+            raise ColumnDictionaryError(f'Unsupported binding rule: {rule}')
+        if (field, part) in seen:
+            raise ColumnDictionaryError('Duplicate binding')
+        seen.add((field, part))
+        result.append({'field': field, 'part': part, 'rule': rule})
+    return result
+
+
+def _properties(properties: Mapping[str, Any]) -> dict[str, Any]:
+    if not isinstance(properties, Mapping) or set(properties) - set(ALL_PROPERTIES):
         raise ColumnDictionaryError('Unknown column property')
-    result = {}
-    for name in PROPERTIES:
+    result: dict[str, Any] = {}
+    for name in PROPERTIES + TEXT_PROPERTIES:
         raw = properties.get(name, '')
-        if not isinstance(raw, str) or len(raw) > (200 if name == 'display_name' else 120):
+        limit = 200 if name == 'display_name' else 500 if name == 'description' else 120
+        if not isinstance(raw, str) or len(raw) > limit:
             raise ColumnDictionaryError(f'Invalid {name}')
         result[name] = raw.strip()
     if not result['display_name']:
@@ -73,6 +112,14 @@ def _properties(properties: Mapping[str, Any]) -> dict[str, str]:
         raise ColumnDictionaryError('Unsupported semantic type')
     if result['default_aggregation'] not in AGGREGATIONS:
         raise ColumnDictionaryError('Unsupported aggregation')
+    if result['role'] not in ROLES:
+        raise ColumnDictionaryError('Unsupported role')
+    if result['label_for'] and _FIELD_KEY.fullmatch(result['label_for']) is None:
+        raise ColumnDictionaryError('label_for must be a common field key')
+    result['bindings'] = _bindings(properties.get('bindings'))
+    if not result['canonical_field'] and result['bindings']:
+        # Screen 3 still reads canonical_field (meter_id / period_month).
+        result['canonical_field'] = result['bindings'][0]['field']
     return result
 
 
@@ -180,6 +227,50 @@ class ColumnDictionaryStore:
         return self._change(group, dataset, column, _properties(properties),
                             expected_revision=expected_revision, actor=actor,
                             action='upsert')
+
+    def upsert_many(self, changes, *, expected_revision: int,
+                    actor: str | None = None) -> dict:
+        """Write many column changes under ONE guard; all or nothing.
+
+        ``changes``: (group, dataset, column, properties | None); None deletes.
+        Every change gets its own revision and history record, so the file
+        stays readable by older versions (len(history) == revision).
+        """
+        prepared = []
+        for group, dataset, column, properties in changes:
+            identity = _identity(group, dataset, column)
+            prepared.append((*identity, None if properties is None else _properties(properties)))
+        if not prepared:
+            return self.read()
+        with guard_file(self.guard_path, timeout_seconds=15.0):
+            snapshot = self.read()
+            if type(expected_revision) is not int or snapshot['revision'] != expected_revision:
+                raise ColumnDictionaryConflict(
+                    f"Dictionary changed: current={snapshot['revision']}, expected={expected_revision}; reload before saving"
+                )
+            user = actor if actor is not None else getpass.getuser()
+            if not isinstance(user, str) or not user.strip():
+                user = 'unknown'
+            timestamp = datetime.now(timezone.utc).isoformat()
+            for group, dataset, column, new in prepared:
+                before = copy.deepcopy(_entry(snapshot, group, dataset, column))
+                if new is None and before is None:
+                    continue
+                revision = snapshot['revision'] + 1
+                if new is not None:
+                    new = copy.deepcopy(new)
+                    new.update({'revision': revision, 'updated_at': timestamp, 'updated_by': user})
+                _set_entry(snapshot, group, dataset, column, new)
+                snapshot['revision'] = revision
+                snapshot['history'].append({
+                    'revision': revision, 'timestamp': timestamp, 'actor': user,
+                    'action': 'upsert' if new is not None else 'delete',
+                    'group': group, 'dataset': dataset, 'column': column,
+                    'before': before, 'after': copy.deepcopy(new),
+                })
+            if snapshot['revision'] != expected_revision:
+                atomic_write_json(self.path, snapshot)
+            return snapshot
 
     def delete(self, group: str, dataset: str, column: str, *,
                expected_revision: int, actor: str | None = None) -> dict:
