@@ -72,8 +72,19 @@ approved_meter_hourly_page_size = 800
 max_workers = 10
 approved_meter_max_workers = 15
 approved_meter_pending_factor = 10
-# v0.1.44: EPYS yavaşken 20 paralel istek tüm istekleri bekletti; 10 önerilir.
-hourly_max_workers = 10
+# v0.1.45: Ekran 4 EPYS yanıt süresine bağlı (tüketim ~1 sn/istek, üretim ~0,1 sn).
+# Ölçüm: paralellik iş hacmini artırıyor. Başlangıç paralelliği:
+hourly_max_workers = 20
+# İş hacmi arttıkça paralellik bu üst sınıra kadar kendiliğinden yükselir; 429 /
+# zaman aşımında düşer (0 = kapalı, sabit hourly_max_workers).
+# 14.12 ölçümü: 30'da çoğunlukla sınıra dayandı (14,5 ID/sn); 40 denenebilir.
+hourly_adaptive_max_workers = 30
+# Bu sürede yanıt vermeyen saatlik istek beklenmez; ID çekimin sonunda normal
+# [http] read_timeout_seconds ile bir kez daha denenir (0 = kapalı).
+hourly_read_timeout_seconds = 30
+# EPYS'in "veri yok" anlamına gelen hata kodları: hata sayılmaz, Hatalar
+# ekranında error_kind = veri_yok olarak filtrelenebilir.
+not_found_error_codes = ["(VAL)LUY-154", "(VAL)LUY-389"]
 hourly_pending_factor = 10
 hourly_write_queue_size = 2
 approved_meter_hourly_write_queue_size = 1
@@ -85,6 +96,7 @@ hourly_checkpoint_every = 250
 approved_meter_checkpoint_every = 100
 monthly_page_size = 100000
 facility_page_size = 10000
+# 1.000–10.000 (EPYS sınırı; 14.12 testinde 2000, 15 ve 100'den hızlı çıktı)
 hourly_page_size = 2000
 approved_meter_page_size = 10000
 approved_meter_batch_size = 10

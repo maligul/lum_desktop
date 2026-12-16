@@ -104,6 +104,23 @@ class ApiClient:
             self._local.session = session
         return session
 
+    @contextmanager
+    def read_timeout(self, seconds: float | None):
+        """Per-thread read timeout for the requests made inside the block (v0.1.45).
+
+        Screen 4 uses a short timeout so a stalled EPYS request does not hold a
+        worker for minutes; the source is retried later with the normal one.
+        """
+        previous = getattr(self._local, 'read_timeout', None)
+        self._local.read_timeout = seconds
+        try:
+            yield
+        finally:
+            self._local.read_timeout = previous
+
+    def _read_timeout(self) -> float:
+        return getattr(self._local, 'read_timeout', None) or self.http.read_timeout_seconds
+
     def post_json(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
         return self.request_json("POST", url, payload)
 
@@ -159,7 +176,7 @@ class ApiClient:
                     json=payload,
                     timeout=(
                         self.http.connect_timeout_seconds,
-                        self.http.read_timeout_seconds,
+                        self._read_timeout(),
                     ),
                     verify=self.http.verify_value,
                 )
@@ -219,7 +236,7 @@ class ApiClient:
                     self._check_cancellation()
                     response = self._session().request(
                         method, url, headers=headers, json=payload,
-                        timeout=(self.http.connect_timeout_seconds, self.http.read_timeout_seconds),
+                        timeout=(self.http.connect_timeout_seconds, self._read_timeout()),
                         verify=self.http.verify_value,
                     )
                 except requests.RequestException as exc:

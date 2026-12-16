@@ -18,6 +18,11 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.45.post1 — 2026-12-15 (Sertifika düzeltmesi + v0.1.45 geri yüklendi)
+
+- 15.12 "SERTİFİKA DÜZELTMESİ" eski dosya tabanından hazırlanmıştı ve `config.py`, `api/client.py`, `config.example.toml` içindeki v0.1.45 parçalarını geri almıştı: `hourly_adaptive_max_workers`, `hourly_read_timeout_seconds`, `not_found_error_codes`, sayfa boyutu doğrulaması ve `ApiClient.read_timeout`. Sonuç: Ekran 1, 4 ve 5/6 saatlik çekimleri `AttributeError` ile düşüyordu (14 test). Sertifika değişiklikleri (`extra_ca_certs`, `x509_strict`, `api/tls.py`, birleşik CA paketi) korunarak v0.1.45 geri getirildi.
+- Hız testi (`epys_latency_probe.py`) uygulamanın `TlsAdapter`'ını kullanır; `x509_strict = false` VPN'de de geçerli.
+
 ## 0.1.45 — 2026-12-14 (Ekran 4 hızı: uyarlamalı paralellik, takılma kesici; "veri yok" durumu)
 
 Kanıt (14.12): 41 dakikalık çekim dökümünde istek thread örneklerinin %91'i EPYS'in yanıtını bekliyordu. Ham yanıt testi (`scripts/epys_latency_probe.py`): tüketim saatlik servisi aynı 720 satır için üretimden 11 kat yavaş (ortalama 2,4 sn, 12 sn'ye kadar takılma); tüketimde 92.444, üretimde 37.759 ID var. ~5 paralelde ortalama yanıt yalnız %13 uzarken iş hacmi ~4,4 kat artıyor. Sayfa boyutu 2000, 15 ve 100'den hızlı (15'te tek ID 205 sn'ye çıktı).

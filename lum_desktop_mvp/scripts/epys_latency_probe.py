@@ -111,13 +111,26 @@ def _page_info(body: Any) -> tuple[int | None, int | None]:
     return (len(content) if isinstance(content, list) else None), None
 
 
-def make_session(verify):
-    """Plain keep-alive session WITHOUT any retry (raw timings)."""
-    import requests
-    from requests.adapters import HTTPAdapter
+_X509_STRICT = [True]          # set from config [http] x509_strict in main()
 
+
+def make_session(verify):
+    """Plain keep-alive session WITHOUT any retry (raw timings).
+
+    Uses the app's TlsAdapter so ``[http] x509_strict = false`` (corporate VPN
+    certificates without Authority Key Identifier) applies here too.
+    """
+    import requests
+
+    try:
+        from lum_app.api.tls import TlsAdapter
+    except ImportError:                          # older app without tls.py
+        from requests.adapters import HTTPAdapter as TlsAdapter  # type: ignore[assignment]
+        extra = {}
+    else:
+        extra = {"x509_strict": _X509_STRICT[0]}
     session = requests.Session()
-    adapter = HTTPAdapter(max_retries=0, pool_connections=4, pool_maxsize=4)
+    adapter = TlsAdapter(max_retries=0, pool_connections=4, pool_maxsize=4, **extra)
     session.mount("https://", adapter)
     session.mount("http://", adapter)
     session.verify = verify
@@ -582,6 +595,7 @@ def main() -> int:
     from lum_app.paths import normalize_period
 
     config = load_config(args.config)
+    _X509_STRICT[0] = bool(getattr(config.http, "x509_strict", True))
     config.require_urls(*(f"hourly_{d}_url" for d in DATASETS))
     period = normalize_period(args.period)
     run_id, ids, totals = resolve_ids(

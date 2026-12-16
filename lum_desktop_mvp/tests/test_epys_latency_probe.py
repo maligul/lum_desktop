@@ -152,3 +152,15 @@ def test_page_report_finds_best_size_for_fixed_cost_service():
     result, _ = _page_run({'/p': 0.0, '/c': 0.03}, {'/p': 0.0001}, [100, 2000])
     text = '\n'.join(probe.page_report_lines(result, {}, {'production': 1000, 'consumption': 1000}))
     assert 'Tuketim: en iyi sayfa boyutu 2000' in text
+
+
+def test_probe_session_honours_relaxed_x509_setting():
+    from lum_app.api.tls import TlsAdapter
+    probe._X509_STRICT[0] = False
+    try:
+        session = probe.make_session(True)
+        adapter = session.get_adapter('https://epys.example/')
+        assert isinstance(adapter, TlsAdapter) and adapter._x509_strict is False
+        assert adapter.max_retries.total == 0
+    finally:
+        probe._X509_STRICT[0] = True

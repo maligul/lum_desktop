@@ -148,6 +148,23 @@ class EtlConfig:
     approved_meter_request_sleep_seconds: float = 0.08
     approved_meter_normalization_partitions: int = 32
     lock_stale_hours: int = 12
+    # v0.1.45: screen 4 is bound by EPYS latency per request. When this is
+    # above hourly_max_workers, parallelism starts at hourly_max_workers and is
+    # raised up to this ceiling while it increases throughput (0 = off).
+    hourly_adaptive_max_workers: int = 30
+    # v0.1.45: EPYS consumption-hourly answers in ~1 s but sometimes stalls
+    # for minutes (205 s measured). A request slower than this is not waited
+    # for; the ID is retried once at the end of the run with the normal
+    # [http] read timeout (0 = off).
+    hourly_read_timeout_seconds: int = 30
+    # EPYS answers that mean "no data for this ID" (IDs change when EPYS
+    # recalculates). Stored as status not_found / error_kind 'veri_yok' and
+    # not counted as errors. Only when EVERY errorCode of the answer is listed.
+    not_found_error_codes: list[str] = field(
+        default_factory=lambda: ["(VAL)LUY-154", "(VAL)LUY-389"])
+
+
+HOURLY_PAGE_SIZE_RANGE = (1_000, 10_000)
 
 
 @dataclass(slots=True)
@@ -317,6 +334,11 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     except OSError as exc:
         raise ConfigurationError(f"SSL sertifika ayarı uygulanamadı: {exc}") from exc
 
+    validate_config(config)
+    return config
+
+
+def validate_config(config: AppConfig) -> None:
     if config.auth.token_refresh_minutes >= config.auth.token_valid_minutes:
         raise ConfigurationError(
             "token_refresh_minutes, token_valid_minutes değerinden küçük olmalı."
@@ -341,4 +363,13 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         raise ConfigurationError("desktop.page_size en az 1 olmalı.")
     if config.desktop.query_threads < 1:
         raise ConfigurationError("desktop.query_threads en az 1 olmalı.")
-    return config
+    low, high = HOURLY_PAGE_SIZE_RANGE
+    if not low <= config.etl.hourly_page_size <= high:
+        raise ConfigurationError(
+            f"etl.hourly_page_size {low:,}–{high:,} arasında olmalı (EPYS sınırı; daha büyük "
+            "değerler RCORE-1042 '... adet kayıttan fazlası bir seferde sorgulanamaz' hatası verir)."
+            .replace(',', '.'))
+    if config.etl.hourly_read_timeout_seconds < 0:
+        raise ConfigurationError("etl.hourly_read_timeout_seconds 0 (kapalı) veya pozitif olmalı.")
+    if config.etl.hourly_adaptive_max_workers < 0:
+        raise ConfigurationError("etl.hourly_adaptive_max_workers 0 (kapalı) veya pozitif olmalı.")
