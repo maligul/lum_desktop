@@ -35,3 +35,18 @@ def test_summary_reports_bindings_gaps_and_proposal_diff(tmp_path):
     assert "!! monthly_summary/consumption: 'meter_id' parça 0 birden fazla sütunda: eic, meterId" in text
     assert 'monthly_summary/production: kayıtlı 2, öneriden farklı 2' in text
     assert 'meter_id: 1 tablo' in text
+
+
+def test_summary_lists_which_properties_differ_from_proposal(tmp_path):
+    layout = RootLayout(tmp_path / 'root')
+    layout.ensure()
+    ColumnDictionaryStore(layout).upsert_many([
+        ('monthly_summary', 'production', 'version',
+         {'display_name': 'Versiyon', 'role': 'dimension', 'semantic_type': 'text',
+          'default_aggregation': 'none'}),
+    ], expected_revision=0)
+    text = '\n'.join(module.summarize(layout))
+    assert '== Öneriden farklı sütunlar ==' in text
+    assert ("monthly_summary/production.version: semantic_type 'text' → öneri 'period'; "
+            "role 'dimension' → öneri 'time'; description '' → öneri 'Düzeltme") in text
+    assert 'versiyonu alır' not in text.split('== Öneriden farklı sütunlar ==')[1]   # shortened

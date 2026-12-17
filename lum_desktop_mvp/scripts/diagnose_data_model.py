@@ -5,6 +5,7 @@ Reports, from the shared root only:
   * dictionary and common-field file revisions (common fields: file or defaults)
   * per table: saved definitions, how many differ from the proposal list
   * per common field: how many tables bind it
+  * which columns differ from the proposal list, and in which properties
   * problems: composite field with a missing part in a table, the same field
     part bound to two columns of one table, bindings to unknown fields
 
@@ -22,6 +23,11 @@ from datetime import datetime
 from pathlib import Path
 import sys
 from typing import Any
+
+
+def _short(value: Any, limit: int = 40) -> str:
+    text = repr(value)
+    return text if len(text) <= limit else text[:limit - 1] + '…'
 
 
 def summarize(layout) -> list[str]:
@@ -43,6 +49,7 @@ def summarize(layout) -> list[str]:
         '== Tablolar ==',
     ]
     problems: list[str] = []
+    diffs: list[str] = []
     usage: dict[str, set[str]] = defaultdict(set)
     for group, datasets in sorted(snapshot['entries'].items()):
         for dataset, columns in sorted(datasets.items()):
@@ -52,10 +59,17 @@ def summarize(layout) -> list[str]:
             for column, entry in sorted(columns.items()):
                 proposal = proposal_for(group, dataset, column)
                 saved = {k: entry.get(k, [] if k == 'bindings' else '') for k in ALL_PROPERTIES}
-                if proposal is None or any(saved.get(k) != proposal.get(k, saved.get(k))
-                                           for k in ALL_PROPERTIES if k != 'canonical_field'
-                                           and k != 'data_type'):
+                changed = [] if proposal is None else [
+                    k for k in ALL_PROPERTIES if k not in ('canonical_field', 'data_type')
+                    and saved.get(k) != proposal.get(k, saved.get(k))]
+                if proposal is None or changed:
                     differs += 1
+                if proposal is None:
+                    diffs.append(f'{table}.{column}: öneri yok (elle tanımlı)')
+                elif changed:
+                    diffs.append(f'{table}.{column}: ' + '; '.join(
+                        f'{k} {_short(saved.get(k))} → öneri {_short(proposal.get(k))}'
+                        for k in changed))
                 for binding in entry.get('bindings') or []:
                     key = binding.get('field')
                     bound[(key, int(binding.get('part', 0)))].append(column)
@@ -79,6 +93,8 @@ def summarize(layout) -> list[str]:
     lines += ['', '== Ortak alan kullanımı ==']
     for key, field in sorted(fields.items()):
         lines.append(f'{key}: {len(usage.get(key, ()))} tablo ({field.name})')
+    lines += ['', '== Öneriden farklı sütunlar ==']
+    lines += diffs or ['(yok)']
     lines += ['', '== Sorunlar ==']
     lines += problems or ['(yok)']
     return lines

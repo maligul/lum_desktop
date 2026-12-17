@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import http.server
+import os
 import shutil
 import ssl
 import subprocess
@@ -20,18 +21,31 @@ pytestmark = pytest.mark.skipif(shutil.which("openssl") is None, reason="openssl
 
 
 def _openssl(*args: str, cwd: Path) -> None:
-    subprocess.run(["openssl", *args], cwd=cwd, check=True, capture_output=True)
+    # Some Windows builds (e.g. Anaconda) look for openssl.cnf in a folder that
+    # does not exist and stop before doing anything. Every setting the test
+    # needs is passed on the command line, so an empty config file is enough.
+    cnf = cwd / "openssl.cnf"
+    cnf.touch(exist_ok=True)
+    env = {**os.environ, "OPENSSL_CONF": str(cnf)}
+    result = subprocess.run(["openssl", *args], cwd=cwd, env=env,
+                            capture_output=True, text=True)
+    if result.returncode:
+        raise subprocess.CalledProcessError(result.returncode, result.args,
+                                            result.stdout, result.stderr)
 
 
 @pytest.fixture(scope="module")
 def aki_less_server(tmp_path_factory):
     d = tmp_path_factory.mktemp("tls")
-    _openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "ca.key",
-             "-out", "ca.pem", "-days", "2", "-subj", "/CN=Kurum VPN CA",
-             "-addext", "basicConstraints=critical,CA:TRUE",
-             "-addext", "keyUsage=critical,keyCertSign,cRLSign", cwd=d)
-    _openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "leaf.key",
-             "-out", "leaf.csr", "-subj", "/CN=localhost", cwd=d)
+    try:
+        _openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "ca.key",
+                 "-out", "ca.pem", "-days", "2", "-subj", "/CN=Kurum VPN CA",
+                 "-addext", "basicConstraints=critical,CA:TRUE",
+                 "-addext", "keyUsage=critical,keyCertSign,cRLSign", cwd=d)
+        _openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "leaf.key",
+                 "-out", "leaf.csr", "-subj", "/CN=localhost", cwd=d)
+    except subprocess.CalledProcessError as exc:
+        pytest.skip(f"openssl test sertifikası üretemedi: {(exc.stderr or '').strip()[:300]}")
     (d / "ext.cnf").write_text(
         "subjectAltName=DNS:localhost\nbasicConstraints=CA:FALSE\n"
         "authorityKeyIdentifier=none\nsubjectKeyIdentifier=none\n")

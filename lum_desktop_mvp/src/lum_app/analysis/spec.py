@@ -61,6 +61,8 @@ KEY_RULES: dict[str, str] = {
     # v0.1.46 data model rules
     'meter_id': 'Sayaç kimliği', 'vkn': 'VKN', 'text_id': 'Kimlik (metin)',
     'eic_to_meter_id': 'EIC → Sayaç ID',
+    # v0.1.46.post1: EIC only when the value starts with 40 (else no key)
+    'eic': 'EIC (yalnız 40 ile başlayan)',
 }
 
 

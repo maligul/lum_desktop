@@ -44,3 +44,11 @@ def test_vkn_rule_pads_numeric_values():
 def test_text_id_rule():
     assert _apply('text_id', 'BIGINT', [42]) == ['42']
     assert _apply('text_id', 'VARCHAR', [' 42 ']) == ['42']
+
+
+def test_eic_rule_keeps_only_values_starting_with_40():
+    assert 'eic' in KEY_RULES
+    values = ['40Z000000012345K', ' 40z000000012345k ', '1234567', '', None, 'ABC']
+    assert _apply('eic', 'VARCHAR', values) == [
+        '40Z000000012345K', '40Z000000012345K', None, None, None, None]
+    assert _apply('eic', 'BIGINT', [1234567]) == [None]

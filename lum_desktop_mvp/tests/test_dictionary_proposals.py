@@ -62,3 +62,12 @@ def test_known_answers():
     assert proposal_for('approved_meter_hourly_other', 'meter_hourly', 'effectiveDate')['bindings'][0]['field'] == 'hour'
     assert proposal_for('approved_meter', 'approved_meter', 'organization.key')['bindings'][0]['field'] == 'retail_company'
     assert proposal_for('nope', 'nope', 'x') is None
+
+
+def test_unique_id_binds_eic_with_strict_rule_and_version_is_time():
+    from lum_app.storage.dictionary_proposals import proposal_for
+    assert proposal_for('monthly_summary', 'production', 'uniqueId')['bindings'] == [{'field': 'eic', 'part': 0, 'rule': 'eic'}]
+    assert proposal_for('approved_meter', 'input_rejects', 'uniqueId/eic')['bindings'] == [{'field': 'eic', 'part': 0, 'rule': 'eic'}]
+    version = proposal_for('monthly_summary', 'production', 'version')
+    assert (version['role'], version['semantic_type'], version['default_aggregation']) == (
+        'time', 'period', 'none')

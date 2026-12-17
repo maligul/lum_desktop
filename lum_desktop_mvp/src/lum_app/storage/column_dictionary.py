@@ -47,7 +47,7 @@ ALL_PROPERTIES = PROPERTIES + TEXT_PROPERTIES + ('bindings',)
 # kept here to avoid importing the analysis package from storage.
 BINDING_RULES = frozenset({
     '', 'raw', 'number', 'text', 'hour', 'day', 'month',
-    'meter_id', 'vkn', 'text_id', 'eic_to_meter_id',
+    'meter_id', 'vkn', 'text_id', 'eic_to_meter_id', 'eic',
 })
 MAX_BINDING_PART = 4
 _FIELD_KEY = re.compile(r'[a-z][a-z0-9_]*')

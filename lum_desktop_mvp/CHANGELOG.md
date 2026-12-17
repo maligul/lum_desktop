@@ -18,6 +18,13 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.46.post1 — 2026-12-17 (Veri Modeli düzeltmeleri)
+
+- Yeni eşleşme kuralı **EIC (yalnız 40 ile başlayan)**: değer 40 ile başlıyorsa EIC olarak kullanılır, başlamıyorsa (tesisat no) anahtar boş kalır ve hiçbir şeyle eşleşmez. Öneri: Ekran 1 ve Ekran 4 üretimde `uniqueId`, kayıt red tablosunda `uniqueId/eic` bu kuralla **EIC** ortak alanına bağlı.
+- `version` önerisi Boyut yerine **Zaman / Dönem / yok** (düzeltme ayı).
+- Tanı raporu (`diagnose_data_model.py`) artık öneriden farklı her sütunu ve hangi özelliğin farklı olduğunu listeler.
+- `test_tls_x509_strict.py`: openssl ayar dosyasını bulamayan Windows kurulumlarında (Anaconda) test kendi boş `openssl.cnf` dosyasını kullanır; openssl yine çalışamazsa hata yerine nedeniyle atlanır.
+
 ## 0.1.46 — 2026-12-17 (Veri Modeli ekranı — BI tasarımı Faz 1)
 
 Tasarım: `docs/superpowers/specs/2026-12-15-lum-bi-workspace-design.md` · Alan bilgisi: `docs/lum-veri-bilgisi.md`.

@@ -99,6 +99,11 @@ def key_sql(reference: str, data_type: str, rule: str) -> str:
         text = _text_id_sql(reference)
         return (f"CASE WHEN regexp_full_match({text}, '[0-9]{{1,9}}') "
                 f"THEN lpad({text}, 10, '0') ELSE {text} END")
+    if rule == 'eic':
+        # Mixed columns (uniqueId) hold an EIC or an installation number; only
+        # values starting with 40 are EICs, the rest get no key and never match.
+        eic = f"upper(trim(CAST({reference} AS VARCHAR)))"
+        return f"CASE WHEN starts_with({eic}, '40') THEN {eic} END"
     if rule == 'eic_to_meter_id':
         # EIC: drop the 4-char prefix (40Z, 40X, 40Z1 …), leading zeros and the
         # check character; anything that is not then all digits is no meter id.

@@ -52,7 +52,7 @@ TECHNICAL = {
     '_lum_period': P('Dönem', 'time', 'period', 'none', bindings=(B('period_month'),)),
 }
 
-VERSION = DIM('Versiyon', description='Düzeltme dönemi; sayaç okuyanlar 1 yıla kadar '
+VERSION = P('Versiyon', 'time', 'period', 'none', description='Düzeltme dönemi; sayaç okuyanlar 1 yıla kadar '
                                       'geriye dönük düzeltebilir. Çekim son versiyonu alır.')
 
 LUM_COMMON = {
@@ -91,6 +91,7 @@ PRODUCTION_FACILITY = {
     'installedPower': MEASURE('Kurulu Güç', semantic='power',
                               description='Tesisler arası toplanır, dönemler arası toplanmaz.'),
     'uniqueId': DIM('EIC / Tesisat No', aggregation='distinct_count',
+                    bindings=(B('eic', 0, 'eic'),),
                     description='40 ile başlıyorsa EIC; değilse kurumun verdiği tesisat no '
                                 '(o zaman Sayaç ID ve EIC boş gelir).'),
 }
@@ -227,7 +228,8 @@ INPUT_REJECTS = {
     **TECHNICAL,
     'meterReadingCompanyId': DIM('Sayaç Okuyan Kurum ID', aggregation='distinct_count',
                                  bindings=(B('reading_company'),)),
-    'uniqueId/eic': DIM('EIC / Tesisat No', aggregation='distinct_count'),
+    'uniqueId/eic': DIM('EIC / Tesisat No', aggregation='distinct_count',
+                        bindings=(B('eic', 0, 'eic'),)),
     'reason': DIM('Red Nedeni'),
 }
 
