@@ -255,3 +255,36 @@ def test_user_edits_through_grid_widgets(env, monkeypatch):
     assert page.grid.item(row, page.COL['state']).text() == 'değişti'
     assert page.pending_count() == 1
     assert not hooked, hooked
+
+
+def test_mouse_wheel_over_grid_combo_does_not_change_value(env):
+    """17.12 report: scrolling the grid changed roles/aggregations under the cursor."""
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    app, page, _layout = env
+    _open(app, page, 'monthly_summary', 'production')
+    row = _row(page, 'supply')
+    for key in ('role', 'semantic', 'aggregation'):
+        combo = page.grid.cellWidget(row, page.COL[key])
+        before = combo.currentIndex()
+        for delta in (-120, 120, -120):
+            event = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, delta),
+                                Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+            QApplication.sendEvent(combo, event)
+        app.processEvents()
+        assert page.grid.cellWidget(row, page.COL[key]).currentIndex() == before, key
+    assert page.pending_count() == 0
+
+
+def test_accept_proposal_restores_row_marked_for_removal(env):
+    app, page, layout = env
+    _open(app, page, 'monthly_summary', 'production')
+    page.set_cell('supply', 'role', 'time')
+    page.save()
+    _wait(app, lambda: not page.busy and page.pending_count() == 0)
+    page.remove_definitions(['supply'])
+    assert page.accept_proposals(['supply']) == 1
+    page.save()
+    _wait(app, lambda: not page.busy and page.pending_count() == 0)
+    saved = ColumnDictionaryStore(layout).read()['entries']['monthly_summary']['production']['supply']
+    assert saved['role'] == 'measure'

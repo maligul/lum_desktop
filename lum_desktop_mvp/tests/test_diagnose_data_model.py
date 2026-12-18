@@ -50,3 +50,23 @@ def test_summary_lists_which_properties_differ_from_proposal(tmp_path):
     assert ("monthly_summary/production.version: semantic_type 'text' → öneri 'period'; "
             "role 'dimension' → öneri 'time'; description '' → öneri 'Düzeltme") in text
     assert 'versiyonu alır' not in text.split('== Öneriden farklı sütunlar ==')[1]   # shortened
+
+
+def test_summary_flags_inconsistent_role_semantic_aggregation(tmp_path):
+    layout = RootLayout(tmp_path / 'root')
+    layout.ensure()
+    ColumnDictionaryStore(layout).upsert_many([
+        ('approved_meter', 'approved_meter', 'meterName',
+         {'display_name': 'Sayaç Adı', 'role': 'time', 'semantic_type': 'price'}),
+        ('approved_meter', 'approved_meter', 'city.key',
+         {'display_name': 'İl', 'role': 'dimension', 'semantic_type': 'text',
+          'default_aggregation': 'sum'}),
+        ('approved_meter', 'approved_meter', 'withdrawal',
+         {'display_name': 'Çekiş', 'role': 'measure', 'semantic_type': 'measure',
+          'default_aggregation': 'sum'}),
+    ], expected_revision=0)
+    text = '\n'.join(module.summarize(layout))
+    section = text.split('== Şüpheli tanımlar ==')[1].split('==')[0]
+    assert "approved_meter/approved_meter.meterName: rol 'time' ama anlamsal tür 'price'" in section
+    assert "approved_meter/approved_meter.city.key: rol 'dimension' ama toplama 'sum'" in section
+    assert 'withdrawal' not in section

@@ -6,6 +6,7 @@ Reports, from the shared root only:
   * per table: saved definitions, how many differ from the proposal list
   * per common field: how many tables bind it
   * which columns differ from the proposal list, and in which properties
+  * suspicious role / semantic / aggregation combinations
   * problems: composite field with a missing part in a table, the same field
     part bound to two columns of one table, bindings to unknown fields
 
@@ -23,6 +24,28 @@ from datetime import datetime
 from pathlib import Path
 import sys
 from typing import Any
+
+
+_TIME_SEMANTICS = {'period', 'date', 'datetime'}
+_MEASURE_ONLY_SEMANTICS = {'measure', 'power', 'price', 'ratio'}
+_NUMERIC_AGGREGATIONS = {'sum', 'avg', 'min', 'max'}
+
+
+def _suspicious(entry: dict[str, Any]) -> list[str]:
+    """Role/semantic/aggregation combinations that cannot both be meant."""
+    role = entry.get('role') or ''
+    semantic = entry.get('semantic_type') or ''
+    aggregation = entry.get('default_aggregation') or ''
+    found = []
+    if role == 'time' and semantic and semantic not in _TIME_SEMANTICS:
+        found.append(f"rol 'time' ama anlamsal tür {semantic!r}")
+    if role and role != 'measure' and semantic in _MEASURE_ONLY_SEMANTICS:
+        found.append(f"rol {role!r} ama anlamsal tür {semantic!r}")
+    if role == 'measure' and semantic in _TIME_SEMANTICS | {'text', 'meter_id'}:
+        found.append(f"rol 'measure' ama anlamsal tür {semantic!r}")
+    if role and role != 'measure' and aggregation in _NUMERIC_AGGREGATIONS:
+        found.append(f"rol {role!r} ama toplama {aggregation!r}")
+    return found
 
 
 def _short(value: Any, limit: int = 40) -> str:
@@ -50,6 +73,7 @@ def summarize(layout) -> list[str]:
     ]
     problems: list[str] = []
     diffs: list[str] = []
+    suspicious: list[str] = []
     usage: dict[str, set[str]] = defaultdict(set)
     for group, datasets in sorted(snapshot['entries'].items()):
         for dataset, columns in sorted(datasets.items()):
@@ -70,6 +94,8 @@ def summarize(layout) -> list[str]:
                     diffs.append(f'{table}.{column}: ' + '; '.join(
                         f'{k} {_short(saved.get(k))} → öneri {_short(proposal.get(k))}'
                         for k in changed))
+                for reason in _suspicious(entry):
+                    suspicious.append(f'{table}.{column}: {reason}')
                 for binding in entry.get('bindings') or []:
                     key = binding.get('field')
                     bound[(key, int(binding.get('part', 0)))].append(column)
@@ -95,6 +121,8 @@ def summarize(layout) -> list[str]:
         lines.append(f'{key}: {len(usage.get(key, ()))} tablo ({field.name})')
     lines += ['', '== Öneriden farklı sütunlar ==']
     lines += diffs or ['(yok)']
+    lines += ['', '== Şüpheli tanımlar ==']
+    lines += suspicious or ['(yok)']
     lines += ['', '== Sorunlar ==']
     lines += problems or ['(yok)']
     return lines

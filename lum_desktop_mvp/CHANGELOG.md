@@ -18,6 +18,12 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.46.post2 — 2026-12-17 (Veri Modeli: fare tekerleği hatası)
+
+- **Hata düzeltmesi:** Veri Modeli ızgarasında fare tekerleği, imlecin altındaki rol / anlamsal tür / toplama listesinin değerini değiştiriyordu; ızgarayı kaydırmak fark edilmeden tanımları bozuyordu. Listeler artık tekerleği yok sayar, tekerlek ızgarayı kaydırır.
+- **Önerileri kabul et** artık "kaldırılacak" işaretli satırlarda da çalışır: yanlış kaydedilmiş bir tanımı tek kayıtta öneriye döndürmek için satırları seçip *Tanımı kaldır* → *Önerileri kabul et* → *Kaydet*.
+- Tanı raporuna **Şüpheli tanımlar** bölümü: birbiriyle çelişen rol / anlamsal tür / toplama birleşimlerini listeler (ör. Zaman rolünde "fiyat", Boyut rolünde "toplam").
+
 ## 0.1.46.post1 — 2026-12-17 (Veri Modeli düzeltmeleri)
 
 - Yeni eşleşme kuralı **EIC (yalnız 40 ile başlayan)**: değer 40 ile başlıyorsa EIC olarak kullanılır, başlamıyorsa (tesisat no) anahtar boş kalır ve hiçbir şeyle eşleşmez. Öneri: Ekran 1 ve Ekran 4 üretimde `uniqueId`, kayıt red tablosunda `uniqueId/eic` bu kuralla **EIC** ortak alanına bağlı.

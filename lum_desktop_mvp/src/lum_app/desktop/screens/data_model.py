@@ -37,6 +37,18 @@ from lum_app.storage.query import QueryEngine
 from lum_app.storage.run_use import run_read_lease
 
 
+class _GridComboBox(QComboBox):
+    """Grid cell combo that ignores the mouse wheel.
+
+    A plain QComboBox changes its value when the wheel turns over it, so
+    scrolling the grid silently rewrote roles and aggregations (17.12 report).
+    The ignored event goes to the grid, which scrolls instead.
+    """
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        event.ignore()
+
+
 @dataclass(frozen=True)
 class TableRef:
     group: str
@@ -391,7 +403,7 @@ class DataModelPage(QWidget):
         for column in columns or self._columns(self._current):
             _properties, state = self._effective(self._current, column)
             proposal = proposal_for(*self._current, column)
-            if state == STATE_PROPOSAL and proposal is not None:
+            if state in (STATE_PROPOSAL, STATE_REMOVE) and proposal is not None:
                 self._pending.setdefault(self._current, {})[column] = _clean(proposal, column)
                 accepted += 1
         self._render_grid()
@@ -576,7 +588,8 @@ class DataModelPage(QWidget):
                 for key, prop in self._TEXT_PROPS.items():
                     self.grid.setItem(row, self.COL[key], QTableWidgetItem(str(properties.get(prop, ''))))
                 for key, (prop, labels, values) in self._COMBO_PROPS.items():
-                    combo = QComboBox()
+                    combo = _GridComboBox()
+                    combo.setFocusPolicy(Qt.StrongFocus)
                     for value in values:
                         combo.addItem(labels.get(value, value), value)
                     combo.setCurrentIndex(max(0, combo.findData(properties.get(prop, ''))))
