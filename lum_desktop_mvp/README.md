@@ -1,3 +1,11 @@
+### v0.1.48 — Kayıtlı raporlar, grafik, sayaç kartı (BI tasarımı Faz 3)
+
+Kılavuz: `GUNCELLEME_v0.1.48.md`. Tanı: `scripts/diagnose_analysis.py --run`.
+
+### v0.1.47 — Yeni Analiz ekranı (BI tasarımı Faz 2)
+
+Alan listesi, raflar (Satırlar / Sütunlar / Değerler / Filtre), ortak alanlar üzerinden tablolar arası otomatik birleştirme, hesaplanan alan, pivot, dışa aktarma. Kılavuz: `GUNCELLEME_v0.1.47.md`. Tanı: `scripts/diagnose_analysis.py`.
+
 ### v0.1.46 — Veri Modeli ekranı (BI tasarımı Faz 1)
 
 Kılavuz ve kullanım rehberi: `GUNCELLEME_v0.1.46.md`. Tanı: `scripts/diagnose_data_model.py`.

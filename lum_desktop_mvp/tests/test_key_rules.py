@@ -59,3 +59,9 @@ def test_eic_rule_rejects_installation_numbers_that_start_with_40():
     values = ['4000799438', '40Z000000012345K', '40X0000000000777', '40Z00000001234', '40ZETSO']
     assert _apply('eic', 'VARCHAR', values) == [
         None, '40Z000000012345K', '40X0000000000777', None, None]
+
+
+def test_month_rule_accepts_period_text():
+    """_lum_period is 'YYYY-MM'; the month rule returned NULL for it (found 18.12)."""
+    assert _apply('month', 'VARCHAR', ['2026-11', ' 2026-01 ', '2026-11-05', None]) == [
+        '2026-11', '2026-01', '2026-11', None]

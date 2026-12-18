@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QPlainTextEdit, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
@@ -267,3 +268,48 @@ class MatchDialog(QDialog):
 
     def show_result(self, text: str) -> None:
         self.result.setPlainText(text)
+
+
+class MeterCardDialog(QDialog):
+    """Card tables in priority order: checked = used, order = priority (v0.1.48)."""
+
+    def __init__(self, tables, current, parent=None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle('Sayaç kartı tabloları')
+        from PySide6.QtWidgets import QListWidget, QListWidgetItem
+        self.list = QListWidget()
+        order = {tuple(t): i for i, t in enumerate(current)}
+        for group, dataset, label in sorted(tables, key=lambda t: order.get((t[0], t[1]), 99)):
+            item = QListWidgetItem(label)
+            item.setData(Qt.UserRole, (group, dataset))
+            item.setCheckState(Qt.Checked if (group, dataset) in order else Qt.Unchecked)
+            self.list.addItem(item)
+        up, down = QPushButton('▲ Yukarı'), QPushButton('▼ Aşağı')
+        up.clicked.connect(lambda: self._move(-1))
+        down.clicked.connect(lambda: self._move(1))
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel('İşaretli tablolar, dönemlik sayaç bilgisini (kurum, perakende, '
+                                'tesis grubu …) taşımayan tablolara verir. Üstteki önce kullanılır.'))
+        layout.addWidget(self.list)
+        row = QHBoxLayout()
+        row.addWidget(up)
+        row.addWidget(down)
+        row.addStretch(1)
+        layout.addLayout(row)
+        layout.addWidget(buttons)
+
+    def _move(self, step: int) -> None:
+        row = self.list.currentRow()
+        target = row + step
+        if row < 0 or not 0 <= target < self.list.count():
+            return
+        item = self.list.takeItem(row)
+        self.list.insertItem(target, item)
+        self.list.setCurrentRow(target)
+
+    def tables(self) -> list[tuple[str, str]]:
+        return [tuple(self.list.item(i).data(Qt.UserRole)) for i in range(self.list.count())
+                if self.list.item(i).checkState() == Qt.Checked]

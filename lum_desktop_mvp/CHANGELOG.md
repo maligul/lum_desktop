@@ -18,6 +18,36 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.48 — 2026-12-18 (Kayıtlı raporlar, grafik, sayaç kartı — BI Faz 3)
+
+Plan: `docs/superpowers/plans/2026-12-18-lum-v0148-reports-charts-card.md`.
+
+- **Raporlar ▾** menüsü: Aç…, Kaydet, Farklı kaydet…, Sil. Kişisel (bu bilgisayar) veya ortak (ekip) kayıt; ortak raporun üzerine yalnız sahibi yazar ve yalnız sahibi siler. Rapor dosyasında veri yok, yalnız tanım var. Açılan raporda artık bulunmayan alanlar raftan çıkarılır ve uyarı satırında listelenir.
+- **Grafik** sekmesi: sütun veya çizgi; yatay eksen Satırlar'daki alan(lar), seriler sayısal değerler (en fazla 500 değer, 12 seri). *Dışa aktar → Grafiği PNG kaydet*.
+- **Sayaç kartı:** Okuyan kurum, perakende şirket, tesis grubu, VKN, tesis tipi gibi dönemlik sayaç bilgisi, onu taşımayan tablolara (Ekran 2, 4, 5, 6) aynı dönemin Ekran 1 kaydından verilir (önce Aylık Tüketim, sonra Aylık Üretim; sayaç kimliği, yoksa EIC ile). Bir sayacın aynı dönemde iki değeri varsa en küçüğü alınır ve uyarı sayıyı söyler; satırlar çoğalmaz. Kaynak tablolar ve sırası: *Veri Modeli → ★ Ortak alanlar → Sayaç kartı…*
+- Filtre penceresinde **Değerleri getir**: alanın değerleri (en fazla 500) listelenir, seçilenler filtreye yazılır.
+- Sonuç tablosunda sütun başlığına tıklayınca sıralama (ikinci tık ters).
+- Birim dönüştürülen değerin sütun adı da birimi gösterir ("… → MWh").
+- Tanı (`diagnose_analysis.py`): bu dönemde verisi olmayan tablolar tek satırda; sayaç kartı tabloları ve (`--run`) dönem içinde çift değerli sayaç sayısı; kayıtlı rapor sayıları.
+
+## 0.1.47 — 2026-12-18 (Yeni Analiz ekranı — BI tasarımı Faz 2)
+
+Tasarım: `docs/superpowers/specs/2026-12-15-lum-bi-workspace-design.md` §7.3 · Plan: `docs/superpowers/plans/2026-12-18-lum-v0147-analysis-workspace.md`.
+
+- **7 Analiz** ekranı yeniden yazıldı. Solda alan listesi (★ ortak alanlar, ardından her tablo; arama; teknik alanlar gizli). Alan çift tıklanır ya da rafa sürüklenir: ölçüler **Değerler**'e, diğerleri **Satırlar**'a. Sağ tık: Satırlara / Sütunlara / Değerlere / Filtreye ekle, Hesaplanan alan.
+- **Tablolar arası birleştirme kendiliğinden:** farklı tablolardan değer seçilince her tablo ortak alan düzeyinde ayrı özetlenir ve yan yana konur; satır çoğalması olmaz. Bir tablo bir boyutla kırılamıyorsa (ortak alan bağlı değil, sütun o dönemde yok, aylık tablo saate inemez) değerleri boş kalır ve sarı uyarı satırı nedenini söyler.
+- **Filtre:** ortak alan filtresi bütün tablolara, bir tablonun kendi alanına konan filtre yalnız o tabloya uygulanır (çipte "yalnız …"). **Değer filtresi** (değer çipine sağ tık): ör. "Σ Onaylı boş" → LÜM'de olup onaylıda olmayan sayaçlar.
+- **Hesaplanan alan:** özet düzeyi (`[Σ Üretim] - [Σ Onaylı]`) veya satır düzeyi (tek tablo, alan adlarıyla); Türkçe Excel formül dili.
+- **Pivot:** Sütunlar rafındaki alan sütunlara açılır (en fazla 200 değer; fazlasında uyarı, pivotsuz sonuç).
+- **Birim:** kWh/MWh karışınca uyarı; değer çipinden birim dönüştürülür (Wh/kWh/MWh/GWh).
+- **Zaman kademesi:** Dönem → yıl; saat → gün/ay/yıl (zaman çipine sağ tık).
+- Saatlik tablolar otomatik çalışmaz: **Çalıştır** / **İptal**. Diğer raporlar raf değişince kendiliğinden çalışır.
+- **Dışa aktar:** Excel, CSV, Parquet, Ortak klasöre yayınla.
+- Kaldırıldı: eski 5 sekmeli analiz ekranı ve hazır paketler (1+2, 4+5). Eski kayıtlı analizler diskte durur (Faz 4 veri hazırlama modunda yeniden kullanılacak).
+- **Hata düzeltmesi:** `month` eşleşme kuralı `2026-11` biçimindeki dönem metnini boş sayıyordu; Dönem ortak alanıyla eşleşme kontrolü artık doğru çalışır.
+- Veri Modeli: eşleşme kontrolü sonucu pencere kapansa da durum satırında kalır, **Son sonucu göster** ile yeniden açılır.
+- Yeni tanı: `scripts/diagnose_analysis.py` (salt okunur).
+
 ## 0.1.46.post3 — 2026-12-18 (EIC kuralı sıkılaştırıldı)
 
 - **EIC kuralı** artık yalnızca geçerli EIC biçimini kabul eder: `40` + harf + 13 karakter (toplam 16). 18.12 eşleşme raporunda `4000799438` gibi 10 haneli tesisat numaraları "40 ile başladığı" için EIC sayılıyordu (üretimde "yalnız solda" 462 değerin kaynağı). Kural adı aynı kaldığı için kayıtlı bağlar değişmeden yeni davranışı kullanır.

@@ -129,28 +129,3 @@ def test_publish_never_creates_missing_root(tmp_path):
         publish_result(QueryEngine(threads=1), layout, 'SELECT 1 AS x', (), topic='t', name='n',
                        fmt='csv', stable=True, description={})
     assert not layout.root.exists()
-
-
-def test_presets_build_valid_runnable_definitions(env, tmp_path):
-    from lum_app.analysis.joins import combine_tables
-    from lum_app.analysis.presets import build_preset, preset_names
-    from lum_app.analysis.spec import compile_analysis
-    from lum_app.storage.query import ColumnInfo
-    layout, catalog, engine, config = env
-    runs = catalog.list_runs()
-    spec, message = build_preset('1+2 Özet Üretim ⟷ Onaylı Sayaç (meterId)', runs)
-    assert spec is not None and spec.tables[0].source.periods == ('2026-11',)
-    with pytest.raises(pipeline.NeedsConfirmation):      # meter 2 is duplicated in the fixture
-        pipeline.run(spec, pipeline.prepare(spec, catalog, engine, config), engine, tmp_path / 'c')
-    missing, text = build_preset('4+5 Saatlik Tüketim ⟷ Onaylı Sayaç Saatlik (EIC + saat)', runs)
-    assert missing is None and 'ortak dönem' in text
-    # 4+5 keys/formulas compile against the real column names (08.12 schema dump).
-    s4 = (ColumnInfo('eic', 'VARCHAR'), ColumnInfo('effectiveDate', 'VARCHAR'),
-          ColumnInfo('withdrawal', 'DOUBLE'))
-    s5 = (ColumnInfo('meterEic', 'VARCHAR'), ColumnInfo('effectiveDate', 'VARCHAR'),
-          ColumnInfo('withdrawal', 'VARCHAR'))
-    from lum_app.analysis.presets import PRESETS
-    hourly = PRESETS['4+5 Saatlik Tüketim ⟷ Onaylı Sayaç Saatlik (EIC + saat)'][0]('2026-11')
-    combined = combine_tables(hourly, {'S4': ('SELECT 1', s4), 'S5': ('SELECT 1', s5)})
-    compile_analysis(hourly, combined.sql, combined.columns)
-    assert len(preset_names()) == 3

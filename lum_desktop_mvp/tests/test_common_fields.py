@@ -57,3 +57,16 @@ def test_invalid_fields_rejected(store, field):
     with pytest.raises(CommonFieldError):
         store.upsert(field, expected_revision=0)
     assert not store.path.exists()
+
+
+def test_meter_cards_setting_round_trip(tmp_path):
+    from lum_app.storage.common_fields import DEFAULT_METER_CARDS, CommonFieldStore
+    layout = RootLayout(tmp_path / 'root')
+    layout.ensure()
+    store = CommonFieldStore(layout)
+    assert store.meter_cards(store.read()) == list(DEFAULT_METER_CARDS)
+    snapshot = store.set_meter_cards([('monthly_summary', 'production')], expected_revision=0, actor='ali')
+    assert store.meter_cards(store.read()) == [('monthly_summary', 'production')]
+    assert snapshot['history'][-1]['action'] == 'meter_cards'
+    with pytest.raises(CommonFieldConflict):
+        store.set_meter_cards([], expected_revision=0)

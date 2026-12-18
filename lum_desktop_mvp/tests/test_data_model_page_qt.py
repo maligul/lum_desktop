@@ -288,3 +288,44 @@ def test_accept_proposal_restores_row_marked_for_removal(env):
     _wait(app, lambda: not page.busy and page.pending_count() == 0)
     saved = ColumnDictionaryStore(layout).read()['entries']['monthly_summary']['production']['supply']
     assert saved['role'] == 'measure'
+
+
+def test_match_result_kept_when_dialog_closed(env, monkeypatch):
+    app, page, layout = env
+    _open(app, page, 'monthly_summary', 'production')
+    page.accept_proposals()
+    page.save()
+    _wait(app, lambda: not page.busy and page.pending_count() == 0)
+    assert not page.last_match_button.isEnabled()
+    page.run_rule_agreement('monthly_summary', 'consumption', '2026-11',
+                            ('eic', 'eic_to_meter_id'), ('meterId', 'meter_id'))
+    _wait(app, lambda: not page.busy and page.last_match_text)
+    assert page.status_label.text().startswith('Eşleşme kontrolü tamamlandı: ')
+    assert 'aynı 1' in page.status_label.text()
+    assert page.last_match_button.isEnabled()
+    shown = []
+    monkeypatch.setattr('lum_app.desktop.screens.data_model.QMessageBox.information',
+                        lambda parent, title, text: shown.append(text))
+    page.last_match_button.click()
+    assert shown == [page.last_match_text]
+
+
+def test_meter_card_dialog_saves_order(env):
+    app, page, layout = env
+    from lum_app.storage.common_fields import CommonFieldStore
+    page.save_meter_cards([('monthly_summary', 'production'), ('monthly_summary', 'consumption')])
+    _wait(app, lambda: not page.busy)
+    store = CommonFieldStore(layout)
+    assert store.meter_cards(store.read()) == [('monthly_summary', 'production'),
+                                               ('monthly_summary', 'consumption')]
+    assert page.meter_cards_button.text() == 'Sayaç kartı…'
+
+
+def test_meter_card_dialog_order_and_checks(env):
+    from lum_app.desktop.data_model_dialogs import MeterCardDialog
+    dialog = MeterCardDialog([('a', 'b', 'AB'), ('c', 'd', 'CD'), ('e', 'f', 'EF')],
+                             [('c', 'd'), ('a', 'b')])
+    assert dialog.tables() == [('c', 'd'), ('a', 'b')]
+    dialog.list.setCurrentRow(1)
+    dialog._move(-1)
+    assert dialog.tables() == [('a', 'b'), ('c', 'd')]

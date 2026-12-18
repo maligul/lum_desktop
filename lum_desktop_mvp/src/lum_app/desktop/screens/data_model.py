@@ -22,6 +22,7 @@ from lum_app.config import AppConfig
 from lum_app.desktop.data_model_dialogs import (
     BindingDialog, CommonFieldDialog, HistoryDialog, MatchDialog, RULE_LABELS,
 )
+from lum_app.analysis.workspace.tables import TABLES, TableRef
 from lum_app.desktop.workers import FunctionWorker
 from lum_app.paths import RootLayout
 from lum_app.storage.catalog import RunCatalog
@@ -49,32 +50,6 @@ class _GridComboBox(QComboBox):
         event.ignore()
 
 
-@dataclass(frozen=True)
-class TableRef:
-    group: str
-    dataset: str
-    label: str
-
-
-TABLES: tuple[TableRef, ...] = (
-    TableRef('monthly_summary', 'production', 'Ekran 1 · Aylık Üretim'),
-    TableRef('monthly_summary', 'consumption', 'Ekran 1 · Aylık Tüketim'),
-    TableRef('monthly_summary', 'irregularity', 'Ekran 1 · Usulsüzlük'),
-    TableRef('monthly_summary', 'tax_groups', 'Ekran 1 · VKN/Grup Listesi'),
-    TableRef('monthly_summary', 'errors', 'Ekran 1 · Hatalar'),
-    TableRef('approved_meter', 'approved_meter', 'Ekran 2 · Onaylı Sayaç (ham)'),
-    TableRef('approved_meter', 'approved_meter_normalized', 'Ekran 2 · Onaylı Sayaç (normalize)'),
-    TableRef('approved_meter', 'input_rejects', 'Ekran 2 · Reddedilen Girdiler'),
-    TableRef('approved_meter', 'errors', 'Ekran 2 · Hatalar'),
-    TableRef('hourly_detail', 'production', 'Ekran 4 · Saatlik Üretim'),
-    TableRef('hourly_detail', 'consumption', 'Ekran 4 · Saatlik Tüketim'),
-    TableRef('hourly_detail', 'errors', 'Ekran 4 · Hatalar'),
-    TableRef('approved_meter_hourly_other', 'meter_hourly', 'Ekran 5 · Onaylı Sayaç Saatlik'),
-    TableRef('approved_meter_hourly', 'meter_hourly', 'Ekran 5 · Onaylı Sayaç Saatlik (seçili sayaçlar)'),
-    TableRef('approved_meter_hourly_other', 'errors', 'Ekran 5 · Hatalar'),
-    TableRef('approved_meter_phase_hourly', 'meter_hourly', 'Ekran 6 · Üç Zamanlı'),
-    TableRef('approved_meter_phase_hourly', 'errors', 'Ekran 6 · Hatalar'),
-)
 
 ROLE_LABELS = {'': '—', 'dimension': 'Boyut', 'measure': 'Ölçü', 'time': 'Zaman',
                'text': 'Metin/Not', 'technical': 'Teknik (gizli)'}
@@ -199,8 +174,13 @@ class DataModelPage(QWidget):
         self.add_field_button = QPushButton('Ekle…')
         self.edit_field_button = QPushButton('Düzenle…')
         self.delete_field_button = QPushButton('Sil')
+        self.meter_cards_button = QPushButton('Sayaç kartı…')
+        self.meter_cards_button.setToolTip('Okuyan kurum, perakende, tesis grubu gibi dönemlik sayaç '
+                                           'bilgisinin hangi tablolardan alınacağı (öncelik sırasıyla)')
+        self.meter_cards_button.clicked.connect(self._ask_meter_cards)
         field_buttons = QHBoxLayout()
-        for widget in (self.add_field_button, self.edit_field_button, self.delete_field_button):
+        for widget in (self.add_field_button, self.edit_field_button, self.delete_field_button,
+                       self.meter_cards_button):
             field_buttons.addWidget(widget)
         field_buttons.addStretch(1)
         fields_page = QWidget()
@@ -221,6 +201,10 @@ class DataModelPage(QWidget):
 
         self.save_button = QPushButton('Kaydet')
         self.match_button = QPushButton('Eşleşme kontrolü…')
+        self.last_match_button = QPushButton('Son sonucu göster')
+        self.last_match_button.setEnabled(False)
+        self.last_match_button.clicked.connect(
+            lambda: QMessageBox.information(self, 'Eşleşme kontrolü', self.last_match_text))
         self.refresh_button = QPushButton('Yenile')
         self.status_label = QLabel('Veri modeli yükleniyor…')
         self.status_label.setWordWrap(True)
@@ -228,6 +212,7 @@ class DataModelPage(QWidget):
         bottom.addWidget(self.status_label, 1)
         bottom.addWidget(self.refresh_button)
         bottom.addWidget(self.match_button)
+        bottom.addWidget(self.last_match_button)
         bottom.addWidget(self.save_button)
 
         outer = QVBoxLayout(self)
@@ -474,6 +459,24 @@ class DataModelPage(QWidget):
                 return 'conflict', str(exc)
         self._start(work, self._fields_saved)
 
+    def _ask_meter_cards(self) -> None:
+        from lum_app.desktop.data_model_dialogs import MeterCardDialog
+        current = self.field_store.meter_cards(self.fields_snapshot)
+        dialog = MeterCardDialog([(t.group, t.dataset, t.label) for t in TABLES], current, self)
+        if dialog.exec():
+            self.save_meter_cards(dialog.tables())
+
+    def save_meter_cards(self, tables) -> None:
+        expected = int(self.fields_snapshot['revision'])
+        tables = [tuple(t) for t in tables]
+
+        def work():
+            try:
+                return 'ok', self.field_store.set_meter_cards(tables, expected_revision=expected)
+            except CommonFieldConflict as exc:
+                return 'conflict', str(exc)
+        self._start(work, self._fields_saved)
+
     def delete_common_field(self, key: str) -> None:
         expected = int(self.fields_snapshot['revision'])
 
@@ -697,4 +700,8 @@ class DataModelPage(QWidget):
         self.last_match_text = str(text)
         if self._match_dialog is not None:
             self._match_dialog.show_result(self.last_match_text)
-        self.status_label.setText('Eşleşme kontrolü tamamlandı.')
+        self.last_match_button.setEnabled(bool(self.last_match_text))
+        lines = self.last_match_text.splitlines()
+        first = next((l for l in lines if l.startswith('eşleşen')), lines[0] if lines else '')
+        # The result stays reachable after the dialog closes (18.12 report).
+        self.status_label.setText(f'Eşleşme kontrolü tamamlandı: {first}'.rstrip(': '))

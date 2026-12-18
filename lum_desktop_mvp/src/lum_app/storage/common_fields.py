@@ -101,6 +101,11 @@ def validate_field(field: CommonField) -> CommonField:
                        field.description.strip())
 
 
+# v0.1.48 meter card: tables whose per-period meter properties (reading company,
+# retail company, facility group …) other tables may borrow, in priority order.
+DEFAULT_METER_CARDS = (('monthly_summary', 'consumption'), ('monthly_summary', 'production'))
+
+
 def _defaults_snapshot() -> dict[str, Any]:
     return {'schema_version': 1, 'revision': 0,
             'fields': {f.key: _to_record(f) for f in DEFAULT_FIELDS}, 'history': []}
@@ -125,6 +130,11 @@ class CommonFieldStore:
                 or not isinstance(snapshot.get('history'), list)
                 or len(snapshot['history']) != snapshot['revision']):
             raise CommonFieldError('Ortak alan dosyasının yapısı geçersiz')
+        cards = snapshot.get('meter_cards')
+        if cards is not None and (not isinstance(cards, list) or not all(
+                isinstance(c, list) and len(c) == 2 and all(isinstance(x, str) for x in c)
+                for c in cards)):
+            raise CommonFieldError('Ortak alan dosyasında sayaç kartı listesi bozuk')
         try:
             for key, record in snapshot['fields'].items():
                 validate_field(_from_record(key, record))
@@ -172,3 +182,32 @@ class CommonFieldStore:
     def delete(self, key: str, *, expected_revision: int,
                actor: str | None = None) -> dict[str, Any]:
         return self._change(key, None, expected_revision=expected_revision, actor=actor)
+
+    @staticmethod
+    def meter_cards(snapshot: dict[str, Any]) -> list[tuple[str, str]]:
+        cards = snapshot.get('meter_cards')
+        if cards is None:
+            return list(DEFAULT_METER_CARDS)
+        return [(str(g), str(d)) for g, d in cards]
+
+    def set_meter_cards(self, tables, *, expected_revision: int,
+                        actor: str | None = None) -> dict[str, Any]:
+        new = [[str(g), str(d)] for g, d in tables]
+        with guard_file(self.guard_path, timeout_seconds=15.0):
+            snapshot = self.read()
+            if type(expected_revision) is not int or snapshot['revision'] != expected_revision:
+                raise CommonFieldConflict(
+                    f"Ortak alanlar değişti (şu an {snapshot['revision']}, beklenen "
+                    f"{expected_revision}); yenileyip tekrar deneyin")
+            before = [list(c) for c in self.meter_cards(snapshot)]
+            snapshot['meter_cards'] = new
+            revision = snapshot['revision'] + 1
+            snapshot['revision'] = revision
+            snapshot['history'].append({
+                'revision': revision, 'timestamp': datetime.now(timezone.utc).isoformat(),
+                'actor': (actor if actor is not None else getpass.getuser()) or 'unknown',
+                'action': 'meter_cards', 'key': '', 'before': before, 'after': new,
+            })
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_json(self.path, snapshot)
+            return snapshot

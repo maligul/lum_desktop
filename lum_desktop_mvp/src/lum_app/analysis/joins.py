@@ -120,7 +120,10 @@ def key_sql(reference: str, data_type: str, rule: str) -> str:
     if rule == 'day':
         return f'CAST({time} AS DATE)'
     if rule == 'month':
-        return f"strftime({time}, '%Y-%m')"
+        # Period text 'YYYY-MM' (_lum_period) is not a timestamp: keep it as is.
+        text = f"trim(CAST({reference} AS VARCHAR))"
+        return (f"CASE WHEN regexp_full_match({text}, '[0-9]{{4}}-[0-9]{{2}}') THEN {text} "
+                f"ELSE strftime({time}, '%Y-%m') END")
     raise FormulaError(f'Bilinmeyen anahtar kuralı: {rule}')
 
 
