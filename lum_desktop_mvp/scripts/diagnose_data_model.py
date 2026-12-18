@@ -45,7 +45,7 @@ def _suspicious(entry: dict[str, Any]) -> list[str]:
         found.append(f"rol 'measure' ama anlamsal tür {semantic!r}")
     if role and role != 'measure' and aggregation in _NUMERIC_AGGREGATIONS:
         found.append(f"rol {role!r} ama toplama {aggregation!r}")
-    return found
+    return list(dict.fromkeys(found))
 
 
 def _short(value: Any, limit: int = 40) -> str:

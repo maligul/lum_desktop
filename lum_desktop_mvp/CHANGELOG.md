@@ -18,6 +18,11 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.46.post3 — 2026-12-18 (EIC kuralı sıkılaştırıldı)
+
+- **EIC kuralı** artık yalnızca geçerli EIC biçimini kabul eder: `40` + harf + 13 karakter (toplam 16). 18.12 eşleşme raporunda `4000799438` gibi 10 haneli tesisat numaraları "40 ile başladığı" için EIC sayılıyordu (üretimde "yalnız solda" 462 değerin kaynağı). Kural adı aynı kaldığı için kayıtlı bağlar değişmeden yeni davranışı kullanır.
+- Tanı raporunda aynı şüpheli neden bir sütun için iki kez yazılmıyor.
+
 ## 0.1.46.post2 — 2026-12-17 (Veri Modeli: fare tekerleği hatası)
 
 - **Hata düzeltmesi:** Veri Modeli ızgarasında fare tekerleği, imlecin altındaki rol / anlamsal tür / toplama listesinin değerini değiştiriyordu; ızgarayı kaydırmak fark edilmeden tanımları bozuyordu. Listeler artık tekerleği yok sayar, tekerlek ızgarayı kaydırır.

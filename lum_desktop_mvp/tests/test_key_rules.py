@@ -52,3 +52,10 @@ def test_eic_rule_keeps_only_values_starting_with_40():
     assert _apply('eic', 'VARCHAR', values) == [
         '40Z000000012345K', '40Z000000012345K', None, None, None, None]
     assert _apply('eic', 'BIGINT', [1234567]) == [None]
+
+
+def test_eic_rule_rejects_installation_numbers_that_start_with_40():
+    """18.12 match report: 10-digit installation numbers 4000799438… passed as EIC."""
+    values = ['4000799438', '40Z000000012345K', '40X0000000000777', '40Z00000001234', '40ZETSO']
+    assert _apply('eic', 'VARCHAR', values) == [
+        None, '40Z000000012345K', '40X0000000000777', None, None]

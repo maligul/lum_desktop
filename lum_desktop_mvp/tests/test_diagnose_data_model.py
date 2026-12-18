@@ -70,3 +70,14 @@ def test_summary_flags_inconsistent_role_semantic_aggregation(tmp_path):
     assert "approved_meter/approved_meter.meterName: rol 'time' ama anlamsal tür 'price'" in section
     assert "approved_meter/approved_meter.city.key: rol 'dimension' ama toplama 'sum'" in section
     assert 'withdrawal' not in section
+
+
+def test_suspicious_reasons_are_not_repeated(tmp_path):
+    layout = RootLayout(tmp_path / 'root')
+    layout.ensure()
+    ColumnDictionaryStore(layout).upsert_many([
+        ('approved_meter', 'approved_meter', 'withdrawal',
+         {'display_name': 'Çekiş', 'role': 'time', 'semantic_type': 'measure'}),
+    ], expected_revision=0)
+    text = '\n'.join(module.summarize(layout))
+    assert text.count("withdrawal: rol 'time' ama anlamsal tür 'measure'") == 1

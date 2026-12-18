@@ -102,8 +102,11 @@ def key_sql(reference: str, data_type: str, rule: str) -> str:
     if rule == 'eic':
         # Mixed columns (uniqueId) hold an EIC or an installation number; only
         # values starting with 40 are EICs, the rest get no key and never match.
+        # An EIC is 16 characters: office code 40, a type letter (Z, X, W …)
+        # and 13 more; 10-digit installation numbers like 4000799438 also
+        # start with 40 and must not pass (18.12 match report).
         eic = f"upper(trim(CAST({reference} AS VARCHAR)))"
-        return f"CASE WHEN starts_with({eic}, '40') THEN {eic} END"
+        return f"CASE WHEN regexp_full_match({eic}, '40[A-Z][0-9A-Z-]{{13}}') THEN {eic} END"
     if rule == 'eic_to_meter_id':
         # EIC: drop the 4-char prefix (40Z, 40X, 40Z1 …), leading zeros and the
         # check character; anything that is not then all digits is no meter id.
