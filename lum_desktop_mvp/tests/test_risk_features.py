@@ -99,7 +99,9 @@ def test_hourly_stats_per_meter(env):
     assert a['cv'] == pytest.approx(a['std_kwh'] / a['avg_kwh'])
     assert a['zero_hour_ratio'] == pytest.approx(8 / 34)          # solar: day hours only
     b = rows['77']
-    assert (b['std_kwh'], b['zero_hour_ratio'], b['mean_abs_change']) == (0.0, 0.0, 0.0)
+    assert (b['std_kwh'], b['zero_hour_ratio']) == (0.0, 0.0)
+    # 21.12: no window function (it held every hourly row in memory); filled in v0.1.50 if needed
+    assert b['mean_abs_change'] is None
 
 
 def test_night_hours_and_share(env):
@@ -155,3 +157,18 @@ def test_monthly_totals_skips_unfetched_months(env):
     assert table.num_rows == 3 and table.schema.field('kind').type == 'string'
     empty = monthly_totals('consumption', ('2025-01',), **env)
     assert empty.num_rows == 0 and empty.schema.field('meter').type == 'string'
+
+
+def test_latest_per_source_does_not_materialize_the_month(tmp_path):
+    """21.12: the CTE was materialized → a whole hourly month (all columns) held in memory."""
+    import duckdb
+    from lum_app.storage.query import QueryEngine
+    path = tmp_path / 'h.parquet'
+    duckdb.sql(f"COPY (SELECT 's' AS _lum_source_id, TIMESTAMP '2026-12-01' AS _lum_extracted_at, "
+               f"1 AS v) TO '{path}'")
+    engine = QueryEngine(threads=1)
+    sql = engine.latest_per_source(f"SELECT * FROM read_parquet('{path}')")
+    with engine.connect() as connection:
+        plan = '\n'.join(row[1] for row in connection.execute(f'EXPLAIN SELECT sum(v) FROM ({sql})').fetchall())
+        assert connection.execute(f'SELECT sum(v) FROM ({sql})').fetchone()[0] == 1
+    assert 'CTE_SCAN' not in plan.upper()

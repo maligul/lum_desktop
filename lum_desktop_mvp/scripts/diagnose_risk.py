@@ -23,10 +23,11 @@ import sys
 import time
 
 
-def summarize(layout, config, period: str | None, *, run: bool) -> list[str]:
+def summarize(layout, config, period: str | None, *, run: bool, echo=None,
+              timeout_s: float = 900.0) -> list[str]:
     from lum_app.analysis.workspace.fields import periods_with_data
     from lum_app.risk.checks import CHECKS, _query
-    from lum_app.risk.features import _Source, _meter, build_period_features, monthly_totals
+    from lum_app.risk.features import _Source, _arrow, _meter, build_period_features, monthly_totals
     from lum_app.storage.catalog import RunCatalog
     from lum_app.storage.column_dictionary import ColumnDictionaryStore
     from lum_app.storage.common_fields import CommonFieldStore
@@ -39,10 +40,11 @@ def summarize(layout, config, period: str | None, *, run: bool) -> list[str]:
     common = store.fields(store.read())
     periods = periods_with_data(catalog)
     period = period or (periods[0] if periods else None)
-    lines = [f'LUM risk tanisi {datetime.now().isoformat(timespec="seconds")}',
-             f'dönem {period or "(veri yok)"}']
+    lines = _Lines(echo)
+    lines += [f'LUM risk tanisi {datetime.now().isoformat(timespec="seconds")}',
+              f'dönem {period or "(veri yok)"}']
     if period is None:
-        return lines
+        return list(lines)
     engine = QueryEngine(threads=config.desktop.query_threads)
     args = (catalog, engine, config, snapshot, common)
     solar = {str(v).strip().lower() for v in risk.solar_source_types}
@@ -96,17 +98,34 @@ def summarize(layout, config, period: str | None, *, run: bool) -> list[str]:
         lines.append(f'Bölge (Ekran 2): {found}/{total} üretim sayacında var')
 
     if run:
-        lines += ['', '== Deneme (değişken tablosu + kontroller) ==']
-        cancel = QueryCancel()
+        lines += ['', '== Deneme (değişken tablosu + kontroller) ==',
+                  f'(her adım en fazla {timeout_s / 60:.0f} dk; aşan adım "zaman aşımı" yazar ve atlanır)']
+        hourly = {k: _Source(('hourly_detail', k), (period,), *args) for k in ('production', 'consumption')}
+        for kind, src in hourly.items():
+            if src.ok:
+                result = _timed(lambda c, s=src: _arrow(engine, f'SELECT count(*) AS n FROM ({s.sql})', c),
+                                timeout_s)
+                count = 'zaman aşımı' if result is None else f'{result.to_pylist()[0]["n"]:,}'.replace(',', '.')
+                lines.append(f'Ekran 4 satır sayısı: {kind} {count}')
         common_args = dict(run_catalog=catalog, engine=engine, config=config, snapshot=snapshot,
                            common_fields=common, layout=layout, lease=False)
-        started = time.perf_counter()
-        tables = [build_period_features(kind, period, cancel=cancel, **common_args)
-                  for kind in ('production', 'consumption')]
         import pyarrow as pa
-        features = pa.concat_tables([t for t in tables if t.num_rows] or tables[:1],
-                                    promote_options='permissive')
-        lines.append(f'değişkenler: {features.num_rows} satır · {time.perf_counter() - started:.1f} sn')
+        tables = []
+        for kind in ('production', 'consumption'):
+            lines.append(f'{kind}: değişkenler hesaplanıyor…')
+            started = time.perf_counter()
+            table = _timed(lambda cancel, k=kind: build_period_features(k, period, cancel=cancel,
+                                                                         **common_args), timeout_s)
+            if table is None:
+                lines.append(f'{kind}: zaman aşımı ({timeout_s / 60:.0f} dk)')
+                continue
+            lines.append(f'{kind}: {table.num_rows} sayaç · {time.perf_counter() - started:.1f} sn')
+            if table.num_rows:
+                tables.append(table)
+        if not tables:
+            lines.append('değişken tablosu yok; kontroller atlandı')
+            return list(lines)
+        features = pa.concat_tables(tables, promote_options='permissive')
         counts = {r['kind']: (r['n'], r['short']) for r in _query(engine, {'f': features}, (
             f'SELECT kind, count(*) AS n, count(*) FILTER (WHERE hours < {int(risk.min_hours)}) AS short '
             'FROM f WHERE kind IS NOT NULL GROUP BY kind')).to_pylist()}
@@ -122,7 +141,41 @@ def summarize(layout, config, period: str | None, *, run: bool) -> list[str]:
             extra = ', '.join(f'{a}={b}' for a, b in skips.items() if b)
             lines.append(f'{key} {title}: {found.num_rows} bulgu · {time.perf_counter() - started:.1f} sn'
                          + (f' · atlanan: {extra}' if extra else ''))
-    return lines
+    return list(lines)
+
+
+class _Lines(list):
+    """A list that also prints each line as it is added (so a slow step shows where it is)."""
+
+    def __init__(self, echo=None) -> None:
+        super().__init__()
+        self._echo = echo
+
+    def append(self, line) -> None:
+        super().append(line)
+        if self._echo is not None:
+            self._echo(line)
+
+    def __iadd__(self, other):
+        for line in other:
+            self.append(line)
+        return self
+
+
+def _timed(function, timeout_s: float):
+    """Run function(cancel) and cancel it after timeout_s; None on timeout."""
+    import threading
+    from lum_app.errors import QueryCancelledError
+    from lum_app.storage.query import QueryCancel
+    cancel = QueryCancel()
+    timer = threading.Timer(max(0.0, timeout_s), cancel.cancel)
+    timer.start()
+    try:
+        return function(cancel)
+    except QueryCancelledError:
+        return None
+    finally:
+        timer.cancel()
 
 
 def _shift(period: str, months: int) -> str:
@@ -135,6 +188,8 @@ def main() -> int:
     parser.add_argument('--config', default='config.toml')
     parser.add_argument('--period', default=None)
     parser.add_argument('--run', action='store_true', help='tek dönem değişken + kontrol denemesi')
+    parser.add_argument('--timeout-min', type=float, default=15.0,
+                        help='--run adımlarında adım başına en fazla dakika (varsayılan 15)')
     parser.add_argument('--output-dir', default='lum_health_reports')
     args = parser.parse_args()
     src = Path(__file__).resolve().parents[1] / 'src'
@@ -145,12 +200,16 @@ def main() -> int:
 
     config = load_config(args.config)
     layout = RootLayout(config.common_root)
-    lines = summarize(layout, config, args.period, run=args.run)
+    started = time.perf_counter()
+
+    def echo(line):
+        print(f'[{time.perf_counter() - started:6.0f} sn] {line}', flush=True)
+    lines = summarize(layout, config, args.period, run=args.run, echo=echo,
+                      timeout_s=args.timeout_min * 60)
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
     target = output / f'lum_risk_{datetime.now():%Y%m%d_%H%M%S}.txt'
     target.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    print('\n'.join(lines))
     print(f'\nRapor: {target}')
     return 0
 

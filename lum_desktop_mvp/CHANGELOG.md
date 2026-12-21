@@ -18,6 +18,16 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.49.post2 — 2026-12-21 (Saatlik okuma: ay tamamen belleğe alınmasın)
+
+- **Kök neden düzeltmesi:** Saatlik tablolarda "her kaynağın en son çekimi" görünümü (`latest_per_source`), DuckDB'nin ortak alt sorguyu önce **bütünüyle belleğe almasına** yol açıyordu. Bir aylık Ekran 4 için bu, yaklaşık 66 milyon satırın bütün sütunları demek. 21.12'de risk tanısında satır sayımı bile 15 dakikada bitmedi. Alt sorgu artık `NOT MATERIALIZED`: her sorgu dosyalardan yalnız gereken sütunları okur. Bu düzeltme saatlik ekranları (Ekran 4/5), Analiz ve Risk Analizi'ni de hızlandırır. Regresyon testi eklendi.
+- Yeni salt okunur tanı: `scripts/diagnose_read_speed.py`. Bir dönemin tabloları için çekim, dosya, boyut ve satır sayısını, ardından süre sınırlı dört okuma adımını ve tahmini MB/sn değerini yazar.
+
+## 0.1.49.post1 — 2026-12-21 (Risk tanısı/hesabı takılmasın)
+
+- Değişken tablosu artık pencere fonksiyonu kullanmıyor. Saatten saate değişim (`lag`), bir aylık ~66 M saatlik satırın tamamını sıralayıp bellekte tutmayı gerektiriyordu. 21.12'de `diagnose_risk.py --run` 2 saatte bitmedi. Hesap artık yalnız gruplama: `mean_abs_change` sütunu boş kalıyor; Faz 1 kontrollerinin hiçbiri onu kullanmıyor.
+- `diagnose_risk.py` her satırı üretildiği anda, geçen süreyle birlikte yazar. `--run` adımlarının her biri en fazla `--timeout-min` dakika sürer (varsayılan 15); süreyi aşan adım "zaman aşımı" yazar ve atlanır. İlk adım Ekran 4 satır sayısıdır.
+
 ## 0.1.49 — 2026-12-21 (Risk Analizi Faz 1)
 
 Tasarım: `docs/superpowers/specs/2026-12-21-lum-risk-analysis-design.md` · Plan: `docs/superpowers/plans/2026-12-21-lum-v0149-risk-analysis-phase1.md`.

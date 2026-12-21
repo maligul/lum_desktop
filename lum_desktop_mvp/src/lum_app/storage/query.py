@@ -435,7 +435,7 @@ class QueryEngine:
             missing = ", ".join(sorted(required - names))
             raise ConfigurationError(f"Güncel görünüm için eksik teknik sütun: {missing}")
         latest_sql = f"""
-            WITH _raw AS ({raw_source_sql}),
+            WITH _raw AS NOT MATERIALIZED ({raw_source_sql}),
             _latest AS (
                 SELECT _lum_source_id, MAX(_lum_extracted_at) AS _lum_latest_at
                 FROM _raw

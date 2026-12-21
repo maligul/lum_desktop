@@ -29,3 +29,15 @@ def test_diagnose_risk_readonly_and_sections(env, tmp_path):
     assert 'Bölge (Ekran 2): 1/2 üretim sayacında var' in text
     assert "500 saatten az: üretim 2/2" in text
     assert 'K1 Gece güneş üretimi: 0 bulgu' in text
+
+
+def test_diagnose_risk_streams_lines_and_times_out(env, tmp_path):
+    layout, config = env['layout'], env['config']
+    changes = [(g, d, c, e) for g, ds in _snapshot()['entries'].items() for d, cols in ds.items()
+               for c, e in cols.items()]
+    ColumnDictionaryStore(layout).upsert_many(changes, expected_revision=0)
+    seen = []
+    lines = module.summarize(layout, config, None, run=True, echo=seen.append, timeout_s=0)
+    assert seen == lines                                     # every line printed as it is produced
+    assert any('zaman aşımı' in line for line in lines)
+    assert any(line.startswith('Ekran 4 satır sayısı:') for line in lines)

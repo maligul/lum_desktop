@@ -158,7 +158,7 @@ def build_period_features(kind: str, period: str, *, run_catalog, engine, config
         CAST({_null(hourly.label('reading_company'))} AS VARCHAR) AS reading_company_name,
         CAST({_null(source_raw)} AS VARCHAR) AS source_raw,
         TRY_CAST({_null(hourly_power)} AS DOUBLE) AS power,
-        TRY_CAST({value} AS DOUBLE) AS v, {time} AS t, hour({time}) AS hh
+        TRY_CAST({value} AS DOUBLE) AS v, hour({time}) AS hh
       FROM ({hourly.sql}) AS src'''
 
     monthly_join = ''
@@ -196,8 +196,9 @@ def build_period_features(kind: str, period: str, *, run_catalog, engine, config
 
     sql = f'''
 WITH h AS ({rows}),
-d AS (SELECT *, abs(v - lag(v) OVER (PARTITION BY meter ORDER BY t)) AS dv FROM h
-      WHERE meter IS NOT NULL AND v IS NOT NULL),
+-- No window function here: a lag() over ~66 M hourly rows a month must sort and hold
+-- them all in memory (21.12: diagnose did not finish in 2 h). Plain hash aggregation only.
+d AS (SELECT * FROM h WHERE meter IS NOT NULL AND v IS NOT NULL),
 f AS (
   SELECT meter, any_value(meter_key) AS meter_key, any_value(vkn) AS vkn,
          any_value(facility_group) AS facility_group, any_value(reading_company) AS reading_company,
@@ -207,7 +208,7 @@ f AS (
          min(v) AS min_kwh, coalesce(stddev_samp(v), 0) AS std_kwh,
          avg(CASE WHEN v = 0 THEN 1.0 ELSE 0.0 END) AS zero_all,
          avg(CASE WHEN hh NOT IN ({night}) THEN (CASE WHEN v = 0 THEN 1.0 ELSE 0.0 END) END) AS zero_day,
-         coalesce(avg(dv), 0) AS mean_abs_change,
+         CAST(NULL AS DOUBLE) AS mean_abs_change,
          count(*) FILTER (WHERE hh IN ({night}) AND v > 0) AS night_hours_positive,
          sum(CASE WHEN hh IN ({night}) THEN v ELSE 0 END) AS night_kwh
   FROM d GROUP BY meter)
