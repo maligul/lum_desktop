@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from lum_app.config import AppConfig
+from lum_app.desktop.screens.risk import RiskPage
 from lum_app.desktop.screens.workspace import WorkspacePage
 from lum_app.desktop.screens.approved_meter import ApprovedMeterPage
 from lum_app.desktop.screens.approved_meter_hourly import (
@@ -55,6 +56,7 @@ class MainWindow(QMainWindow):
         'future_page': ApprovedMeterHourlyPage,
         'phase_hourly_page': ApprovedMeterPhaseHourlyPage,
         'analysis_page': WorkspacePage,
+        'risk_page': RiskPage,
     }
 
     def __init__(self, config: AppConfig, layout: RootLayout) -> None:
@@ -86,6 +88,7 @@ class MainWindow(QMainWindow):
             ('5- Onaylı Sayaç Verileri- Saatlik', 'future_page'),
             ('6- Tek/Üç Zamanlı Sayaç Detay', 'phase_hourly_page'),
             ('7  Analiz', 'analysis_page'),
+            ('8  Risk Analizi', 'risk_page'),
             ('Çöp Kutusu', 'trash_page'),
             ('Veri Modeli', 'column_dictionary_page'),
         ])

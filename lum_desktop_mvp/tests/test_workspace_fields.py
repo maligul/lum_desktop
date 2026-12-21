@@ -104,3 +104,18 @@ def test_load_columns_from_manifests(tmp_path):
     columns = load_columns(RunCatalog(layout))
     assert columns[PROD]['supply'] == 'DOUBLE'
     assert CONS not in columns
+
+
+def test_periods_with_data_skips_empty_runs(tmp_path):
+    """21.12 diagnose: a 2027-09 run with no rows became the default period."""
+    from lum_app.analysis.workspace.fields import periods_with_data
+    catalog_module.reset_manifest_cache()
+    layout = RootLayout(tmp_path / 'root')
+    layout.ensure()
+    store = RunStore(layout, 'monthly_summary', '2026-11')
+    store.commit_batch({'production': [{'_lum_source_id': 's', 'supply': 1.0}]},
+                       [{'dataset': 'production', 'source_id': 's', 'status': 'success'}], batch_name='b')
+    store.finish()
+    empty = RunStore(layout, 'monthly_summary', '2027-09')
+    empty.finish()
+    assert periods_with_data(RunCatalog(layout)) == ['2026-11']

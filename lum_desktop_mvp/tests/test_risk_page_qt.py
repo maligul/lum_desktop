@@ -1,0 +1,120 @@
+"""v0.1.49 T5: 8 Risk Analizi page (offscreen)."""
+import time
+
+import pytest
+
+pytest.importorskip('PySide6')
+from PySide6.QtWidgets import QApplication
+
+from lum_app.storage.column_dictionary import ColumnDictionaryStore
+from test_risk_features import A, _snapshot, env as features_env  # noqa: F401
+
+
+def _wait(app, condition, seconds=20):
+    limit = time.monotonic() + seconds
+    while time.monotonic() < limit:
+        app.processEvents()
+        if condition():
+            return
+        time.sleep(0.01)
+    raise AssertionError('timeout')
+
+
+@pytest.fixture
+def env(features_env, tmp_path):
+    app = QApplication.instance() or QApplication([])
+    layout = features_env['layout']
+    changes = [(g, d, c, {k: v for k, v in e.items() if k != 'data_type'})
+               for g, ds in _snapshot()['entries'].items() for d, cols in ds.items() for c, e in cols.items()]
+    ColumnDictionaryStore(layout).upsert_many(changes, expected_revision=0)
+    config = features_env['config']
+    config.paths.common_root_dir = str(layout.root)
+    config.paths.local_cache_dir = str(tmp_path / 'cache')
+    config.risk.night_min_hours = 1
+    from lum_app.desktop.screens.risk import RiskPage
+    page = RiskPage(config, layout)
+    _wait(app, lambda: page.ready)
+    yield app, page
+    page.cancel()
+    page.close()
+
+
+def _run(app, page):
+    page.run()
+    _wait(app, lambda: not page.busy)
+
+
+def test_page_runs_and_lists_facilities(env):
+    app, page = env
+    assert page.periods() == ['2026-11', '2026-10']
+    page.set_range('2026-11', '2026-11')
+    page.set_kinds(('production',))
+    _run(app, page)
+    assert page.current.status == 'tamam'
+    meters = [r['meter'] for r in page.risk_rows]
+    assert meters[0] == A and page.risk_table.rowCount() == 2
+    assert 'K1' in page.risk_table.item(0, page.RISK_HEADERS.index('Tetiklenen')).text()
+
+
+def test_page_reason_pane_and_chart(env):
+    app, page = env
+    page.set_range('2026-11', '2026-11')
+    page.set_kinds(('production',))
+    _run(app, page)
+    page.select_facility('production', A)
+    _wait(app, lambda: page.chart.series_names())
+    assert 'K1: Gece 22–05 arası 1 saat veriş' in page.detail.toPlainText()
+    assert page.chart.categories() == ['2026-11']
+
+
+def test_page_excel_export(env, tmp_path):
+    app, page = env
+    page.set_range('2026-11', '2026-11')
+    _run(app, page)
+    page.export_excel(tmp_path / 'r.xlsx')
+    _wait(app, lambda: not page.busy)
+    assert (tmp_path / 'r.xlsx').stat().st_size > 1000
+
+
+def test_page_reopens_previous_result(env):
+    app, page = env
+    page.set_range('2026-11', '2026-11')
+    _run(app, page)
+    first = page.current.result_id
+    page.clear_result()
+    assert page.risk_rows == []
+    page.open_result(first)
+    _wait(app, lambda: not page.busy)
+    assert page.current.result_id == first and page.risk_rows
+    assert [r.result_id for r in page.previous_runs()] == [first]
+
+
+def test_weights_spinbox_ignores_wheel_and_changes_settings(env):
+    app, page = env
+    spin = page.weight_spin('K1')
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    before = spin.value()
+    QApplication.sendEvent(spin, QWheelEvent(QPointF(2, 2), QPointF(2, 2), QPoint(0, 0), QPoint(0, 120),
+                                             Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False))
+    assert spin.value() == before
+    spin.setValue(7)
+    assert page.run_settings().weights['K1'] == 7.0
+
+
+def test_main_window_has_risk_page(tmp_path):
+    app = QApplication.instance() or QApplication([])
+    from lum_app.config import AppConfig
+    from lum_app.desktop.main_window import MainWindow
+    from lum_app.desktop.screens.risk import RiskPage
+    from lum_app.paths import RootLayout
+    layout = RootLayout(tmp_path / 'root')
+    layout.ensure()
+    config = AppConfig()
+    config.paths.common_root_dir = str(layout.root)
+    config.paths.local_cache_dir = str(tmp_path / 'cache')
+    window = MainWindow(config, layout)
+    assert window._PAGE_CLASSES['risk_page'] is RiskPage
+    labels = [window.navigation.item(i).text() for i in range(window.navigation.count())]
+    assert labels.index('8  Risk Analizi') == labels.index('7  Analiz') + 1
+    window.close()

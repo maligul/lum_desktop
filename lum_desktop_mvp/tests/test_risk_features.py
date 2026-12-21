@@ -1,0 +1,157 @@
+"""v0.1.49 T2: meter-month feature table from Ekran 4 (+ Ekran 1 power, Ekran 2 region)."""
+import threading
+
+import pytest
+
+from lum_app.config import AppConfig
+from lum_app.errors import QueryCancelledError
+from lum_app.etl.run_store import RunStore
+from lum_app.paths import RootLayout
+from lum_app.risk.features import FEATURE_COLUMNS, build_period_features, monthly_totals
+from lum_app.storage import catalog as catalog_module
+from lum_app.storage.catalog import RunCatalog
+from lum_app.storage.common_fields import DEFAULT_FIELDS
+from lum_app.storage.dictionary_proposals import proposal_for
+from lum_app.storage.query import QueryCancel, QueryEngine
+
+FIELDS = {f.key: f for f in DEFAULT_FIELDS}
+TABLES = [('hourly_detail', 'production'), ('hourly_detail', 'consumption'),
+          ('monthly_summary', 'production'), ('monthly_summary', 'consumption'),
+          ('approved_meter', 'approved_meter')]
+A, C = '40Z000000000001A', '40Z000000000003C'
+
+
+def _snapshot():
+    entries = {}
+    for group, dataset in TABLES:
+        entries.setdefault(group, {})[dataset] = {
+            column: proposal_for(group, dataset, column)
+            for column in _columns(group, dataset)}
+    return {'entries': entries}
+
+
+def _columns(group, dataset):
+    from lum_app.storage.dictionary_proposals import PROPOSALS
+    return list(PROPOSALS[group][dataset])
+
+
+def _run(layout, group, dataset, rows, period='2026-11'):
+    store = RunStore(layout, group, period)
+    store.commit_batch({dataset: [{'_lum_source_id': 's', **r} for r in rows]},
+                       [{'dataset': dataset, 'source_id': 's', 'status': 'success'}], batch_name='b')
+    store.finish()
+
+
+def _ts(day, hour):
+    return f'2026-11-{day:02d}T{hour:02d}:00:00+03:00'
+
+
+def _common(meter_id, unique, source, power):
+    return {'meterReadingCompanyId': 10, 'meterReadingCompany': 'Alfa', 'taxNo': '0123456789',
+            'groupNo': 1, 'meterId': meter_id, 'uniqueId': unique, 'sourceType': source,
+            'installedPower': power}
+
+
+@pytest.fixture
+def env(tmp_path):
+    catalog_module.reset_manifest_cache()
+    layout = RootLayout(tmp_path / 'root')
+    layout.ensure()
+    production = []
+    for day in (1, 2):
+        for hour in range(24):
+            value_a = 5.0 if 6 <= hour <= 18 else (1.0 if (day, hour) == (1, 22) else 0.0)
+            production.append({**_common(1, A, 'Güneş', 10.0), 'effectiveDate': _ts(day, hour),
+                               'supply': value_a, 'withdrawal': 0.0})
+            production.append({**_common(77, '1234567', 'Rüzgar', None), 'effectiveDate': _ts(day, hour),
+                               'supply': 2.0, 'withdrawal': 0.0})
+    _run(layout, 'hourly_detail', 'production', production)
+    _run(layout, 'hourly_detail', 'consumption', [
+        {'meterReadingCompanyId': 10, 'taxNo': '0123456789', 'groupNo': 2, 'eic': C,
+         'facilityContractPower': 100.0, 'effectiveDate': _ts(1, h), 'withdrawal': 10.0}
+        for h in range(24)])
+    _run(layout, 'monthly_summary', 'production', [
+        {**_common(1, A, 'Güneş', 10.0), 'supply': 131.0},
+        {**_common(77, '1234567', 'Rüzgar', 20.0), 'supply': 96.0}])
+    _run(layout, 'monthly_summary', 'production', [
+        {**_common(1, A, 'Güneş', 10.0), 'supply': 40.0}], period='2026-10')
+    _run(layout, 'approved_meter', 'approved_meter', [
+        {'meterId': '1', 'meterEic': A, 'region': 'Ege', 'city.value': 'İzmir'}])
+    return dict(run_catalog=RunCatalog(layout), engine=QueryEngine(threads=1), config=AppConfig(),
+                snapshot=_snapshot(), common_fields=FIELDS, layout=layout)
+
+
+def _rows(table):
+    rows = table.to_pylist()
+    return {r['meter']: r for r in rows}
+
+
+def test_schema(env):
+    table = build_period_features('production', '2026-11', cancel=QueryCancel(), **env)
+    assert tuple(table.column_names) == FEATURE_COLUMNS
+
+
+def test_hourly_stats_per_meter(env):
+    rows = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))
+    a = rows[A]
+    assert (a['hours'], a['total_kwh'], a['max_kwh'], a['min_kwh']) == (48, 131.0, 5.0, 0.0)
+    assert a['avg_kwh'] == pytest.approx(131 / 48)
+    assert a['cv'] == pytest.approx(a['std_kwh'] / a['avg_kwh'])
+    assert a['zero_hour_ratio'] == pytest.approx(8 / 34)          # solar: day hours only
+    b = rows['77']
+    assert (b['std_kwh'], b['zero_hour_ratio'], b['mean_abs_change']) == (0.0, 0.0, 0.0)
+
+
+def test_night_hours_and_share(env):
+    a = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))[A]
+    assert a['night_hours_positive'] == 1
+    assert a['night_share'] == pytest.approx(1 / 131)
+
+
+def test_capacity_factor_and_per_kw(env):
+    rows = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))
+    assert rows[A]['capacity_factor'] == pytest.approx(131 / (10 * 48))
+    assert rows[A]['per_kw_avg'] == pytest.approx(131 / 48 / 10)
+    assert rows['77']['power_kw'] == 20.0                            # from Ekran 1 monthly
+    assert rows['77']['capacity_factor'] == pytest.approx(0.1)
+
+
+def test_consumption_uses_contract_power(env):
+    c = _rows(build_period_features('consumption', '2026-11', cancel=QueryCancel(), **env))[C]
+    assert (c['power_kw'], c['per_kw_avg'], c['peak_to_power'], c['source_type']) == (100.0, 0.1, 0.1, None)
+
+
+def test_region_join_and_missing_region(env):
+    """[RF-5]"""
+    rows = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))
+    assert (rows[A]['region'], rows[A]['city']) == ('Ege', 'İzmir')
+    assert rows['77']['region'] is None and rows['77']['hours'] == 48
+
+
+def test_meter_key_eic_else_meter_id(env):
+    rows = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))
+    assert rows[A]['meter_key'] == 'eic' and rows['77']['meter_key'] == 'meter_id'
+    assert (rows[A]['reading_company'], rows[A]['reading_company_name']) == ('10', 'Alfa')
+    assert (rows[A]['vkn'], rows[A]['group_no'], rows[A]['facility_group']) == (
+        '0123456789', '1', '0123456789|1')
+    assert rows[A]['source_type'] == 'Güneş'
+
+
+def test_monthly_totals(env):
+    table = monthly_totals('production', ('2026-10', '2026-11'), **env)
+    rows = sorted((r['meter'], r['period'], r['total_kwh']) for r in table.to_pylist())
+    assert rows == [(A, '2026-10', 40.0), (A, '2026-11', 131.0), ('77', '2026-11', 96.0)]
+
+
+def test_cancel_raises(env):
+    cancel = QueryCancel()
+    cancel.cancel()
+    with pytest.raises(QueryCancelledError):
+        build_period_features('production', '2026-11', cancel=cancel, **env)
+
+
+def test_monthly_totals_skips_unfetched_months(env):
+    table = monthly_totals('production', ('2025-11', '2026-10', '2026-11'), **env)
+    assert table.num_rows == 3 and table.schema.field('kind').type == 'string'
+    empty = monthly_totals('consumption', ('2025-01',), **env)
+    assert empty.num_rows == 0 and empty.schema.field('meter').type == 'string'

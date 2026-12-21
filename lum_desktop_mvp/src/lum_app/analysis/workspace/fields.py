@@ -133,3 +133,13 @@ def load_columns(run_catalog, tables: Iterable = TABLES) -> dict[Table, dict[str
         if columns:
             result[(table.group, table.dataset)] = columns
     return result
+
+
+def periods_with_data(run_catalog) -> list[str]:
+    """Periods (newest first) with at least one dataset row; empty runs are ignored."""
+    found: set[str] = set()
+    for run in run_catalog.list_runs():
+        if any(isinstance(meta, dict) and int(meta.get('rows', 0) or 0) > 0
+               for meta in run.datasets.values()):
+            found.add(str(run.period))
+    return sorted(found, reverse=True)

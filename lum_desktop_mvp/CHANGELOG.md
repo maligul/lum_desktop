@@ -18,6 +18,23 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.49 — 2026-12-21 (Risk Analizi Faz 1)
+
+Tasarım: `docs/superpowers/specs/2026-12-21-lum-risk-analysis-design.md` · Plan: `docs/superpowers/plans/2026-12-21-lum-v0149-risk-analysis-phase1.md`.
+
+- Yeni **8 Risk Analizi** ekranı. Dönem aralığı ve tür (üretim/tüketim/ikisi) seçilir, kontrol ağırlıkları ayarlanır, Çalıştır. İlerleme çubuğu; **İptal** hemen durdurur; **Güvenli durdur** çalışan dönemi bitirip durur, biten dönemler "kısmi" sonuç olarak kalır. Önceki sonuçlar yeniden açılır.
+- **Değişken tablosu (sayaç-ay):** Ekran 4 saatlikten ortalama/maks/min/std, değişkenlik, sıfır saat oranı (güneşte gündüz saatleri), saatten saate değişim, gece veriş saati ve payı, kapasite faktörü, kW başına değer, en yüksek saatin güce oranı. Güç eksikse Ekran 1 aylıktan; bölge/şehir Ekran 2'den.
+- **Kontroller:** K1 gece güneş üretimi, K2 akran sapması (kurum × kaynak × bölge; az tesisli grupta daha geniş gruba geçer), K3 dönemsel sıçrama (önceki ay ve geçen yılın aynı ayı), K4 grup içi sapma (VKN + Grup), K7 kurum bazında sayaç/VKN-grup sayısı sıçraması, K8 sıfır saat oranı. Her bulgu Türkçe neden cümlesi taşır.
+- **Risk skoru** 0–100: uygulanabilen kontrollerin ağırlıklı ortalaması (her kontrol için dönemlerdeki en yüksek skor); seviyeler Düşük/Orta/Yüksek/Çok Yüksek. Listede tetiklenen kontroller ve en güçlü üç neden.
+- Sekmeler: Tesis risk listesi (arama; seçilen tesisin nedenleri ve aylık grafiği), VKN-Grup özeti, Kurum bulguları, Bulgular.
+- **Excel:** Genel Özet (ayarlar dahil), Tesis Risk Listesi, Saatlik Anomaliler (gece veriş saatleri), VKN-Grup Analizi, Kurum Bulguları.
+- Ayarlar: `config.example.toml` içinde isteğe bağlı `[risk]` bölümü (eşikler, ağırlıklar, gece saatleri, güneş değerleri, sütun adları); ekrandaki **Ayarlar…** yalnız o çalıştırma için değiştirir.
+- Yeni tanı: `scripts/diagnose_risk.py` (salt okunur): kaynak türü değerleri, güç sütunu doluluğu, bölge kapsaması, `--run` ile tek dönem denemesi.
+
+## 0.1.48.post1 — 2026-12-21 (Boş dönem varsayılan olmasın)
+
+- Analiz ekranı ve `diagnose_analysis.py` artık yalnız **satırı olan** dönemleri listeler; varsayılan dönem, verisi olan en yeni dönemdir. 21.12 tanısında satırsız bir `2027-09` çekimi varsayılan dönem olmuş ve her şey "veri yok" görünmüştü. Tanı, yok sayılan satırsız çekimleri ayrıca yazar.
+
 ## 0.1.48 — 2026-12-18 (Kayıtlı raporlar, grafik, sayaç kartı — BI Faz 3)
 
 Plan: `docs/superpowers/plans/2026-12-18-lum-v0148-reports-charts-card.md`.

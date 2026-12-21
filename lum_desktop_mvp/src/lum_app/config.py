@@ -175,6 +175,49 @@ class DesktopConfig:
     default_excel_export_limit: int = 5_000_000
 
 
+RISK_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8')
+
+
+def _default_weights() -> dict[str, float]:
+    return {'K1': 3.0, 'K2': 2.0, 'K3': 2.0, 'K4': 2.0, 'K7': 1.0, 'K8': 1.0}
+
+
+@dataclass(slots=True)
+class RiskConfig:
+    """v0.1.49 risk analysis settings (optional [risk] section)."""
+    solar_source_types: list[str] = field(default_factory=lambda: ['Güneş'])
+    night_hours: list[int] = field(default_factory=lambda: [22, 23, 0, 1, 2, 3, 4])
+    min_hours: int = 500
+    min_peers: int = 10
+    min_group_meters: int = 3
+    peer_z: float = 3.5
+    group_z: float = 3.0
+    jump_up_ratio: float = 3.0
+    jump_down_ratio: float = 0.75
+    jump_floor_kwh: float = 1000.0
+    count_jump_ratio: float = 0.20
+    count_jump_min: int = 50
+    night_min_hours: int = 3
+    night_min_share: float = 0.01
+    zero_ratio_min: float = 0.5
+    zero_ratio_percentile: float = 0.95
+    weights: dict[str, float] = field(default_factory=_default_weights)
+    levels: list[int] = field(default_factory=lambda: [30, 60, 80])
+    production_value: str = 'supply'
+    consumption_value: str = 'withdrawal'
+    installed_power: str = 'installedPower'
+    contract_power: str = 'facilityContractPower'
+    region_columns: list[str] = field(default_factory=lambda: ['region', 'city.value'])
+
+
+def _risk_config(raw: dict[str, Any]) -> RiskConfig:
+    values = dict(raw)
+    weights = _default_weights()
+    for key, value in dict(values.pop('weights', {}) or {}).items():
+        weights[str(key)] = float(value)
+    return RiskConfig(**values, weights=weights)
+
+
 @dataclass(slots=True)
 class AppConfig:
     paths: PathsConfig = field(default_factory=PathsConfig)
@@ -184,6 +227,7 @@ class AppConfig:
     columns: ColumnsConfig = field(default_factory=ColumnsConfig)
     etl: EtlConfig = field(default_factory=EtlConfig)
     desktop: DesktopConfig = field(default_factory=DesktopConfig)
+    risk: RiskConfig = field(default_factory=RiskConfig)
     config_path: Path | None = None
 
     @property
@@ -324,6 +368,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
             columns=ColumnsConfig(**_section(raw, "columns")),
             etl=EtlConfig(**_section(raw, "etl")),
             desktop=DesktopConfig(**_section(raw, "desktop")),
+            risk=_risk_config(_section(raw, "risk")),
             config_path=selected.resolve(),
         )
     except TypeError as exc:
@@ -338,7 +383,29 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     return config
 
 
+def _validate_risk(risk: RiskConfig) -> None:
+    if not risk.night_hours or any(not isinstance(h, int) or not 0 <= h <= 23
+                                   for h in risk.night_hours):
+        raise ConfigurationError('[risk] night_hours 0–23 arası saatlerden oluşmalı.')
+    for name in ('peer_z', 'group_z', 'jump_up_ratio', 'jump_down_ratio', 'count_jump_ratio',
+                 'night_min_share', 'zero_ratio_min', 'zero_ratio_percentile', 'jump_floor_kwh'):
+        if not float(getattr(risk, name)) > 0:
+            raise ConfigurationError(f'[risk] {name} sıfırdan büyük olmalı.')
+    for name in ('min_hours', 'min_peers', 'min_group_meters', 'count_jump_min', 'night_min_hours'):
+        if int(getattr(risk, name)) < 1:
+            raise ConfigurationError(f'[risk] {name} en az 1 olmalı.')
+    levels = list(risk.levels)
+    if len(levels) != 3 or not 0 < levels[0] < levels[1] < levels[2] < 100:
+        raise ConfigurationError('[risk] levels artan üç eşik olmalı (0–100 arası), ör. [30, 60, 80].')
+    for key, value in risk.weights.items():
+        if key not in RISK_CHECKS:
+            raise ConfigurationError(f'[risk.weights] Bilinmeyen kontrol: {key}')
+        if float(value) < 0:
+            raise ConfigurationError(f'[risk.weights] {key} ağırlık negatif olamaz.')
+
+
 def validate_config(config: AppConfig) -> None:
+    _validate_risk(config.risk)
     if config.auth.token_refresh_minutes >= config.auth.token_valid_minutes:
         raise ConfigurationError(
             "token_refresh_minutes, token_valid_minutes değerinden küçük olmalı."

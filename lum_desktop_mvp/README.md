@@ -1,3 +1,7 @@
+### v0.1.49 — Risk Analizi Faz 1
+
+"8 Risk Analizi" ekranı: sayaç-ay değişken tablosu, 6 açıklanabilir kontrol, 0–100 risk skoru, Excel. Kılavuz: `GUNCELLEME_v0.1.49.md`. Tanı: `scripts/diagnose_risk.py --run`. Tasarım: `docs/superpowers/specs/2026-12-21-lum-risk-analysis-design.md`.
+
 ### v0.1.48 — Kayıtlı raporlar, grafik, sayaç kartı (BI tasarımı Faz 3)
 
 Kılavuz: `GUNCELLEME_v0.1.48.md`. Tanı: `scripts/diagnose_analysis.py --run`.

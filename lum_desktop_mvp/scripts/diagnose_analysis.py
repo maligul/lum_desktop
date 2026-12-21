@@ -44,7 +44,7 @@ def _samples():
 
 
 def summarize(layout, config, period: str | None, *, run: bool) -> list[str]:
-    from lum_app.analysis.workspace.fields import FieldCatalog, load_columns
+    from lum_app.analysis.workspace.fields import FieldCatalog, load_columns, periods_with_data
     from lum_app.analysis.workspace.planner import plan_report
     from lum_app.analysis.workspace.report import ReportSpec
     from lum_app.analysis.results import materialize
@@ -59,11 +59,15 @@ def summarize(layout, config, period: str | None, *, run: bool) -> list[str]:
     snapshot = ColumnDictionaryStore(layout).read()
     field_store = CommonFieldStore(layout)
     common = field_store.fields(field_store.read())
-    periods = sorted({str(r.period) for r in catalog.list_runs()}, reverse=True)
+    periods = periods_with_data(catalog)
+    empty = sorted({str(r.period) for r in catalog.list_runs()} - set(periods), reverse=True)
     period = period or (periods[0] if periods else None)
     lines = [f'LUM analiz tanisi {datetime.now().isoformat(timespec="seconds")}',
              f'dönem {period or "(veri yok)"}; tüm dönemler: {", ".join(periods[:12]) or "-"}',
-             f'sözlük revizyonu {snapshot["revision"]}', '', '== Alanlar ==']
+             f'sözlük revizyonu {snapshot["revision"]}']
+    if empty:
+        lines.append(f'satırsız çekimler (yok sayıldı): {", ".join(empty)}')
+    lines += ['', '== Alanlar ==']
     if period is None:
         return lines + ['(çekim yok)']
     fields = FieldCatalog.build(snapshot, common, load_columns(catalog))

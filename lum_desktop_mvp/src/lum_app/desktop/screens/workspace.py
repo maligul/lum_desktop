@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from lum_app.analysis.publish import topics as publish_topics
-from lum_app.analysis.workspace.fields import FieldCatalog, load_columns
+from lum_app.analysis.workspace.fields import FieldCatalog, load_columns, periods_with_data
 from lum_app.analysis.results import materialize
 from lum_app.analysis.templates import TemplateError
 from lum_app.analysis.workspace.planner import UNIT_STEPS, PlanError, distinct_values_sql, plan_report
@@ -273,7 +273,7 @@ class WorkspacePage(QWidget):
             fields = store.fields(field_snapshot)
             cards = store.meter_cards(field_snapshot)
             columns = load_columns(catalog)
-            periods = sorted({str(r.period) for r in catalog.list_runs()}, reverse=True)
+            periods = periods_with_data(catalog)
             return snapshot, fields, columns, periods, cards
 
         self.status_label.setText('Alanlar yükleniyor…')

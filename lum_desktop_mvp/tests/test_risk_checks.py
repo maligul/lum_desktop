@@ -1,0 +1,153 @@
+"""v0.1.49 T3: risk checks on in-memory feature tables."""
+import pyarrow as pa
+import pytest
+
+from lum_app.config import RiskConfig
+from lum_app.risk.checks import CHECKS, FINDING_COLUMNS, run_checks
+from lum_app.risk.features import FEATURE_COLUMNS
+from lum_app.storage.query import QueryEngine
+
+NUMERIC = {'power_kw', 'hours', 'total_kwh', 'avg_kwh', 'max_kwh', 'min_kwh', 'std_kwh', 'cv',
+           'zero_hour_ratio', 'mean_abs_change', 'night_hours_positive', 'night_share',
+           'capacity_factor', 'per_kw_avg', 'peak_to_power'}
+
+
+def features(rows):
+    base = {c: (0.0 if c in NUMERIC else None) for c in FEATURE_COLUMNS}
+    base.update(kind='production', period='2026-11', meter_key='eic', hours=720, source_type='Güneş',
+                reading_company='10', region='Ege')
+    full = [{**base, **r} for r in rows]
+    return pa.table({c: [r[c] for r in full] for c in FEATURE_COLUMNS})
+
+
+def monthly(rows):
+    return pa.table({'kind': [r.get('kind', 'production') for r in rows],
+                     'meter': [r['meter'] for r in rows], 'period': [r['period'] for r in rows],
+                     'total_kwh': [float(r.get('total', 0)) for r in rows],
+                     'reading_company': [r.get('company', '10') for r in rows],
+                     'facility_group': [r.get('group', 'g') for r in rows]})
+
+
+EMPTY_MONTHLY = monthly([])
+
+
+def _find(engine, check, feats, months=EMPTY_MONTHLY, **settings):
+    table, skips = CHECKS[check][1](engine, feats, months, RiskConfig(**settings))
+    assert tuple(table.column_names) == FINDING_COLUMNS
+    return {r['meter']: r for r in table.to_pylist()}, skips
+
+
+@pytest.fixture
+def engine():
+    return QueryEngine(threads=1)
+
+
+def test_k1_night_solar(engine):
+    found, _ = _find(engine, 'K1', features([
+        {'meter': 'a', 'night_hours_positive': 41, 'night_share': 0.06},
+        {'meter': 'b', 'night_hours_positive': 1, 'night_share': 0.001}]))
+    assert set(found) == {'a'}
+    assert found['a']['reason'] == 'Gece 22–05 arası 41 saat veriş (aylık üretimin %6.0)'
+    assert found['a']['score'] == pytest.approx(1.0) and found['a']['triggered'] is True
+
+
+def test_k1_score_at_threshold_is_half_like_other_checks(engine):
+    found, _ = _find(engine, 'K1', features([{'meter': 'a', 'night_hours_positive': 3, 'night_share': 0.001}]))
+    assert found['a']['score'] == pytest.approx(0.5 + 0.5 * 0.1)
+
+
+def test_k1_ignores_non_solar(engine):
+    found, _ = _find(engine, 'K1', features([
+        {'meter': 'w', 'source_type': 'Rüzgar', 'night_hours_positive': 300, 'night_share': 0.4},
+        {'meter': 'c', 'kind': 'consumption', 'night_hours_positive': 300, 'night_share': 0.4}]))
+    assert found == {}
+
+
+def _peer_rows(n, value, **extra):
+    return [{'meter': f'p{i}', 'capacity_factor': value + 0.001 * (i % 5), 'per_kw_avg': value,
+             **extra} for i in range(n)]
+
+
+def test_k2_peer_fallback_and_reason(engine):
+    """[RF-2] only 3 meters in Ege → falls back to kurum × kaynak (12 meters)."""
+    rows = (_peer_rows(9, 0.15, region='Marmara')
+            + [{'meter': 'e1', 'capacity_factor': 0.15}, {'meter': 'e2', 'capacity_factor': 0.151},
+               {'meter': 'x', 'capacity_factor': 0.60}])
+    found, skips = _find(engine, 'K2', features(rows))
+    assert set(found) == {'x'}
+    assert found['x']['peer_group'] == 'kurum 10 · Güneş'
+    assert 'Kapasite faktörü 0.600' in found['x']['reason'] and '12 tesis' in found['x']['reason']
+
+
+def test_k2_mad_zero_no_division(engine):
+    rows = [{'meter': f'p{i}', 'capacity_factor': 0.2} for i in range(12)]
+    found, _ = _find(engine, 'K2', features(rows))
+    assert found == {}
+    rows.append({'meter': 'x', 'capacity_factor': 0.9})
+    found, _ = _find(engine, 'K2', features(rows))
+    assert set(found) == {'x'}                    # mean absolute deviation used instead of MAD 0
+
+
+def test_min_hours_skip(engine):
+    """[RF-1]"""
+    rows = _peer_rows(12, 0.15) + [{'meter': 'short', 'capacity_factor': 5.0, 'hours': 30}]
+    found, skips = _find(engine, 'K2', features(rows))
+    assert 'short' not in found and skips['az_saat'] == 1
+
+
+def test_k3_floor_prevents_infinite_jump(engine):
+    """[RF-3]"""
+    months = monthly([{'meter': 'a', 'period': '2026-10', 'total': 0},
+                      {'meter': 'a', 'period': '2026-11', 'total': 50000},
+                      {'meter': 'b', 'period': '2026-10', 'total': 10},
+                      {'meter': 'b', 'period': '2026-11', 'total': 900},
+                      {'meter': 'c', 'period': '2026-10', 'total': 10000},
+                      {'meter': 'c', 'period': '2026-11', 'total': 51200}])
+    found, _ = _find(engine, 'K3', features([{'meter': 'a'}, {'meter': 'b'}, {'meter': 'c'}]), months)
+    assert set(found) == {'c'}
+    assert found['c']['reason'] == 'Önceki aya göre %+412 (10.000 → 51.200 kWh)'
+
+
+def test_k3_yoy(engine):
+    months = monthly([{'meter': 'a', 'period': '2025-11', 'total': 40000},
+                      {'meter': 'a', 'period': '2026-10', 'total': 6500},
+                      {'meter': 'a', 'period': '2026-11', 'total': 6800}])
+    found, _ = _find(engine, 'K3', features([{'meter': 'a'}]), months)
+    assert found['a']['reason'] == 'Geçen yılın aynı ayına göre %-83 (40.000 → 6.800 kWh)'
+
+
+def test_k4_group_min_meters(engine):
+    rows = [{'meter': f'g{i}', 'facility_group': 'v|1', 'per_kw_avg': 0.1 + 0.001 * i} for i in range(5)]
+    rows += [{'meter': 'odd', 'facility_group': 'v|1', 'per_kw_avg': 0.5},
+             {'meter': 's1', 'facility_group': 'v|2', 'per_kw_avg': 0.1},
+             {'meter': 's2', 'facility_group': 'v|2', 'per_kw_avg': 0.9}]
+    found, _ = _find(engine, 'K4', features(rows))
+    assert set(found) == {'odd'}
+    assert found['odd']['peer_group'] == 'VKN-grup v|1'
+
+
+def test_k7_company_counts(engine):
+    months = monthly([{'meter': f'm{i}', 'period': '2026-10', 'company': '10'} for i in range(100)]
+                     + [{'meter': f'm{i}', 'period': '2026-11', 'company': '10'} for i in range(160)]
+                     + [{'meter': f'k{i}', 'period': p, 'company': '20'} for i in range(3)
+                        for p in ('2026-10', '2026-11')]
+                     + [{'meter': 'k9', 'period': '2026-11', 'company': '20'}])
+    found, _ = _find(engine, 'K7', features([{'meter': 'x'}]), months)
+    assert set(found) == {'10'}
+    assert found['10']['reason'].startswith('Sayaç sayısı 100 → 160 (%+60)')
+
+
+def test_k8_zero_ratio(engine):
+    rows = [{'meter': f'p{i}', 'zero_hour_ratio': 0.05 + 0.01 * i} for i in range(20)]
+    rows.append({'meter': 'dead', 'zero_hour_ratio': 0.8})
+    found, _ = _find(engine, 'K8', features(rows))
+    assert set(found) == {'dead'}
+    assert 'Sıfır saat oranı %80' in found['dead']['reason']
+
+
+def test_run_checks_all(engine):
+    rows = _peer_rows(12, 0.15) + [{'meter': 'x', 'capacity_factor': 0.6, 'night_hours_positive': 10,
+                                    'night_share': 0.02}]
+    table, skips = run_checks(engine, features(rows), EMPTY_MONTHLY, RiskConfig())
+    assert sorted({(r['meter'], r['check']) for r in table.to_pylist()}) == [('x', 'K1'), ('x', 'K2')]
+    assert set(skips) == set(CHECKS)
