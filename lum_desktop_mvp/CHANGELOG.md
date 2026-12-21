@@ -18,6 +18,10 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.49.post3 — 2026-12-21 (Okuma tanısına yerel kopya ölçümü)
+
+- `diagnose_read_speed.py`: saatlik tablolarda iki adım daha var. **5 yerel kopya**, en büyük dosyaları (en fazla 300 MB) yerel önbelleğe kopyalar; hızı (MB/sn) ve tablonun tamamının kopyalanma süresi tahminini yazar. **6 yerel dar okuma**, aynı okumayı yerel kopyalarda yapar. Kopyalar sonra silinir; ortak klasöre yazılmaz. Amaç, saatlik veriyi bir kez yerele alıp analizi oradan yapmanın ne kadar kazandıracağını ölçmek.
+
 ## 0.1.49.post2 — 2026-12-21 (Saatlik okuma: ay tamamen belleğe alınmasın)
 
 - **Kök neden düzeltmesi:** Saatlik tablolarda "her kaynağın en son çekimi" görünümü (`latest_per_source`), DuckDB'nin ortak alt sorguyu önce **bütünüyle belleğe almasına** yol açıyordu. Bir aylık Ekran 4 için bu, yaklaşık 66 milyon satırın bütün sütunları demek. 21.12'de risk tanısında satır sayımı bile 15 dakikada bitmedi. Alt sorgu artık `NOT MATERIALIZED`: her sorgu dosyalardan yalnız gereken sütunları okur. Bu düzeltme saatlik ekranları (Ekran 4/5), Analiz ve Risk Analizi'ni de hızlandırır. Regresyon testi eklendi.

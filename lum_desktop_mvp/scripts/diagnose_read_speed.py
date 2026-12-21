@@ -8,7 +8,10 @@ For each table of one period it reports, from the run manifests (instant):
     2 dar okuma           two narrow columns (_lum_source_id, _lum_extracted_at) fully read
     3 güncel sürüm sayımı count(*) through the "latest extraction per source" view
     4 değer toplamı       sum of one value column through that view
-and an MB/s estimate for stage 2. Lines print as they are produced.
+and an MB/s estimate for stage 2. For hourly tables two more stages:
+    5 yerel kopya         copy the largest files (≤ 300 MB) to the LOCAL cache, MB/s and an
+                          estimate for the whole table
+    6 yerel dar okuma     the narrow read on those local copies (then they are deleted) Lines print as they are produced.
 
 No EPYS requests and no writes to the shared root. The report goes to
 lum_health_reports/lum_read_speed_<stamp>.txt.
@@ -123,7 +126,59 @@ def summarize(layout, config, period: str | None, *, echo=None, timeout_s: float
             if name.startswith('2') and seconds > 0 and size:
                 speed = f' · ~{size / 1e6 / seconds:,.0f} MB/sn üst sınır'.replace(',', '.')
             lines.append(f'  {name}: {seconds:.1f} sn · {text}{speed}')
+        if group in HOURLY_GROUPS:
+            _copy_stages(lines, engine, config, files, size, timeout_s)
     return list(lines)
+
+
+COPY_LIMIT_BYTES = 300_000_000
+
+
+def _copy_stages(lines, engine, config, files, total_size, timeout_s) -> None:
+    """Copy the largest files (≤ 300 MB) to the LOCAL cache, time it, read them locally, delete."""
+    import shutil
+    target = Path(config.local_cache) / 'read_speed_probe'
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir(parents=True, exist_ok=True)
+    try:
+        chosen, size = [], 0
+        for path in sorted(files, key=lambda f: -_size(f)):
+            if chosen and size + _size(path) > COPY_LIMIT_BYTES:
+                break
+            chosen.append(path)
+            size += _size(path)
+        started = time.perf_counter()
+        copies = []
+        for index, path in enumerate(chosen):
+            if time.perf_counter() - started > timeout_s:
+                break
+            copy = target / f'{index:04d}.parquet'
+            shutil.copyfile(path, copy)
+            copies.append(copy)
+        seconds = max(time.perf_counter() - started, 1e-6)
+        copied = sum(c.stat().st_size for c in copies)
+        rate = copied / 1e6 / seconds
+        estimate = total_size / 1e6 / rate if rate > 0 else 0
+        lines.append(f'  5 yerel kopya: {len(copies)} dosya, {copied / 1e6:.0f} MB, {seconds:.1f} sn · '
+                     f'~{rate:.1f} MB/sn · tablonun tamamı ~{estimate / 60:.1f} dk')
+        if copies:
+            local = engine.parquet_source(copies)
+            result, read = _timed(engine, f'SELECT count(*) AS n, count(DISTINCT _lum_source_id) AS sources '
+                                          f'FROM ({local})', timeout_s)
+            if result is None:
+                lines.append(f'  6 yerel dar okuma: zaman aşımı ({read / 60:.1f} dk)')
+            else:
+                lines.append(f'  6 yerel dar okuma: {read:.1f} sn · n={result["n"]:,}'.replace(',', '.')
+                             + f' · yerelde ~{copied / 1e6 / max(read, 1e-6):,.0f} MB/sn'.replace(',', '.'))
+    finally:
+        shutil.rmtree(target, ignore_errors=True)
+
+
+def _size(path) -> int:
+    try:
+        return Path(path).stat().st_size
+    except OSError:
+        return 0
 
 
 def main() -> int:

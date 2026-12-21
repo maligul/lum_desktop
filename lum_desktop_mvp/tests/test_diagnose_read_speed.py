@@ -27,3 +27,15 @@ def test_read_speed_readonly_sections_and_timeout(env):
         assert stage in text
     timed = module.summarize(layout, config, '2026-11', timeout_s=0, tables=(('hourly_detail', 'production'),))
     assert any('zaman aşımı' in line for line in timed)
+
+
+def test_local_copy_stage_measures_and_cleans_up(env, tmp_path):
+    layout, config = env['layout'], env['config']
+    config.paths.local_cache_dir = str(tmp_path / 'cache')
+    before = sorted(str(p) for p in layout.root.rglob('*'))
+    text = '\n'.join(module.summarize(layout, config, '2026-11', timeout_s=60,
+                                      tables=(('hourly_detail', 'production'),)))
+    assert sorted(str(p) for p in layout.root.rglob('*')) == before          # share untouched
+    assert '5 yerel kopya: 1 dosya' in text and 'MB/sn' in text
+    assert '6 yerel dar okuma' in text
+    assert not (tmp_path / 'cache' / 'read_speed_probe').exists()           # copies removed
