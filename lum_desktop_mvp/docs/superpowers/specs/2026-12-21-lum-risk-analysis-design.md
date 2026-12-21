@@ -81,7 +81,7 @@ Bugünkü çekim, veri modeli ve BI altyapısı (v0.1.44–v0.1.48) bu işin alt
 | K7 | **Kurum bazında sayı sıçraması** | Okuyan kurum başına sayaç sayısı ve VKN-grup sayısı | Önceki aya göre ≥ %20 veya ≥ 50 adet değişim. Kurum düzeyinde bulgu; o ay kuruma yeni eklenen veya düşen tesisler listelenir |
 | K8 | **Sıfır saat oranı** | Ekran 4 saatlik | Sıfır üretim/tüketim saat oranı, akran grubunun 95. yüzdeliğinin üstünde ve ≥ %50 (güneşte gece saatleri hariç) |
 
-Usulsüzlük akışı (K5) 21.12 tarifine göre:
+Usulsüzlük kayıtları **aylık** ve VKN + Grup No bazlıdır (bazen tesisat no); saatlik usulsüzlük verisi yoktur (21.12 teyit). Usulsüzlük akışı (K5) 21.12 tarifine göre:
 1. Usulsüz VKN + Grup No'lar alınır.
 2. Ekran 1'den bu gruplara ait EIC'ler bulunur.
 3. Onaylı sayaç saatlik verisinden (Ekran 5; meterId/EIC eşlemesi) usulsüzlük öncesi ve sırası alınır.

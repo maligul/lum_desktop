@@ -63,7 +63,7 @@ def _timed(engine, sql: str, timeout_s: float):
 
 
 def summarize(layout, config, period: str | None, *, echo=None, timeout_s: float = 600.0,
-              tables=DEFAULT_TABLES) -> list[str]:
+              tables=DEFAULT_TABLES, mirror=None) -> list[str]:
     import duckdb
 
     from lum_app.analysis.sources import HOURLY_GROUPS
@@ -82,6 +82,12 @@ def summarize(layout, config, period: str | None, *, echo=None, timeout_s: float
     lines.append(f'dönem {period} · DuckDB {duckdb.__version__} · threads {engine.threads} · '
                  f'bellek sınırı {memory} · geçici klasör {temp or "(yok)"}')
     lines.append(f'her adım en fazla {timeout_s / 60:.0f} dk')
+    if mirror is not None:
+        usage = mirror.usage()
+        lines.append(f"Yerel önbellek: {usage['runs']} çekim, {usage['files']} dosya, "
+                     f"{usage['bytes'] / 1e9:.2f} GB ({mirror.root})")
+    else:
+        lines.append('Yerel önbellek: kapalı')
     if period is None:
         return list(lines)
     for group, dataset in tables:
@@ -92,7 +98,7 @@ def summarize(layout, config, period: str | None, *, echo=None, timeout_s: float
             continue
         if group not in HOURLY_GROUPS:
             runs = sorted(runs, key=lambda r: (r.extracted_at or '', r.run_id))[-1:]
-        files = catalog.resolve_files(runs, (dataset,))
+        files = [f for r in runs for f in catalog.share_files(r, dataset)]   # always the share here
         size = 0
         for path in files:
             try:
@@ -103,6 +109,9 @@ def summarize(layout, config, period: str | None, *, echo=None, timeout_s: float
         megabytes = f'{size / 1e6:,.0f}'.replace(',', '.')
         lines.append(f'{group}/{dataset}: {len(runs)} çekim, {len(files)} dosya, {megabytes} MB')
         lines.append(f'  satır (manifest): {rows:,}'.replace(',', '.'))
+        if mirror is not None:
+            local = sum(1 for r in runs for f in catalog.share_files(r, dataset) if mirror.local_path(r, f))
+            lines.append(f'  yerelde: {local}/{len(files)} dosya')
         raw = engine.parquet_source(files)
         names = {c.name for c in engine.columns(raw)}
         value = next((c for c in VALUE_COLUMNS if c in names), None)
@@ -200,7 +209,11 @@ def main() -> int:
 
     def echo(line):
         print(f'[{time.perf_counter() - started:6.0f} sn] {line}', flush=True)
-    lines = summarize(layout, config, args.period, echo=echo, timeout_s=args.timeout_min * 60)
+    from lum_app.storage.mirror import LocalMirror
+    mirror = (LocalMirror(config.local_cache, max_bytes=int(config.desktop.mirror_max_gb * 10**9))
+              if config.desktop.mirror_enabled else None)
+    lines = summarize(layout, config, args.period, echo=echo, timeout_s=args.timeout_min * 60,
+                      mirror=mirror)
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
     target = output / f'lum_read_speed_{datetime.now():%Y%m%d_%H%M%S}.txt'

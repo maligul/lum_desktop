@@ -627,6 +627,10 @@ class WorkspacePage(QWidget):
                                meter_cards=cards)
             if plan.heavy and not force:
                 return generation, plan, None, None
+            if _ensure_local(plan, catalog, layout, cancel):
+                # the SQL holds file paths: plan again so it reads the local copies
+                plan = plan_report(spec, fields, catalog, engine, config, snapshot, common,
+                                   meter_cards=cards)
             try:
                 result = run_report(plan, engine, layout, cache, cancel)
             except QueryCancelledError:
@@ -974,6 +978,34 @@ class WorkspacePage(QWidget):
 
         self._start(work, lambda payload: self.status_label.setText(
             f'Yayınlandı: {payload[0]} ({payload[1]} satır)'))
+
+
+def _ensure_local(plan, catalog, layout, cancel) -> bool:
+    """Copy the plan's runs to the local mirror (v0.1.50); True when something was copied."""
+    from lum_app.storage.mirror import default_mirror
+    mirror = default_mirror()
+    if mirror is None or not plan.sources:
+        return False
+    by_run: dict[str, set[str]] = {}
+    for run_id, dataset in plan.sources:
+        by_run.setdefault(run_id, set()).add(dataset)
+    copied = False
+    for run_id, datasets in by_run.items():
+        try:
+            run = catalog.get(run_id)
+        except Exception:
+            continue
+
+        class _Flag:
+            @staticmethod
+            def is_set():
+                return bool(cancel.cancelled)
+        result = mirror.ensure(catalog, layout, [run], sorted(datasets), cancel=_Flag(),
+                               progress=lambda *a: None)
+        if result.cancelled or cancel.cancelled:
+            raise QueryCancelledError('Sorgu iptal edildi')
+        copied = copied or result.copied_files > 0
+    return copied
 
 
 def _path(path: Path) -> str:

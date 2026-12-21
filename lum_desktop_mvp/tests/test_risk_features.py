@@ -172,3 +172,10 @@ def test_latest_per_source_does_not_materialize_the_month(tmp_path):
         plan = '\n'.join(row[1] for row in connection.execute(f'EXPLAIN SELECT sum(v) FROM ({sql})').fetchall())
         assert connection.execute(f'SELECT sum(v) FROM ({sql})').fetchone()[0] == 1
     assert 'CTE_SCAN' not in plan.upper()
+
+
+def test_facility_class_column(env):
+    rows = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))
+    assert (rows[A]['facility_class'], rows['77']['facility_class']) == ('çatı', 'arazi')
+    c = _rows(build_period_features('consumption', '2026-11', cancel=QueryCancel(), **env))[C]
+    assert c['facility_class'] is None

@@ -64,3 +64,48 @@ def test_cancel_marks_run_cancelled(env, tmp_path):
                    cancel=cancel, stop_flag=threading.Event(), progress=lambda *a: None)
     assert run.status == 'iptal'
     assert list_runs(tmp_path)[0].status == 'iptal'
+
+
+def test_risk_run_mirrors_first_and_reads_local(env, tmp_path):
+    from lum_app.storage.mirror import LocalMirror
+    mirror = LocalMirror(tmp_path / 'm', max_bytes=10**9)
+    texts = []
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(),
+                   progress=lambda text, done, total: texts.append(text), mirror=mirror)
+    assert run.status == 'tamam'
+    assert any('yerele alınıyor' in t for t in texts)
+    usage = mirror.usage()
+    assert usage['runs'] >= 2 and usage['bytes'] > 0          # hourly + monthly (+ approved) runs
+
+
+def test_risk_cancel_during_copy(env, tmp_path, monkeypatch):
+    from lum_app.storage.mirror import LocalMirror
+    mirror = LocalMirror(tmp_path / 'm', max_bytes=10**9)
+    cancel = QueryCancel()
+    real = mirror.ensure
+
+    def cancel_then_copy(*args, **kwargs):
+        cancel.cancel()
+        return real(*args, **kwargs)
+    monkeypatch.setattr(mirror, 'ensure', cancel_then_copy)
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=cancel, stop_flag=threading.Event(), progress=lambda *a: None, mirror=mirror)
+    assert run.status == 'iptal'
+
+
+def test_scope_land_only(env, tmp_path):
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None,
+                   mirror=None, scope='land')
+    meters = {r['meter'] for r in load_table(tmp_path, run.result_id, 'risk').to_pylist()}
+    assert meters == {'77'} and run.scope == 'land'
+
+
+def test_scope_roof_only(env, tmp_path):
+    run = run_risk(('production', 'consumption'), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None,
+                   mirror=None, scope='roof')
+    rows = load_table(tmp_path, run.result_id, 'risk').to_pylist()
+    assert {r['meter'] for r in rows if r['kind'] == 'production'} == {A}
+    assert any(r['kind'] == 'consumption' for r in rows)          # scope applies to production only

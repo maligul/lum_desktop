@@ -118,3 +118,24 @@ def test_main_window_has_risk_page(tmp_path):
     labels = [window.navigation.item(i).text() for i in range(window.navigation.count())]
     assert labels.index('8  Risk Analizi') == labels.index('7  Analiz') + 1
     window.close()
+
+
+def test_page_scope_combo(env):
+    app, page = env
+    page.set_range('2026-11', '2026-11')
+    page.set_kinds(('production',))
+    page.set_scope('land')
+    _run(app, page)
+    assert page.current.scope == 'land'
+    assert [r['meter'] for r in page.risk_rows] == ['77']
+    assert page.risk_rows[0]['facility_class'] == 'arazi'
+    assert 'arazi' in page.risk_table.item(0, page.RISK_HEADERS.index('Sınıf')).text()
+
+
+def test_page_source_combo_forces_roof(env):
+    app, page = env
+    page.set_scope('land')
+    page.set_source('approved')
+    assert page.scope_box.currentData() == 'roof' and not page.scope_box.isEnabled()
+    page.set_source('lum')
+    assert page.scope_box.isEnabled()

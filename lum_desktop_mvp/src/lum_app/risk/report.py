@@ -11,7 +11,7 @@ from lum_app.atomic import create_sibling_temp
 HOURLY_LIMIT = 100_000
 KIND_LABELS = {'production': 'Üretim', 'consumption': 'Tüketim'}
 HEADERS = {
-    'kind': 'Tür', 'meter': 'Tesis', 'meter_key': 'Anahtar', 'vkn': 'VKN', 'group_no': 'Grup No',
+    'kind': 'Tür', 'meter': 'Tesis', 'meter_key': 'Anahtar', 'facility_class': 'Tesis Sınıfı', 'vkn': 'VKN', 'group_no': 'Grup No',
     'reading_company': 'Okuyan Kurum ID', 'reading_company_name': 'Okuyan Kurum',
     'source_type': 'Kaynak Türü', 'region': 'Bölge', 'city': 'Şehir', 'power_kw': 'Güç (kW)',
     'risk': 'Risk Skoru', 'level': 'Risk Seviyesi', 'triggered_checks': 'Tetiklenen Kontroller',

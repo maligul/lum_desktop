@@ -1,3 +1,7 @@
+### v0.1.50 — Yerel önbellek; risk analizinde onaylı sayaç kaynağı ve arazi/çatı kapsamı
+
+Kılavuz: `GUNCELLEME_v0.1.50.md`.
+
 ### v0.1.49 — Risk Analizi Faz 1
 
 "8 Risk Analizi" ekranı: sayaç-ay değişken tablosu, 6 açıklanabilir kontrol, 0–100 risk skoru, Excel. Kılavuz: `GUNCELLEME_v0.1.49.md`. Tanı: `scripts/diagnose_risk.py --run`. Tasarım: `docs/superpowers/specs/2026-12-21-lum-risk-analysis-design.md`.

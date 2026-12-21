@@ -12,7 +12,7 @@ No EPYS requests, no writes to the shared root (reads without a read lease).
 The report goes to lum_health_reports/lum_risk_<stamp>.txt.
 
 Usage (project folder):
-  .\\.venv\\Scripts\\python.exe scripts\\diagnose_risk.py --config config.toml [--period 2026-11] [--run]
+  .\\.venv\\Scripts\\python.exe scripts\\diagnose_risk.py --config config.toml [--period 2026-11] [--run] [--mirror]
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ import time
 
 
 def summarize(layout, config, period: str | None, *, run: bool, echo=None,
-              timeout_s: float = 900.0) -> list[str]:
+              timeout_s: float = 900.0, mirror=None) -> list[str]:
     from lum_app.analysis.workspace.fields import periods_with_data
     from lum_app.risk.checks import CHECKS, _query
     from lum_app.risk.features import _Source, _arrow, _meter, build_period_features, monthly_totals
@@ -100,6 +100,17 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
     if run:
         lines += ['', '== Deneme (değişken tablosu + kontroller) ==',
                   f'(her adım en fazla {timeout_s / 60:.0f} dk; aşan adım "zaman aşımı" yazar ve atlanır)']
+        if mirror is not None:
+            from lum_app.risk.run import RiskContext, mirror_period
+            from lum_app.storage.mirror import set_default_mirror
+            started = time.perf_counter()
+            mirror_period(mirror, RiskContext(catalog, engine, config, snapshot, common, layout), period,
+                          ('production', 'consumption'), QueryCancel(), lambda *a: None, lease=False)
+            set_default_mirror(mirror)          # the steps below read the local copies
+            usage = mirror.usage()
+            lines.append(f"{period} yerele alındı: {time.perf_counter() - started:.1f} sn · "
+                         f"önbellek {usage['runs']} çekim, {usage['bytes'] / 1e6:,.0f} MB".replace(',', '.'))
+            args = (catalog, engine, config, snapshot, common)
         hourly = {k: _Source(('hourly_detail', k), (period,), *args) for k in ('production', 'consumption')}
         for kind, src in hourly.items():
             if src.ok:
@@ -188,6 +199,8 @@ def main() -> int:
     parser.add_argument('--config', default='config.toml')
     parser.add_argument('--period', default=None)
     parser.add_argument('--run', action='store_true', help='tek dönem değişken + kontrol denemesi')
+    parser.add_argument('--mirror', action='store_true',
+                        help='--run öncesi dönemin çekimlerini yerel önbelleğe kopyala (yalnız bu bilgisayara yazar)')
     parser.add_argument('--timeout-min', type=float, default=15.0,
                         help='--run adımlarında adım başına en fazla dakika (varsayılan 15)')
     parser.add_argument('--output-dir', default='lum_health_reports')
@@ -204,8 +217,12 @@ def main() -> int:
 
     def echo(line):
         print(f'[{time.perf_counter() - started:6.0f} sn] {line}', flush=True)
+    mirror = None
+    if args.mirror:
+        from lum_app.storage.mirror import LocalMirror
+        mirror = LocalMirror(config.local_cache, max_bytes=int(config.desktop.mirror_max_gb * 10**9))
     lines = summarize(layout, config, args.period, run=args.run, echo=echo,
-                      timeout_s=args.timeout_min * 60)
+                      timeout_s=args.timeout_min * 60, mirror=mirror)
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
     target = output / f'lum_risk_{datetime.now():%Y%m%d_%H%M%S}.txt'

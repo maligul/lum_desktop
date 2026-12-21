@@ -15,7 +15,7 @@ from lum_app.risk.checks import _literal, _query, _solar
 
 FACILITY_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K8')
 RISK_COLUMNS = (
-    'kind', 'meter', 'meter_key', 'vkn', 'group_no', 'reading_company', 'reading_company_name',
+    'kind', 'meter', 'meter_key', 'facility_class', 'vkn', 'group_no', 'reading_company', 'reading_company_name',
     'source_type', 'region', 'city', 'power_kw', 'risk', 'level', 'triggered_checks', 'anomaly_months',
     'months', 'anomaly_ratio', 'reasons', 's_K1', 's_K2', 's_K3', 's_K4', 's_K8',
 )
@@ -35,7 +35,8 @@ def facility_risk(engine, findings: pa.Table, features: pa.Table, settings: Risk
                        for c in FACILITY_CHECKS)
     sql = f'''
 WITH latest AS (
-  SELECT kind, meter, arg_max(meter_key, period) AS meter_key, arg_max(vkn, period) AS vkn,
+  SELECT kind, meter, arg_max(meter_key, period) AS meter_key,
+         arg_max(facility_class, period) AS facility_class, arg_max(vkn, period) AS vkn,
          arg_max(group_no, period) AS group_no, arg_max(reading_company, period) AS reading_company,
          arg_max(reading_company_name, period) AS reading_company_name,
          arg_max(source_type, period) AS source_type, arg_max(region, period) AS region,
@@ -57,7 +58,8 @@ scored AS (
          CASE WHEN ({total}) > 0 THEN CAST(round(100 * ({weighted}) / ({total})) AS INTEGER)
               ELSE 0 END AS risk
   FROM latest l LEFT JOIN s USING (kind, meter))
-SELECT kind, meter, meter_key, vkn, group_no, reading_company, reading_company_name, source_type,
+SELECT kind, meter, meter_key, facility_class, vkn, group_no, reading_company, reading_company_name,
+       source_type,
        region, city, power_kw, risk,
        CASE WHEN risk <= {low} THEN 'Düşük' WHEN risk <= {mid} THEN 'Orta'
             WHEN risk <= {high} THEN 'Yüksek' ELSE 'Çok Yüksek' END AS level,

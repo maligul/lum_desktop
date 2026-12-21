@@ -21,7 +21,7 @@ from lum_app.storage.query import QueryCancel, quote_identifier
 from lum_app.storage.run_use import run_read_lease
 
 FEATURE_COLUMNS = (
-    'kind', 'meter', 'meter_key', 'period', 'vkn', 'group_no', 'facility_group', 'reading_company',
+    'kind', 'meter', 'meter_key', 'facility_class', 'period', 'vkn', 'group_no', 'facility_group', 'reading_company',
     'reading_company_name', 'source_type', 'region', 'city', 'power_kw', 'hours', 'total_kwh',
     'avg_kwh', 'max_kwh', 'min_kwh', 'std_kwh', 'cv', 'zero_hour_ratio', 'mean_abs_change',
     'night_hours_positive', 'night_share', 'capacity_factor', 'per_kw_avg', 'peak_to_power',
@@ -108,7 +108,7 @@ def _arrow(engine, sql: str, cancel: QueryCancel | None):
 
 
 def _empty(engine):
-    columns = ', '.join(f'NULL AS {c}' for c in FEATURE_COLUMNS)
+    columns = ', '.join(f'NULL AS {c}' for c in FEATURE_COLUMNS)  # noqa: E501
     return _arrow(engine, f'SELECT {columns} WHERE false', None)
 
 
@@ -212,7 +212,10 @@ f AS (
          count(*) FILTER (WHERE hh IN ({night}) AND v > 0) AS night_hours_positive,
          sum(CASE WHEN hh IN ({night}) THEN v ELSE 0 END) AS night_kwh
   FROM d GROUP BY meter)
-SELECT {_literal(kind)} AS kind, f.meter, f.meter_key, {_literal(period)} AS period, f.vkn,
+SELECT {_literal(kind)} AS kind, f.meter, f.meter_key,
+       {"CASE WHEN f.meter_key = 'eic' THEN 'çatı' ELSE 'arazi' END" if kind == 'production' else 'CAST(NULL AS VARCHAR)'}
+           AS facility_class,
+       {_literal(period)} AS period, f.vkn,
        NULLIF(split_part(f.facility_group, '|', 2), '') AS group_no, f.facility_group,
        f.reading_company, f.reading_company_name, f.source_type,
        {region_expr} AS region, {city_expr} AS city,

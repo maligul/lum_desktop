@@ -18,6 +18,18 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.50 — 2026-12-21 (Yerel önbellek · onaylı sayaçla risk · arazi/çatı kapsamı)
+
+Plan: `docs/superpowers/plans/2026-12-21-lum-v0150-local-mirror.md`.
+
+- **Yerel önbellek:** Tamamlanmış çekimlerin dosyaları bu bilgisayara bir kez, sırayla kopyalanır. Analiz, Risk Analizi, saatlik ekranlar, Veri Modeli ve eşleşme kontrolü yerel kopyayı okur; kopyası olmayan dosya ağdan okunur. 21.12 ölçümü: ağdan okuma ~1 MB/sn ve dosya başına ~0,4 sn; kopya ~2 MB/sn (saatlik tüketim ayı 2,3 dk); yerel okuma 0,2 sn.
+  - Yarım kopya hiç kullanılmaz. İptal edilen kopyalama kaldığı dosyadan devam eder. Manifesti değişen çekimin kopyası yenilenir. Ortak klasöre yazılmaz.
+  - Risk Analizi her dönemden önce, Analiz ekranı her rapordan önce gerekli çekimleri yerele alır (ilerleme çubuğunda MB).
+  - Durum çubuğunda **Yerel önbellek…** penceresi: kullanım, seçili dönemleri önceden yerele alma, temizleme. Sınır `[desktop] mirror_max_gb` (varsayılan 20 GB); aşılırsa en uzun süredir kullanılmayan çekimler, çöpe giden çekimlerin kopyalarıyla birlikte silinir. `mirror_enabled = false` ile kapatılır.
+- **Risk Analizi – Veri kaynağı:** "LÜM saatlik (Ekran 4)" (değişmedi) veya **"Onaylı sayaç saatlik (Ekran 5)"**. Onaylıda üretim = kayıplı veriş, tüketim = kayıplı çekiş (MWh → kWh). Güç, VKN, grup, kurum ve kaynak türü LÜM'den (Ekran 1) aynı EIC ve dönemle alınır. Yalnız 40Z'li sayaçlar. Onaylıda olup LÜM'de hiç olmayan EIC'ler sayılır. Dönemsel sıçrama ve kurum sayısı karşılaştırması iki kaynakta da Ekran 1 aylık toplamlarıyla yapılır.
+- **Risk Analizi – Üretim kapsamı:** Tümü / Yalnız arazi (tesisat no'lu) / Yalnız çatı (40Z). Akran karşılaştırması tesis sınıfını her zaman ayırır (kurum × kaynak × sınıf × bölge), arazi tesisi çatı tesisleriyle karşılaştırılmaz. Listede ve Excel'de "Tesis Sınıfı" sütunu.
+- Tanılar: `diagnose_read_speed.py` yerel önbellek kullanımını ve tablo başına "yerelde x/y dosya"yı yazar. `diagnose_risk.py --run --mirror` önce dönemi yerele alır (yalnız bu bilgisayara yazar).
+
 ## 0.1.49.post3 — 2026-12-21 (Okuma tanısına yerel kopya ölçümü)
 
 - `diagnose_read_speed.py`: saatlik tablolarda iki adım daha var. **5 yerel kopya**, en büyük dosyaları (en fazla 300 MB) yerel önbelleğe kopyalar; hızı (MB/sn) ve tablonun tamamının kopyalanma süresi tahminini yazar. **6 yerel dar okuma**, aynı okumayı yerel kopyalarda yapar. Kopyalar sonra silinir; ortak klasöre yazılmaz. Amaç, saatlik veriyi bir kez yerele alıp analizi oradan yapmanın ne kadar kazandıracağını ölçmek.

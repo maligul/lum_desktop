@@ -41,3 +41,21 @@ def test_diagnose_risk_streams_lines_and_times_out(env, tmp_path):
     assert seen == lines                                     # every line printed as it is produced
     assert any('zaman aşımı' in line for line in lines)
     assert any(line.startswith('Ekran 4 satır sayısı:') for line in lines)
+
+
+def test_diagnose_risk_mirror_flag_reads_local(env, tmp_path):
+    from lum_app.storage.mirror import LocalMirror, set_default_mirror
+    layout, config = env['layout'], env['config']
+    changes = [(g, d, c, e) for g, ds in _snapshot()['entries'].items() for d, cols in ds.items()
+               for c, e in cols.items()]
+    ColumnDictionaryStore(layout).upsert_many(changes, expected_revision=0)
+    mirror = LocalMirror(tmp_path / 'm', max_bytes=10**9)
+    before = sorted(str(p) for p in layout.root.rglob('*'))
+    try:
+        lines = module.summarize(layout, config, None, run=True, mirror=mirror)
+        assert sorted(str(p) for p in layout.root.rglob('*')) == before      # no lease on the share
+    finally:
+        set_default_mirror(None)
+    text = '\n'.join(lines)
+    assert 'yerele alındı' in text and mirror.usage()['runs'] >= 2
+    assert 'production: 2 sayaç' in text

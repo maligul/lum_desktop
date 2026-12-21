@@ -14,8 +14,8 @@ NUMERIC = {'power_kw', 'hours', 'total_kwh', 'avg_kwh', 'max_kwh', 'min_kwh', 's
 
 def features(rows):
     base = {c: (0.0 if c in NUMERIC else None) for c in FEATURE_COLUMNS}
-    base.update(kind='production', period='2026-11', meter_key='eic', hours=720, source_type='Güneş',
-                reading_company='10', region='Ege')
+    base.update(kind='production', period='2026-11', meter_key='eic', facility_class='çatı', hours=720,
+                source_type='Güneş', reading_company='10', region='Ege')
     full = [{**base, **r} for r in rows]
     return pa.table({c: [r[c] for r in full] for c in FEATURE_COLUMNS})
 
@@ -75,7 +75,7 @@ def test_k2_peer_fallback_and_reason(engine):
                {'meter': 'x', 'capacity_factor': 0.60}])
     found, skips = _find(engine, 'K2', features(rows))
     assert set(found) == {'x'}
-    assert found['x']['peer_group'] == 'kurum 10 · Güneş'
+    assert found['x']['peer_group'] == 'kurum 10 · Güneş · çatı'
     assert 'Kapasite faktörü 0.600' in found['x']['reason'] and '12 tesis' in found['x']['reason']
 
 
@@ -151,3 +151,12 @@ def test_run_checks_all(engine):
     table, skips = run_checks(engine, features(rows), EMPTY_MONTHLY, RiskConfig())
     assert sorted({(r['meter'], r['check']) for r in table.to_pylist()}) == [('x', 'K1'), ('x', 'K2')]
     assert set(skips) == set(CHECKS)
+
+
+def test_peer_groups_split_by_class(engine):
+    """A land (tesisat no) meter is never compared with rooftop (40Z) meters."""
+    roof = [{'meter': f'r{i}', 'capacity_factor': 0.12 + 0.001 * (i % 5)} for i in range(12)]
+    land = [{'meter': f'l{i}', 'facility_class': 'arazi', 'meter_key': 'meter_id',
+             'capacity_factor': 0.22 + 0.001 * (i % 5)} for i in range(12)]
+    found, _ = _find(engine, 'K2', features(roof + land))
+    assert found == {}                           # mixed together, land meters would look like outliers

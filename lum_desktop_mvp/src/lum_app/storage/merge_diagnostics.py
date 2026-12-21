@@ -40,7 +40,7 @@ def _validate_run_id(value: str) -> str:
 def _safe_paths(layout: RootLayout, catalog: RunCatalog, run: RunInfo,
                 dataset: str) -> tuple[Path, ...]:
     base = layout.root.resolve(strict=True)
-    paths = catalog.files(run, dataset)
+    paths = catalog.share_files(run, dataset)      # validated against the shared root below
     result: list[Path] = []
     for path in paths:
         # Catalog simply joins file entries to root: independently constrain each path.

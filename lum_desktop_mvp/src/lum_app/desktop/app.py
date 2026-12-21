@@ -20,6 +20,8 @@ def main() -> int:
     try:
         config = load_config(args.config)
         layout = RootLayout(config.common_root)
+        from lum_app.storage.mirror import configure_mirror
+        configure_mirror(config)
         layout.ensure()
         window = MainWindow(config, layout)
         window.show()

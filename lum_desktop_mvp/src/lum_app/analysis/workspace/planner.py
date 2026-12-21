@@ -48,6 +48,7 @@ class Plan:
     pivot: str | None = None
     pivot_values: tuple[str, ...] = ()
     checks: tuple[tuple[str, str], ...] = ()   # (warning with {n}, SQL → one integer)
+    sources: tuple[tuple[str, str], ...] = ()  # (run_id, dataset) read by the plan (for the mirror)
 
 
 def _literal(value: Any) -> str:
@@ -151,7 +152,11 @@ def plan_report(spec: ReportSpec, catalog: FieldCatalog, run_catalog, engine, co
     pivot = dim_names[len(spec.rows)] if spec.columns else None
     return Plan(sql, run_ids, tuple(columns), tuple(dict.fromkeys(warnings)), heavy,
                 tuple(dim_names[:len(spec.rows)]), pivot,
-                tuple(value_labels) if pivot else (), tuple(dict.fromkeys(card.checks)))
+                tuple(value_labels) if pivot else (), tuple(dict.fromkeys(card.checks)),
+                tuple(dict.fromkeys([(r, p.table[1]) for p in tables.values() if not p.excluded
+                                     for r in p.run_ids]
+                                    + [(r, j.card.table[1]) for p in tables.values() if not p.excluded
+                                       for j in p.card_joins.values() for r in j.card.run_ids])))
 
 
 # ----------------------------------------------------------------- tables

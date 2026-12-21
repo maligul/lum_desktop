@@ -39,3 +39,17 @@ def test_local_copy_stage_measures_and_cleans_up(env, tmp_path):
     assert '5 yerel kopya: 1 dosya' in text and 'MB/sn' in text
     assert '6 yerel dar okuma' in text
     assert not (tmp_path / 'cache' / 'read_speed_probe').exists()           # copies removed
+
+
+def test_read_speed_reports_mirror(env, tmp_path):
+    import threading
+    from lum_app.storage.mirror import LocalMirror
+    layout, config = env['layout'], env['config']
+    mirror = LocalMirror(tmp_path / 'm', max_bytes=10**9)
+    run = env['run_catalog'].list_runs(group='hourly_detail', period='2026-11')
+    mirror.ensure(env['run_catalog'], layout, run, ['production'], cancel=threading.Event(),
+                  progress=lambda *a: None)
+    text = '\n'.join(module.summarize(layout, config, '2026-11', timeout_s=60, mirror=mirror,
+                                      tables=(('hourly_detail', 'production'),)))
+    assert 'Yerel önbellek: 1 çekim' in text
+    assert '  yerelde: 1/1 dosya' in text

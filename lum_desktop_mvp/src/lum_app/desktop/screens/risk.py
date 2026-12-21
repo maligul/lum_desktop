@@ -35,6 +35,7 @@ from lum_app.storage.common_fields import CommonFieldStore
 from lum_app.storage.query import QueryCancel, QueryEngine
 
 SHOW_LIMIT = 2000
+SCOPE_CHOICES = (('Tümü', 'all'), ("Yalnız arazi (tesisat no'lu)", 'land'), ('Yalnız çatı (40Z)', 'roof'))
 KIND_CHOICES = (('İkisi', ('production', 'consumption')), ('Üretim', ('production',)),
                 ('Tüketim', ('consumption',)))
 
@@ -86,9 +87,9 @@ class ThresholdDialog(QDialog):
 
 class RiskPage(QWidget):
     TITLE = 'Risk Analizi'
-    RISK_COLUMNS = ('risk', 'level', 'kind', 'meter', 'vkn', 'group_no', 'reading_company_name',
+    RISK_COLUMNS = ('risk', 'level', 'kind', 'facility_class', 'meter', 'vkn', 'group_no', 'reading_company_name',
                     'source_type', 'region', 'triggered_checks', 'anomaly_months', 'reasons')
-    RISK_HEADERS = ('Risk', 'Seviye', 'Tür', 'Tesis', 'VKN', 'Grup No', 'Okuyan Kurum', 'Kaynak',
+    RISK_HEADERS = ('Risk', 'Seviye', 'Tür', 'Sınıf', 'Tesis', 'VKN', 'Grup No', 'Okuyan Kurum', 'Kaynak',
                     'Bölge', 'Tetiklenen', 'Anomalili Ay', 'Nedenler')
 
     def __init__(self, config: AppConfig, layout: RootLayout) -> None:
@@ -121,6 +122,18 @@ class RiskPage(QWidget):
             self.kind_box.addItem(label, kinds)
         self.kind_box.currentIndexChanged.connect(lambda _i: setattr(self, 'kinds',
                                                                      self.kind_box.currentData()))
+        self.source_box = QComboBox()
+        self.source_box.addItem('LÜM saatlik (Ekran 4)', 'lum')
+        self.source_box.addItem('Onaylı sayaç saatlik (Ekran 5)', 'approved')
+        self.source_box.setToolTip('Onaylı sayaçta üretim = kayıplı veriş, tüketim = kayıplı çekiş (MWh → kWh); '
+                                   'güç, VKN, grup, kurum ve kaynak türü LÜM\'den (Ekran 1) aynı EIC ile alınır. '
+                                   'Yalnız 40Z\'li sayaçlar.')
+        self.source_box.currentIndexChanged.connect(lambda _i: self._source_changed())
+        self.scope_box = QComboBox()
+        for label, key in SCOPE_CHOICES:
+            self.scope_box.addItem(label, key)
+        self.scope_box.setToolTip('Üretim tesisleri: arazi (tesisat no) ve çatı (40Z) profilleri farklıdır; '
+                                  'akran karşılaştırması sınıfları hiç karıştırmaz.')
         self.settings_button = QPushButton('Ayarlar…')
         self.settings_button.clicked.connect(self._ask_settings)
         self.run_button = QPushButton('Çalıştır')
@@ -140,7 +153,8 @@ class RiskPage(QWidget):
         self.previous_button.setMenu(self.previous_menu)
         top = QHBoxLayout()
         for widget in (QLabel('Dönem:'), self.start_box, QLabel('–'), self.end_box, QLabel('Tür:'),
-                       self.kind_box):
+                       self.kind_box, QLabel('Kaynak:'), self.source_box,
+                       QLabel('Üretim kapsamı:'), self.scope_box):
             top.addWidget(widget)
         top.addStretch(1)
         for widget in (self.settings_button, self.run_button, self.stop_button, self.cancel_button,
@@ -293,6 +307,19 @@ class RiskPage(QWidget):
                 self.kind_box.setCurrentIndex(index)
         self.kinds = tuple(kinds)
 
+    def set_source(self, source: str) -> None:
+        self.source_box.setCurrentIndex(self.source_box.findData(source))
+        self._source_changed()
+
+    def _source_changed(self) -> None:
+        approved = self.source_box.currentData() == 'approved'
+        if approved:
+            self.set_scope('roof')
+        self.scope_box.setEnabled(not approved)
+
+    def set_scope(self, scope: str) -> None:
+        self.scope_box.setCurrentIndex(self.scope_box.findData(scope))
+
     def weight_spin(self, check: str) -> QDoubleSpinBox:
         return self._weights[check]
 
@@ -315,6 +342,8 @@ class RiskPage(QWidget):
         self._stop = threading.Event()
         stop = self._stop
         settings, kinds = self.run_settings(), self.kinds
+        scope = self.scope_box.currentData()
+        source = self.source_box.currentData()
         config, layout, catalog, cache = self.config, self.layout_root, self.catalog, self.config.local_cache
         progress_state = {'text': '', 'done': 0, 'total': 1}
 
@@ -326,7 +355,7 @@ class RiskPage(QWidget):
             store = CommonFieldStore(layout)
             context = RiskContext(catalog, self._engine(), config, snapshot, store.fields(store.read()), layout)
             run = run_risk(kinds, periods, context=context, cache_dir=cache, cancel=cancel, stop_flag=stop,
-                           progress=progress, settings=settings)
+                           progress=progress, settings=settings, scope=scope, source=source)
             return run, _read_result(cache, run)
 
         timer = QTimer(self)
@@ -470,7 +499,8 @@ class RiskPage(QWidget):
         if not runs:
             self.previous_menu.addAction('Önceki sonuç yok').setEnabled(False)
         for run in runs:
-            label = (f"{run.result_id[:15]} · {', '.join(run.done_periods) or '-'} · "
+            label = (f"{run.result_id[:15]} · {'Onaylı' if run.source == 'approved' else 'LÜM'} · "
+                     f"{', '.join(run.done_periods) or '-'} · "
                      f"{'/'.join(KIND_LABELS.get(k, k) for k in run.kinds)} · {run.status}")
             self.previous_menu.addAction(label, lambda rid=run.result_id: self.open_result(rid))
 
@@ -509,6 +539,11 @@ class RiskPage(QWidget):
             summary = {
                 'Sonuç': run.result_id, 'Durum': run.status, 'Dönemler': ', '.join(run.done_periods),
                 'Tür': ', '.join(KIND_LABELS.get(k, k) for k in run.kinds),
+                'Veri kaynağı': ('Onaylı sayaç saatlik (Ekran 5; kayıplı veriş/çekiş, güç LÜM\'den)'
+                                 if run.source == 'approved' else 'LÜM saatlik (Ekran 4)'),
+                'Üretim kapsamı': {'all': 'Tümü', 'roof': 'Yalnız çatı (40Z)',
+                                   'land': "Yalnız arazi (tesisat no'lu)"}.get(run.scope, run.scope),
+                'Aylık karşılaştırma (K3/K7)': 'Ekran 1 aylık toplamlar',
                 'Tesis sayısı': tables['risk'].num_rows,
                 **{f'Seviye: {k}': v for k, v in sorted(levels.items())},
                 **{f'Atlanan ({k})': ', '.join(f'{a}={b}' for a, b in v.items()) for k, v in run.skips.items()

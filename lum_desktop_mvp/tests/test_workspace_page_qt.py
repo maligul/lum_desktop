@@ -310,3 +310,20 @@ def test_value_picker_cancel(env):
     page.fetch_values(METER)                          # no values yet → first bound table (Onaylı)
     _idle(app, page)
     assert page.picked_values == ['1', '3']
+
+
+def test_workspace_heavy_run_mirrors_first(env, tmp_path):
+    app, page, _layout = env
+    from lum_app.storage.mirror import LocalMirror, set_default_mirror
+    mirror = LocalMirror(tmp_path / 'm', max_bytes=10**9)
+    set_default_mirror(mirror)
+    try:
+        page.add_to_shelf('values', FieldRef(HOURLY, 'withdrawal'))
+        _idle(app, page)
+        page.run()
+        _idle(app, page)
+        assert page.result_rows == [(1.0,)]
+        assert mirror.usage()['runs'] == 1
+        assert 'yerel' in page.status_label.text() or page.result_rows
+    finally:
+        set_default_mirror(None)

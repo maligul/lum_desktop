@@ -111,6 +111,11 @@ hourly_excel_export_limit = 1000000
 default_excel_export_limit = 5000000
 
 # v0.1.49 Risk Analizi. Bölüm isteğe bağlıdır; yazılmazsa aşağıdaki değerler kullanılır.
+# v0.1.50 yerel önbellek: tamamlanmış çekimlerin dosyaları bir kez bu bilgisayara kopyalanır,
+# sorgular yerel kopyayı okur (ağdan okuma çok yavaş). Ortak klasöre yazılmaz.
+mirror_enabled = true
+mirror_max_gb = 20.0     # aşılırsa en uzun süredir kullanılmayan çekimler silinir
+
 [risk]
 solar_source_types = ['Güneş']          # sourceType'ta güneş sayılan değerler
 night_hours = [22, 23, 0, 1, 2, 3, 4]   # gece saatleri (yerel saat)

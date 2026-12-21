@@ -173,6 +173,8 @@ class DesktopConfig:
     query_threads: int = 8
     hourly_excel_export_limit: int = 1_000_000
     default_excel_export_limit: int = 5_000_000
+    mirror_enabled: bool = True          # v0.1.50 local copies of completed runs
+    mirror_max_gb: float = 20.0
 
 
 RISK_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8')
@@ -406,6 +408,8 @@ def _validate_risk(risk: RiskConfig) -> None:
 
 def validate_config(config: AppConfig) -> None:
     _validate_risk(config.risk)
+    if not float(config.desktop.mirror_max_gb) > 0:
+        raise ConfigurationError('[desktop] mirror_max_gb sıfırdan büyük olmalı.')
     if config.auth.token_refresh_minutes >= config.auth.token_valid_minutes:
         raise ConfigurationError(
             "token_refresh_minutes, token_valid_minutes değerinden küçük olmalı."

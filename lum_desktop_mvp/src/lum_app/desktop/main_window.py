@@ -132,6 +132,11 @@ class MainWindow(QMainWindow):
         self.navigation.currentRowChanged.connect(self._activate_page)
         self.navigation.setCurrentRow(0)
         self.data_management.data_changed.connect(self._reload_data_pages)
+        from PySide6.QtWidgets import QPushButton as _Button
+        self.mirror_button = _Button('Yerel önbellek…')
+        self.mirror_button.setFlat(True)
+        self.mirror_button.clicked.connect(self._open_mirror_panel)
+        self.statusBar().addPermanentWidget(self.mirror_button)
         self.statusBar().showMessage(
             'Hazır' if self._catalog.snapshot_ready() else 'Çekim listesi arka planda yükleniyor…'
         )
@@ -293,3 +298,15 @@ class MainWindow(QMainWindow):
             name for name in self._page_instances if name != 'data_management'
         )
         self.statusBar().showMessage('Katalog değişti; sayfalar açıldığında yenilenecek', 5000)
+
+    def _open_mirror_panel(self) -> None:
+        from PySide6.QtWidgets import QMessageBox
+        from lum_app.desktop.mirror_panel import MirrorPanel
+        from lum_app.storage.catalog import RunCatalog
+        from lum_app.storage.mirror import default_mirror
+        mirror = default_mirror()
+        if mirror is None:
+            QMessageBox.information(self, 'Yerel önbellek',
+                                    'Yerel önbellek kapalı ([desktop] mirror_enabled = false).')
+            return
+        MirrorPanel(mirror, self.layout, RunCatalog(self.layout), self).exec()

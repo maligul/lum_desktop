@@ -384,6 +384,17 @@ class RunCatalog:
         return runs[0]
 
     def files(self, run: RunInfo | str, dataset: str) -> list[Path]:
+        """The run's files; local mirror copies where present (v0.1.50)."""
+        info = self.get(run) if isinstance(run, str) else run
+        shared = self.share_files(info, dataset)        # tombstone check first
+        from lum_app.storage.mirror import default_mirror
+        mirror = default_mirror()
+        if mirror is None:
+            return shared
+        return [mirror.local_path(info, path) or path for path in shared]
+
+    def share_files(self, run: RunInfo | str, dataset: str) -> list[Path]:
+        """The run's files on the shared root (never the local mirror)."""
         info = self.get(run) if isinstance(run, str) else run
         if info.run_id in self._tombstone_ids() or not info.manifest_path.is_file():
             raise DatasetNotFoundError(f'Cekim silinmis veya tasiniyor: {info.run_id}')

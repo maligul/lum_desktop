@@ -88,7 +88,7 @@ def test_excel_sheets_and_headers(engine, tmp_path):
     assert book.sheetnames == ['Genel Özet', 'Tesis Risk Listesi', 'Saatlik Anomaliler', 'VKN-Grup Analizi',
                                'Kurum Bulguları']
     header = [c.value for c in book['Tesis Risk Listesi'][1]]
-    assert header[:4] == ['Tür', 'Tesis', 'Anahtar', 'VKN'] and 'Risk Skoru' in header
+    assert header[:5] == ['Tür', 'Tesis', 'Anahtar', 'Tesis Sınıfı', 'VKN'] and 'Risk Skoru' in header
     assert book['Genel Özet']['A2'].value == 'Dönemler'
 
 

@@ -82,12 +82,16 @@ WITH found AS (
 def _levels(kind_filter: str) -> list[tuple[str, list[str], str]]:
     region = f"coalesce(region, {_literal(NO_REGION)})"
     if kind_filter == 'production':
-        return [('l1', ['reading_company', 'source_type', region],
+        # 21.12: land (tesisat no) and rooftop (40Z) plants have different profiles → never mixed
+        klass = "coalesce(facility_class, '?')"
+        return [('l1', ['reading_company', 'source_type', 'facility_class', region],
                  "'kurum ' || coalesce(reading_company, '?') || ' · ' || coalesce(source_type, '?') "
-                 f"|| ' · ' || {region}"),
-                ('l2', ['reading_company', 'source_type'],
-                 "'kurum ' || coalesce(reading_company, '?') || ' · ' || coalesce(source_type, '?')"),
-                ('l3', ['source_type'], "'kaynak ' || coalesce(source_type, '?')")]
+                 f"|| ' · ' || {klass} || ' · ' || {region}"),
+                ('l2', ['reading_company', 'source_type', 'facility_class'],
+                 "'kurum ' || coalesce(reading_company, '?') || ' · ' || coalesce(source_type, '?') "
+                 f"|| ' · ' || {klass}"),
+                ('l3', ['source_type', 'facility_class'],
+                 f"'kaynak ' || coalesce(source_type, '?') || ' · ' || {klass}")]
     return [('l1', ['reading_company', region],
              f"'kurum ' || coalesce(reading_company, '?') || ' · ' || {region}"),
             ('l2', ['reading_company'], "'kurum ' || coalesce(reading_company, '?')"),

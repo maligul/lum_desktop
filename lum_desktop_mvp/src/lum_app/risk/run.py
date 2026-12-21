@@ -22,6 +22,7 @@ from lum_app.atomic import atomic_write_json
 from lum_app.errors import QueryCancelledError
 from lum_app.risk.checks import run_checks
 from lum_app.risk.features import build_period_features, monthly_totals, night_points
+from lum_app.risk.features_approved import build_period_features_approved
 from lum_app.risk.scoring import company_findings, facility_risk, group_summary
 from lum_app.storage.query import QueryCancel
 
@@ -50,13 +51,15 @@ class RiskRun:
     finished_at: str = ''
     skips: dict = field(default_factory=dict)
     message: str = ''
+    scope: str = 'all'          # production scope: all | roof (40Z) | land (tesisat no)
+    source: str = 'lum'         # lum (Ekran 4) | approved (Ekran 5)
 
     @classmethod
     def from_dict(cls, raw: dict) -> 'RiskRun':
         return cls(raw['result_id'], tuple(raw['kinds']), tuple(raw['periods']),
                    tuple(raw.get('done_periods', ())), raw.get('status', ''), raw.get('settings', {}),
                    raw.get('started_at', ''), raw.get('finished_at', ''), raw.get('skips', {}),
-                   raw.get('message', ''))
+                   raw.get('message', ''), raw.get('scope', 'all'), raw.get('source', 'lum'))
 
 
 def _folder(cache_dir: Path, result_id: str) -> Path:
@@ -82,14 +85,62 @@ def _concat(tables: list[pa.Table]) -> pa.Table:
     return pa.concat_tables(tables, promote_options='permissive')
 
 
+class _CancelFlag:
+    """threading.Event-like view of a QueryCancel (for the mirror copy loop)."""
+
+    def __init__(self, cancel: QueryCancel) -> None:
+        self._cancel = cancel
+
+    def is_set(self) -> bool:
+        return bool(self._cancel.cancelled)
+
+
+MIRROR_TABLES = (('hourly_detail', None), ('monthly_summary', None), ('approved_meter', 'approved_meter'))
+APPROVED_MIRROR_TABLES = (('approved_meter_hourly', 'meter_hourly'), ('monthly_summary', None),
+                          ('approved_meter', 'approved_meter'))
+SOURCES = ('lum', 'approved')
+
+
+def mirror_period(mirror, context: RiskContext, period: str, kinds, cancel: QueryCancel,
+                  progress: Callable[[int, int, str], None], tables=MIRROR_TABLES, lease: bool = True) -> None:
+    """Copy the runs one period needs to the local mirror (hourly: all runs; others: newest)."""
+    if mirror is None:
+        return
+    for group, dataset in tables:
+        datasets = [dataset] if dataset else list(kinds)
+        runs = [r for r in context.run_catalog.list_runs(group=group, period=period)
+                if any(d in r.datasets for d in datasets)]
+        if not runs:
+            continue
+        if group != 'hourly_detail' and not group.startswith('approved_meter_hourly'):
+            runs = [max(runs, key=lambda r: (r.extracted_at or '', r.run_id))]
+        result = mirror.ensure(context.run_catalog, context.layout, runs, datasets,
+                               cancel=_CancelFlag(cancel), progress=progress, lease=lease)
+        if result.cancelled or cancel.cancelled:
+            raise QueryCancelledError('Sorgu iptal edildi')
+
+
 def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: QueryCancel,
              stop_flag: threading.Event, progress: Callable[[str, int, int], None],
-             settings=None) -> RiskRun:
+             settings=None, mirror='default', scope: str = 'all', source: str = 'lum') -> RiskRun:
     settings = settings or context.config.risk
+    if mirror == 'default':
+        from lum_app.storage.mirror import default_mirror
+        mirror = default_mirror()
     periods = tuple(sorted(periods))
     now = datetime.now()
+    if scope not in SCOPES:
+        raise ValueError(f'Bilinmeyen kapsam: {scope}')
+    if source not in SOURCES:
+        raise ValueError(f'Bilinmeyen veri kaynağı: {source}')
+    if source == 'approved':
+        scope = 'roof'          # approved hourly data exists only for 40Z (rooftop) meters
+    builder = build_period_features_approved if source == 'approved' else build_period_features
+    tables = APPROVED_MIRROR_TABLES if source == 'approved' else MIRROR_TABLES
+    unmatched: dict[str, int] = {}
     run = RiskRun(f'{now:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}', tuple(kinds), periods,
-                  settings=_settings_dict(settings), started_at=now.isoformat(timespec='seconds'))
+                  settings=_settings_dict(settings), started_at=now.isoformat(timespec='seconds'),
+                  scope=scope, source=source)
     _save(run, cache_dir)
     folder = _folder(cache_dir, run.result_id)
     common = dict(run_catalog=context.run_catalog, engine=context.engine, config=_config(context, settings),
@@ -100,9 +151,16 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
         for index, period in enumerate(periods):
             if stop_flag.is_set():
                 break
+            mirror_period(mirror, context, period, run.kinds, cancel,
+                          lambda done, size, _t, p=period, i=index: progress(
+                              f'{p}: yerele alınıyor {done / 1e6:.0f}/{size / 1e6:.0f} MB', i, total),
+                          tables=tables)
             progress(f'{period}: değişkenler hesaplanıyor', index, total)
             for kind in run.kinds:
-                table = build_period_features(kind, period, cancel=cancel, **common)
+                table = builder(kind, period, cancel=cancel, **common)
+                if source == 'approved':
+                    unmatched[kind] = unmatched.get(kind, 0) + int(
+                        (table.schema.metadata or {}).get(b'lum_unmatched', b'0'))
                 if table.num_rows:
                     feature_tables.append(table)
             run.done_periods = run.done_periods + (period,)
@@ -114,11 +172,19 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
             _save(run, cache_dir)
             progress('Bitti: veri yok', total, total)
             return run
+        features, monthly_filter = _apply_scope(context.engine, features, scope)
+        if features is None:
+            run.status, run.message = 'tamam', 'Seçili kapsamda tesis yok.'
+            run.finished_at = datetime.now().isoformat(timespec='seconds')
+            _save(run, cache_dir)
+            progress('Bitti: kapsamda tesis yok', total, total)
+            return run
         progress('Kontroller çalışıyor', len(run.done_periods), total)
         lookback = sorted({_shift(p, -k) for p in run.done_periods for k in range(0, 13)})
         monthly = _concat([monthly_totals(kind, lookback, cancel=cancel, **common) for kind in run.kinds])
         if monthly is None:
             monthly = monthly_totals(run.kinds[0], (), **common)
+        monthly = _filter(context.engine, monthly, monthly_filter)
         findings, skips = run_checks(context.engine, features, monthly, settings)
         risk = facility_risk(context.engine, findings, features, settings)
         groups = group_summary(context.engine, risk, settings)
@@ -132,6 +198,8 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
         for name, table in (('features', features), ('findings', findings), ('risk', risk),
                             ('groups', groups), ('companies', companies), ('night_points', points)):
             pq.write_table(table, folder / f'{name}.parquet')
+        if source == 'approved':
+            skips['onaylı_lümde_yok'] = unmatched
         run.skips = skips
         run.status = 'tamam' if run.done_periods == periods else 'kısmi'
     except QueryCancelledError:
@@ -140,6 +208,27 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
     _save(run, cache_dir)
     progress('Bitti' if run.status != 'iptal' else 'İptal edildi', total, total)
     return run
+
+
+SCOPES = ('all', 'roof', 'land')
+EIC_PATTERN = "regexp_full_match(upper(meter), '40[A-Z][0-9A-Z-]{13}')"
+
+
+def _filter(engine, table: pa.Table, where: str) -> pa.Table:
+    if where == 'true':
+        return table
+    from lum_app.risk.checks import _query
+    return _query(engine, {'t': table}, f'SELECT * FROM t WHERE {where}')
+
+
+def _apply_scope(engine, features: pa.Table, scope: str):
+    """Production rows limited to rooftop (40Z) or land (tesisat no) plants; consumption kept."""
+    if scope == 'all':
+        return features, 'true'
+    klass = 'çatı' if scope == 'roof' else 'arazi'
+    kept = _filter(engine, features, f"kind <> 'production' OR facility_class = '{klass}'")
+    monthly = (f"kind <> 'production' OR {'' if scope == 'roof' else 'NOT '}{EIC_PATTERN}")
+    return (kept if kept.num_rows else None), monthly
 
 
 def _settings_dict(settings) -> dict:
