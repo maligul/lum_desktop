@@ -218,3 +218,22 @@ def test_class_from_value_pattern_not_binding(env):
     rows = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))
     assert rows[A]['facility_class'] == 'çatı'
     assert rows['1234567']['facility_class'] == 'arazi'
+
+
+def test_land_plant_keyed_by_installation_no(env):
+    """23.12: a land plant has only a tesisat no in uniqueId (Sayaç ID and EIC empty) — it was dropped
+    because the meter key came out NULL. It is keyed by the tesisat no and classed 'arazi'."""
+    production = []
+    for hour in range(24):
+        value = 3.0 if 8 <= hour <= 16 else 0.0
+        production.append({**_common(1, A, 'Güneş', 10.0), 'effectiveDate': _ts(1, hour),
+                           'supply': value, 'withdrawal': 0.0})
+        production.append({**_common(None, 'TN-998877', 'Güneş', 50.0), 'effectiveDate': _ts(1, hour),
+                           'supply': value * 4, 'withdrawal': 0.0})
+    _run(env['layout'], 'hourly_detail', 'production', production)
+    catalog_module.reset_manifest_cache()
+    rows = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))
+    assert 'TN-998877' in rows
+    land = rows['TN-998877']
+    assert land['facility_class'] == 'arazi' and land['meter_key'] == 'unique_id'
+    assert land['power_kw'] == 50.0 and land['hours'] == 24

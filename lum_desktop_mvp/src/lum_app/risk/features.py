@@ -145,9 +145,18 @@ def _empty(engine=None):
 
 
 def _meter(source: _Source) -> tuple[str, str]:
+    """Meter key: EIC, else Sayaç ID, else the production uniqueId itself.
+
+    23.12 (real data): a land plant carries only its tesisat no in uniqueId — Sayaç ID and EIC
+    come empty — so without the last fallback its rows got a NULL key and were dropped.
+    """
     eic, meter_id = source.key('eic'), source.key('meter_id')
-    meter = f'coalesce({_null(eic)}, CAST({_null(meter_id)} AS VARCHAR))'
-    meter_key = f"CASE WHEN {_null(eic)} IS NOT NULL THEN 'eic' ELSE 'meter_id' END"
+    unique = source.column('uniqueId')
+    unique_sql = f"NULLIF(trim(CAST({unique} AS VARCHAR)), '')" if unique else 'NULL'
+    meter = f'coalesce({_null(eic)}, CAST({_null(meter_id)} AS VARCHAR), {unique_sql})'
+    meter_key = (f"CASE WHEN {_null(eic)} IS NOT NULL THEN 'eic' "
+                 f"WHEN {_null(meter_id)} IS NOT NULL THEN 'meter_id' "
+                 f"WHEN {unique_sql} IS NOT NULL THEN 'unique_id' END")
     return meter, meter_key
 
 

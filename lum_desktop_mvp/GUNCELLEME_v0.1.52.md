@@ -145,3 +145,14 @@ Güneş baz profili:
 - **Tanıda iki yeni satır:**
   - Ekran 1'de kaç üretim sayacının tesisat no'lu (40Z olmayan) olduğu. Ekran 4'te tüm üretim değerleri 40Z çıktı.
   - Ayın saatinden fazla saati olan sayaçlar, yani aynı saatte birden çok kayıt olan sayaçlar. Örneğin bir sayaçta 2.880 saat görüldü.
+
+## 11. post4 (23.12): arazi santralleri ve mükerrer saat tanısı
+
+- **Hata düzeltmesi, arazi santralleri:** Tesisat numaralı santrallerde Sayaç ID ve EIC boş geliyor. Sayaç anahtarı boş kaldığı için bu santraller Ekran 1 ve Ekran 4 hesaplarından **sessizce düşüyordu**. "Üretim sınıfı: çatı 34432" satırının ve arazi modeli çıkmamasının nedeni buydu. Artık anahtar sırayla EIC, Sayaç ID, tesisat no; bu santraller "arazi" sınıfında. Bu düzeltmeyle üretim sayaç sayıları artacak.
+- **Mükerrer saat tanısı:**
+
+```powershell
+.\.venv\Scripts\python.exe scripts\diagnose_duplicates.py --config config.toml --period 2026-11
+```
+
+  Yalnız üretim için `--kind production` ekleyin (daha hızlı). Tüketim 74 milyon satır olduğu için birkaç dakika sürer. Rapor `lum_health_reports\lum_duplicates_*.txt` dosyasına yazılır.

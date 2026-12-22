@@ -18,6 +18,16 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.52.post4 — 2026-12-23
+
+- **Arazi santralleri analize hiç girmiyordu (hata):** tesisat no'lu santrallerde Sayaç ID ve EIC boş geliyor. Sayaç anahtarı boş kaldığı için bu satırlar atılıyordu (Ekran 1 ve Ekran 4). Anahtar artık sırayla EIC, Sayaç ID, uniqueId (tesisat no); `meter_key = unique_id`, sınıf = arazi.
+- **Yeni `scripts/diagnose_duplicates.py`:** mükerrer saat tanısı, salt okunur. Gösterdikleri:
+  - çekimler,
+  - ham veride aynı sayaç-saatin hangi yolla çoklandığı (aynı çekim / farklı çekim / farklı kaynak kimliği),
+  - analizin gördüğü veride kalan çoklamalar ve çoklu satırlar arasında farklı olan sütunlar,
+  - en çok satırı olan sayaçlar,
+  - bu sayaçların Ekran 1 ve Ekran 5 karşılığı.
+
 ## 0.1.52.post3 — 2026-12-22 (gerçek veri çıktısı 22.12 16:39)
 
 - K6: tüm ayı sıfır olan sayaçlar K6'ya girmiyor (`sıfır_ay`); bunları K8 zaten buluyor. Gerçek veride 789 tüketim ve 389 güneş sayacının hepsi K6'da da bulgu çıkıyordu.
