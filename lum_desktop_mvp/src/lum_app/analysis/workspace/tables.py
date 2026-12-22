@@ -25,7 +25,7 @@ TABLES: tuple[TableRef, ...] = (
     TableRef('hourly_detail', 'consumption', 'Ekran 4 · Saatlik Tüketim'),
     TableRef('hourly_detail', 'errors', 'Ekran 4 · Hatalar'),
     TableRef('approved_meter_hourly_other', 'meter_hourly', 'Ekran 5 · Onaylı Sayaç Saatlik'),
-    TableRef('approved_meter_hourly', 'meter_hourly', 'Ekran 5 · Onaylı Sayaç Saatlik (seçili sayaçlar)'),
+    TableRef('approved_meter_hourly', 'meter_hourly', 'Ekran 5 · Onaylı Sayaç Saatlik (eski grup)'),
     TableRef('approved_meter_hourly_other', 'errors', 'Ekran 5 · Hatalar'),
     TableRef('approved_meter_phase_hourly', 'meter_hourly', 'Ekran 6 · Üç Zamanlı'),
     TableRef('approved_meter_phase_hourly', 'errors', 'Ekran 6 · Hatalar'),

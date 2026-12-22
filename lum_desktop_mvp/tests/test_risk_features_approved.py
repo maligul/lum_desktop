@@ -25,7 +25,7 @@ def env(base_env):
                        'lossesSupply': 0.0, 'lossesWithdrawal': 0.010})
         hourly.append({'meterId': 9, 'meterEic': X, 'effectiveDate': _ts(1, hour),
                        'lossesSupply': 0.5, 'lossesWithdrawal': 0.5})
-    _run(layout, 'approved_meter_hourly', 'meter_hourly', hourly)
+    _run(layout, 'approved_meter_hourly_other', 'meter_hourly', hourly)     # the current Ekran 5 group
     _run(layout, 'monthly_summary', 'consumption', [
         {'meterId': 3, 'eic': C, 'meterReadingCompanyId': 20, 'taxNo': '0999999999', 'groupNo': 4,
          'facilityContractPower': 50.0, 'withdrawal': 240.0},
@@ -33,9 +33,10 @@ def env(base_env):
          'facilityContractPower': 8.0, 'withdrawal': 24.0}])
     catalog_module.reset_manifest_cache()
     from lum_app.storage.dictionary_proposals import PROPOSALS, proposal_for
-    snapshot = {'entries': {**base_env['snapshot']['entries'], 'approved_meter_hourly': {'meter_hourly': {
-        column: proposal_for('approved_meter_hourly', 'meter_hourly', column)
-        for column in PROPOSALS['approved_meter_hourly']['meter_hourly']}}}}
+    tables = {group: {'meter_hourly': {column: proposal_for(group, 'meter_hourly', column)
+                                       for column in PROPOSALS[group]['meter_hourly']}}
+              for group in ('approved_meter_hourly', 'approved_meter_hourly_other')}
+    snapshot = {'entries': {**base_env['snapshot']['entries'], **tables}}
     return {**base_env, 'run_catalog': RunCatalog(layout), 'snapshot': snapshot}
 
 
@@ -79,3 +80,19 @@ def test_run_records_source(env, tmp_path):
     assert (run.source, run.scope) == ('approved', 'roof')                 # approved forces rooftop
     assert {r['meter'] for r in load_table(tmp_path, run.result_id, 'risk').to_pylist()} == {A}
     assert run.skips.get('onaylı_lümde_yok', {}).get('production') == 1
+
+
+def test_legacy_group_used_when_current_has_no_run(base_env):
+    from lum_app.storage.dictionary_proposals import PROPOSALS, proposal_for
+    layout = base_env['layout']
+    _run(layout, 'approved_meter_hourly', 'meter_hourly', [
+        {'meterId': 1, 'meterEic': A, 'effectiveDate': _ts(1, 10), 'lossesSupply': 0.002,
+         'lossesWithdrawal': 0.0}])
+    catalog_module.reset_manifest_cache()
+    tables = {'approved_meter_hourly': {'meter_hourly': {
+        c: proposal_for('approved_meter_hourly', 'meter_hourly', c)
+        for c in PROPOSALS['approved_meter_hourly']['meter_hourly']}}}
+    env = {**base_env, 'run_catalog': RunCatalog(layout),
+           'snapshot': {'entries': {**base_env['snapshot']['entries'], **tables}}}
+    a = _rows(build_period_features_approved('production', '2026-11', cancel=QueryCancel(), **env))[A]
+    assert a['total_kwh'] == pytest.approx(2.0)

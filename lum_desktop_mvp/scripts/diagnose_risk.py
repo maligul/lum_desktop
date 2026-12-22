@@ -118,6 +118,7 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
                                 timeout_s)
                 count = 'zaman aşımı' if result is None else f'{result.to_pylist()[0]["n"]:,}'.replace(',', '.')
                 lines.append(f'Ekran 4 satır sayısı: {kind} {count}')
+        _solar_profile(lines, engine, hourly.get('production'), risk, timeout_s)
         common_args = dict(run_catalog=catalog, engine=engine, config=config, snapshot=snapshot,
                            common_fields=common, layout=layout, lease=False)
         import pyarrow as pa
@@ -153,6 +154,45 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
             lines.append(f'{key} {title}: {found.num_rows} bulgu · {time.perf_counter() - started:.1f} sn'
                          + (f' · atlanan: {extra}' if extra else ''))
     return list(lines)
+
+
+def _solar_profile(lines, engine, src, risk, timeout_s) -> None:
+    """Average solar output per local hour: the peak should be ~12-13 and the night window ~0.
+    A shifted peak means the hour stamps are not in local time (21.12: K1 flagged ~8 % of plants)."""
+    from lum_app.analysis.formula import local_time_sql
+    from lum_app.risk.features import _arrow
+    lines.append('')
+    lines.append('== Güneş saatlik profili (yerel saat) ==')
+    if src is None or not src.ok:
+        lines.append('saatlik üretim verisi yok')
+        return
+    value, hour, kind = src.column(risk.production_value), src.hour_column(), src.raw('source_type')
+    if value is None or hour is None or kind is None:
+        lines.append('değer, saat veya kaynak türü bağı yok')
+        return
+    time = local_time_sql(hour[0], hour[1])
+    solar = ', '.join("'" + str(v).strip().lower().replace("'", "''") + "'" for v in risk.solar_source_types)
+    night = ', '.join(str(int(h)) for h in risk.night_hours)
+    sql = (f'SELECT hour({time}) AS hh, avg(TRY_CAST({value} AS DOUBLE)) AS avg_kwh, '
+           f'count(*) FILTER (WHERE TRY_CAST({value} AS DOUBLE) > 0) AS positive, count(*) AS n '
+           f'FROM ({src.sql}) AS s WHERE lower(trim({kind})) IN ({solar}) GROUP BY 1 ORDER BY 1')
+    result = _timed(lambda c: _arrow(engine, sql, c), timeout_s)
+    if result is None:
+        lines.append(f'zaman aşımı ({timeout_s / 60:.0f} dk)')
+        return
+    rows = [r for r in result.to_pylist() if r['hh'] is not None]
+    if not rows:
+        lines.append('güneş satırı yok')
+        return
+    peak = max(rows, key=lambda r: (r['avg_kwh'] or 0))
+    lines.append(f"en yüksek ortalama: {peak['hh']:02d}:00 ({(peak['avg_kwh'] or 0):.2f} kWh) — "
+                 'öğlen 11–14 arası beklenir')
+    for row in rows:
+        mark = ' (gece)' if row['hh'] in risk.night_hours else ''
+        lines.append(f"{row['hh']:02d}:00 ort {(row['avg_kwh'] or 0):8.3f} kWh · veriş olan "
+                     f"{row['positive']:,}/{row['n']:,}{mark}".replace(',', '.'))
+    positive_night = sum(r['positive'] for r in rows if r['hh'] in risk.night_hours)
+    lines.append(f'gece saatlerinde veriş görülen sayaç-saat: {positive_night:,}'.replace(',', '.'))
 
 
 class _Lines(list):

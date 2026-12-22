@@ -14,7 +14,7 @@ from lum_app.analysis.workspace.fields import periods_with_data
 from lum_app.desktop.workers import FunctionWorker
 
 GROUPS = (('hourly_detail', 'Ekran 4 · LÜM saatlik', True),
-          ('approved_meter_hourly', 'Ekran 5 · Onaylı sayaç saatlik', True),
+          ('approved_meter_hourly_other', 'Ekran 5 · Onaylı sayaç saatlik', True),
           ('monthly_summary', 'Ekran 1 · LÜM aylık', True),
           ('approved_meter', 'Ekran 2 · Onaylı sayaç', True))
 
@@ -129,7 +129,7 @@ class MirrorPanel(QDialog):
                     runs = catalog.list_runs(group=group, period=period)
                     if not runs:
                         continue
-                    if not group.endswith('hourly') and group != 'hourly_detail':
+                    if group not in ('hourly_detail', 'approved_meter_hourly_other', 'approved_meter_hourly'):
                         runs = [max(runs, key=lambda r: (r.extracted_at or '', r.run_id))]
                     datasets = sorted({d for r in runs for d in r.datasets})
 

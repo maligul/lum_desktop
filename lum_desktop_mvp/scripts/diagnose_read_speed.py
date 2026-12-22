@@ -29,7 +29,7 @@ import threading
 import time
 
 DEFAULT_TABLES = (('monthly_summary', 'production'), ('hourly_detail', 'production'),
-                  ('hourly_detail', 'consumption'), ('approved_meter_hourly', 'meter_hourly'))
+                  ('hourly_detail', 'consumption'), ('approved_meter_hourly_other', 'meter_hourly'))
 VALUE_COLUMNS = ('supply', 'withdrawal', 'lossesSupply', 'lossesWithdrawal')
 
 

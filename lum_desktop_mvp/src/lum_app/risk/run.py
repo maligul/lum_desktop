@@ -96,7 +96,8 @@ class _CancelFlag:
 
 
 MIRROR_TABLES = (('hourly_detail', None), ('monthly_summary', None), ('approved_meter', 'approved_meter'))
-APPROVED_MIRROR_TABLES = (('approved_meter_hourly', 'meter_hourly'), ('monthly_summary', None),
+APPROVED_MIRROR_TABLES = (('approved_meter_hourly_other', 'meter_hourly'), ('approved_meter_hourly', 'meter_hourly'),
+                          ('monthly_summary', None),
                           ('approved_meter', 'approved_meter'))
 SOURCES = ('lum', 'approved')
 

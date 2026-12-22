@@ -18,7 +18,9 @@ from lum_app.errors import LumError, QueryCancelledError
 from lum_app.risk.features import FEATURE_COLUMNS, KINDS, _Source, _arrow, _empty, _lease, _literal, _null
 from lum_app.storage.query import QueryCancel
 
-APPROVED_TABLE = ('approved_meter_hourly', 'meter_hourly')
+# Ekran 5 writes to approved_meter_hourly_other; approved_meter_hourly is the older group (kept as a
+# fallback for periods fetched before the change).
+APPROVED_TABLES = (('approved_meter_hourly_other', 'meter_hourly'), ('approved_meter_hourly', 'meter_hourly'))
 VALUE_COLUMNS = {'production': 'lossesSupply', 'consumption': 'lossesWithdrawal'}
 
 
@@ -31,7 +33,8 @@ def build_period_features_approved(kind: str, period: str, *, run_catalog, engin
         raise QueryCancelledError('Sorgu iptal edildi')
     risk = config.risk
     args = (run_catalog, engine, config, snapshot, common_fields)
-    hourly = _Source(APPROVED_TABLE, (period,), *args)
+    hourly = next((src for src in (_Source(t, (period,), *args) for t in APPROVED_TABLES) if src.ok),
+                  None) or _Source(APPROVED_TABLES[0], (period,), *args)
     monthly = _Source(('monthly_summary', kind), (period,), *args)
     if not hourly.ok or not monthly.ok:
         return _empty(engine)

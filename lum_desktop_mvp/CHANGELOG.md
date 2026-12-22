@@ -18,6 +18,11 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.50.post1 — 2026-12-22 (Ekran 5 grubu düzeltmesi, güneş saat profili)
+
+- **Hata düzeltmesi:** Ekran 5 çekimi `approved_meter_hourly_other` grubuna yazıyor; v0.1.50'nin onaylı sayaç risk kaynağı, yerel önbellek penceresi ve okuma hızı tanısı eski `approved_meter_hourly` grubuna bakıyordu. Artık güncel grup kullanılıyor; bir dönemde güncel grupta çekim yoksa eski gruba bakılıyor. Alan listesinde eski grubun etiketi "(eski grup)" oldu.
+- `diagnose_risk.py --run`: **Güneş saatlik profili** bölümü eklendi. Güneş santrallerinin yerel saate göre ortalama üretimini ve gece saatlerinde veriş görülen sayaç-saat sayısını yazar. 21.12 denemesinde K1 güneş santrallerinin ~%8'inde tetiklendi; bu bölüm saat damgalarının yerel saatle hizalı olup olmadığını (tepe 11–14 arası olmalı) gösterir.
+
 ## 0.1.50 — 2026-12-21 (Yerel önbellek · onaylı sayaçla risk · arazi/çatı kapsamı)
 
 Plan: `docs/superpowers/plans/2026-12-21-lum-v0150-local-mirror.md`.

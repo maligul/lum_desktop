@@ -59,3 +59,14 @@ def test_diagnose_risk_mirror_flag_reads_local(env, tmp_path):
     text = '\n'.join(lines)
     assert 'yerele alındı' in text and mirror.usage()['runs'] >= 2
     assert 'production: 2 sayaç' in text
+
+
+def test_diagnose_risk_solar_hour_profile(env, tmp_path):
+    layout, config = env['layout'], env['config']
+    changes = [(g, d, c, e) for g, ds in _snapshot()['entries'].items() for d, cols in ds.items()
+               for c, e in cols.items()]
+    ColumnDictionaryStore(layout).upsert_many(changes, expected_revision=0)
+    text = '\n'.join(module.summarize(layout, config, None, run=True))
+    section = text.split('== Güneş saatlik profili (yerel saat) ==')[1]
+    assert 'en yüksek ortalama: 06' in section          # fixture: 6..18 flat 5 kWh → first max hour 06
+    assert '22:00 ' in section and 'gece saatlerinde veriş görülen sayaç-saat: 1' in section
