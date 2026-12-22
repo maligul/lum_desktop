@@ -1,3 +1,7 @@
+### v0.1.51 — Risk Analizi Faz 2: usulsüzlük benzerliği (K5), Isolation Forest (K6), Excel 6 sayfa
+
+Kılavuz: `GUNCELLEME_v0.1.51.md`. "Bölge" artık sayaç okuyan kurum (dağıtım bölgesi); akran grubunda şehir kullanılır.
+
 ### v0.1.50 — Yerel önbellek; risk analizinde onaylı sayaç kaynağı ve arazi/çatı kapsamı
 
 Kılavuz: `GUNCELLEME_v0.1.50.md`.

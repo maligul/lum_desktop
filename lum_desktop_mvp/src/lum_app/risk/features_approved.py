@@ -15,7 +15,16 @@ from typing import Mapping
 
 from lum_app.analysis.formula import local_time_sql
 from lum_app.errors import LumError, QueryCancelledError
-from lum_app.risk.features import FEATURE_COLUMNS, KINDS, _Source, _arrow, _empty, _lease, _literal, _null
+from lum_app.risk.features import (
+    KINDS,
+    _arrow,
+    _empty,
+    _lease,
+    _literal,
+    _null,
+    _Source,
+    typed_features,
+)
 from lum_app.storage.query import QueryCancel
 
 # Ekran 5 writes to approved_meter_hourly_other; approved_meter_hourly is the older group (kept as a
@@ -68,9 +77,9 @@ def build_period_features_approved(kind: str, period: str, *, run_catalog, engin
       FROM ({monthly.sql}) AS m WHERE {m_eic} IS NOT NULL GROUP BY 1'''
 
     region_join, region_expr, city_expr = '', 'NULL', 'NULL'
-    if approved.ok and risk.region_columns:
-        region_col = approved.column(risk.region_columns[0])
-        city_col = approved.column(risk.region_columns[1]) if len(risk.region_columns) > 1 else None
+    if approved.ok:
+        region_col = approved.column('region')            # informational only (22.12: always TR1)
+        city_col = approved.column(risk.city_column) if risk.city_column else None
         a_eic = approved.key('eic')
         if a_eic is not None and (region_col or city_col):
             region_join = (f' LEFT JOIN (SELECT CAST({a_eic} AS VARCHAR) AS k, '
@@ -111,6 +120,7 @@ SELECT {_literal(kind)} AS kind, f.meter, 'eic' AS meter_key, 'çatı' AS facili
        CASE WHEN f.power > 0 THEN f.total_kwh / (f.power * f.hours) END AS capacity_factor,
        CASE WHEN f.power > 0 THEN f.avg_kwh / f.power END AS per_kw_avg,
        CASE WHEN f.power > 0 THEN f.max_kwh / f.power END AS peak_to_power,
+       CAST(NULL AS DOUBLE) AS mom_ratio,
        (SELECT n FROM unmatched) AS _unmatched
 FROM f{region_join}
 ORDER BY f.meter'''
@@ -126,7 +136,7 @@ ORDER BY f.meter'''
                          'SELECT count(*) AS n FROM h WHERE meter NOT IN (SELECT meter FROM l) '
                          f'AND meter NOT IN ({elsewhere})')
             unmatched = int(_arrow(engine, count_sql, cancel).column('n')[0].as_py() or 0)
-    table = table.select(list(FEATURE_COLUMNS))
+    table = typed_features(table)
     metadata = dict(table.schema.metadata or {})
     metadata[b'lum_unmatched'] = str(unmatched).encode()
     return table.replace_schema_metadata(metadata)

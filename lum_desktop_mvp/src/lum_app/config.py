@@ -178,10 +178,12 @@ class DesktopConfig:
 
 
 RISK_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8')
+IF_FEATURES = ('cv', 'zero_hour_ratio', 'night_share', 'capacity_factor', 'per_kw_avg', 'peak_to_power',
+               'mom_ratio')
 
 
 def _default_weights() -> dict[str, float]:
-    return {'K1': 3.0, 'K2': 2.0, 'K3': 2.0, 'K4': 2.0, 'K7': 1.0, 'K8': 1.0}
+    return {'K1': 3.0, 'K2': 2.0, 'K3': 2.0, 'K4': 2.0, 'K5': 3.0, 'K6': 2.0, 'K7': 1.0, 'K8': 1.0}
 
 
 @dataclass(slots=True)
@@ -209,11 +211,23 @@ class RiskConfig:
     consumption_value: str = 'withdrawal'
     installed_power: str = 'installedPower'
     contract_power: str = 'facilityContractPower'
-    region_columns: list[str] = field(default_factory=lambda: ['region', 'city.value'])
+    city_column: str = 'city.value'   # Ekran 2 şehir sütunu (22.12: `region` hep TR1, kullanılmaz)
+    # v0.1.51 K6 Isolation Forest
+    if_contamination: float = 0.02
+    if_min_rows: int = 200
+    if_features: list[str] = field(default_factory=lambda: list(IF_FEATURES))
+    # v0.1.51 K5 usulsüzlük benzerliği
+    k5_before_months: int = 3
+    k5_min_signatures: int = 5
+    k5_neighbors: int = 5
+    k5_similarity_min: float = 0.8
 
 
 def _risk_config(raw: dict[str, Any]) -> RiskConfig:
     values = dict(raw)
+    legacy = values.pop('region_columns', None)   # before 22.12: ['region', 'city.value']
+    if legacy and 'city_column' not in values:
+        values['city_column'] = str(list(legacy)[-1])
     weights = _default_weights()
     for key, value in dict(values.pop('weights', {}) or {}).items():
         weights[str(key)] = float(value)
@@ -399,6 +413,19 @@ def _validate_risk(risk: RiskConfig) -> None:
     levels = list(risk.levels)
     if len(levels) != 3 or not 0 < levels[0] < levels[1] < levels[2] < 100:
         raise ConfigurationError('[risk] levels artan üç eşik olmalı (0–100 arası), ör. [30, 60, 80].')
+    if not 0 < float(risk.if_contamination) <= 0.5:
+        raise ConfigurationError('[risk] if_contamination 0 ile 0,5 arasında olmalı (ör. 0.02).')
+    if int(risk.if_min_rows) < 20:
+        raise ConfigurationError('[risk] if_min_rows en az 20 olmalı.')
+    unknown = [f for f in risk.if_features if f not in IF_FEATURES]
+    if not risk.if_features or unknown:
+        raise ConfigurationError(f'[risk] if_features yalnız şunlardan seçilebilir: {", ".join(IF_FEATURES)}'
+                                 + (f' (bilinmeyen: {", ".join(unknown)})' if unknown else ''))
+    for name, least in (('k5_before_months', 1), ('k5_min_signatures', 2), ('k5_neighbors', 1)):
+        if int(getattr(risk, name)) < least:
+            raise ConfigurationError(f'[risk] {name} en az {least} olmalı.')
+    if not 0 < float(risk.k5_similarity_min) < 1:
+        raise ConfigurationError('[risk] k5_similarity_min 0 ile 1 arasında olmalı (ör. 0.8).')
     for key, value in risk.weights.items():
         if key not in RISK_CHECKS:
             raise ConfigurationError(f'[risk.weights] Bilinmeyen kontrol: {key}')

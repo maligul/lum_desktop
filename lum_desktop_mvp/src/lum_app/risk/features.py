@@ -10,6 +10,8 @@ from __future__ import annotations
 from contextlib import nullcontext
 from typing import Mapping
 
+import pyarrow as pa
+
 from lum_app.analysis.formula import local_time_sql
 from lum_app.analysis.sources import build_source, resolve_run_ids
 from lum_app.analysis.spec import SourceSpec
@@ -25,8 +27,23 @@ FEATURE_COLUMNS = (
     'reading_company_name', 'source_type', 'region', 'city', 'power_kw', 'hours', 'total_kwh',
     'avg_kwh', 'max_kwh', 'min_kwh', 'std_kwh', 'cv', 'zero_hour_ratio', 'mean_abs_change',
     'night_hours_positive', 'night_share', 'capacity_factor', 'per_kw_avg', 'peak_to_power',
+    'mom_ratio',     # v0.1.51: Ekran 1 month / previous month (filled by add_mom_ratio)
 )
 KINDS = ('production', 'consumption')
+_INTEGER = ('hours', 'night_hours_positive')
+_TEXT = ('kind', 'meter', 'meter_key', 'facility_class', 'period', 'vkn', 'group_no', 'facility_group',
+         'reading_company', 'reading_company_name', 'source_type', 'region', 'city')
+# Final review (v0.1.51): one schema for every month. Without Ekran 2 a month's `city` came out
+# of DuckDB as an untyped NULL (int32), which cannot be combined with a month that has cities.
+FEATURE_SCHEMA = pa.schema([(c, pa.string() if c in _TEXT else pa.int64() if c in _INTEGER else pa.float64())
+                            for c in FEATURE_COLUMNS])
+
+
+def typed_features(table: pa.Table) -> pa.Table:
+    """The feature table in FEATURE_SCHEMA (metadata kept)."""
+    metadata = table.schema.metadata
+    table = table.select(list(FEATURE_COLUMNS)).cast(FEATURE_SCHEMA)
+    return table.replace_schema_metadata(metadata) if metadata else table
 
 
 class _Source:
@@ -107,9 +124,8 @@ def _arrow(engine, sql: str, cancel: QueryCancel | None):
                 cancel.detach()
 
 
-def _empty(engine):
-    columns = ', '.join(f'NULL AS {c}' for c in FEATURE_COLUMNS)  # noqa: E501
-    return _arrow(engine, f'SELECT {columns} WHERE false', None)
+def _empty(engine=None):
+    return FEATURE_SCHEMA.empty_table()
 
 
 def _meter(source: _Source) -> tuple[str, str]:
@@ -175,8 +191,8 @@ def build_period_features(kind: str, period: str, *, run_catalog, engine, config
     region_join = ''
     region_expr = city_expr = 'NULL'
     if approved.ok:
-        region_col = approved.column(risk.region_columns[0]) if risk.region_columns else None
-        city_col = approved.column(risk.region_columns[1]) if len(risk.region_columns) > 1 else None
+        region_col = approved.column('region')            # informational only (22.12: always TR1)
+        city_col = approved.column(risk.city_column) if risk.city_column else None
         a_eic, a_meter = approved.key('eic'), approved.key('meter_id')
         if region_col or city_col:
             joins = []
@@ -227,12 +243,13 @@ SELECT {_literal(kind)} AS kind, f.meter, f.meter_key,
        CASE WHEN f.total_kwh > 0 THEN f.night_kwh / f.total_kwh ELSE 0 END AS night_share,
        CASE WHEN {power_expr} > 0 THEN f.total_kwh / ({power_expr} * f.hours) END AS capacity_factor,
        CASE WHEN {power_expr} > 0 THEN f.avg_kwh / {power_expr} END AS per_kw_avg,
-       CASE WHEN {power_expr} > 0 THEN f.max_kwh / {power_expr} END AS peak_to_power
+       CASE WHEN {power_expr} > 0 THEN f.max_kwh / {power_expr} END AS peak_to_power,
+       CAST(NULL AS DOUBLE) AS mom_ratio
 FROM f{monthly_join}{region_join}
 ORDER BY f.meter'''
     run_ids = tuple(dict.fromkeys(hourly.run_ids + monthly.run_ids + approved.run_ids))
     with _lease(layout, run_ids, lease):
-        return _arrow(engine, sql, cancel)
+        return typed_features(_arrow(engine, sql, cancel))
 
 
 def monthly_totals(kind: str, periods, *, run_catalog, engine, config, snapshot,
@@ -259,6 +276,28 @@ def monthly_totals(kind: str, periods, *, run_catalog, engine, config, snapshot,
            f'FROM ({source.sql}) AS m WHERE {meter} IS NOT NULL GROUP BY 1, 2, 3 ORDER BY 2, 3')
     with _lease(layout, source.run_ids, lease):
         return _arrow(engine, sql, cancel)
+
+
+def add_mom_ratio(engine, features: pa.Table, monthly: pa.Table) -> pa.Table:
+    """Fill ``mom_ratio`` = Ekran 1 total of the month / total of the previous month.
+
+    NULL when either month is missing from ``monthly`` or the previous total is not positive.
+    """
+    if features is None or not features.num_rows:
+        return features
+    from lum_app.risk.checks import _query
+    others = ', '.join(f'f.{quote_identifier(c)}' for c in FEATURE_COLUMNS if c != 'mom_ratio')
+    sql = f'''
+WITH m AS (SELECT kind, meter, period, sum(total_kwh) AS total FROM monthly GROUP BY 1, 2, 3)
+SELECT {others},
+       CASE WHEN p.total > 0 THEN c.total / p.total END AS mom_ratio
+FROM features f
+LEFT JOIN m c ON c.kind = f.kind AND c.meter = f.meter AND c.period = f.period
+LEFT JOIN m p ON p.kind = f.kind AND p.meter = f.meter
+             AND p.period = strftime(strptime(f.period || '-01', '%Y-%m-%d') - INTERVAL 1 MONTH, '%Y-%m')
+ORDER BY f.kind, f.period, f.meter'''
+    table = _query(engine, {'features': features, 'monthly': monthly}, sql)
+    return typed_features(table)
 
 
 def night_points(period: str, meters, *, run_catalog, engine, config, snapshot, common_fields: Mapping,

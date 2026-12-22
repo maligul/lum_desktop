@@ -18,6 +18,19 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.51 — 2026-12-22 (Risk Analizi Faz 2: K5, K6, Excel 6 sayfa)
+
+Plan: `docs/superpowers/plans/2026-12-22-lum-v0151-risk-phase2.md`. Kılavuz: `GUNCELLEME_v0.1.51.md`.
+
+- **Bölge düzeltmesi:** bölge = sayaç okuyan kurum (dağıtım bölgesi). Ekran 2 `region` (her kayıtta TR1) kullanılmıyor; akran grubunun coğrafi düzeyi şehir. `region_columns` yerine `city_column`; eski anahtar okunmaya devam eder.
+- **K5 Usulsüzlük benzerliği:** Ekran 1 · Usulsüzlük'teki VKN + Grup'ların sayaçlarının kayıt ayındaki değişimi, önceki 3 aya göre; kaydı olmayan ve benzer değişim gösteren sayaçlar işaretlenir. Geçmiş aylar ayrı bir tabloda tutulur ve skorlanmaz.
+- **K6 Isolation Forest:** tür × kaynak × sınıf başına model (küçük gruplar tür × sınıf modeline düşer), en aykırı %2, neden = en büyük 3 sapma.
+- Yeni değişken `mom_ratio` (Ekran 1 ay / önceki ay).
+- K5/K6 risk skoruna yalnız çalıştıkları türde girer.
+- Usulsüzlük karşılaştırması (sekme + Excel sayfası) ve Model İstatistikleri sayfası.
+- `scikit-learn` ve `openpyxl` bağımlılıklara eklendi; EXE paketi ikisini içerir.
+- `diagnose_risk.py`: aylık veri kapsaması (son 13 ay; Ekran 1/4/5 ve usulsüzlük kayıt sayısı), `--run` ile K5 geçmiş ayları, usulsüz tesis eşleşmesi, K5 ve K6.
+
 ## 0.1.50.post1 — 2026-12-22 (Ekran 5 grubu düzeltmesi, güneş saat profili)
 
 - **Hata düzeltmesi:** Ekran 5 çekimi `approved_meter_hourly_other` grubuna yazıyor; v0.1.50'nin onaylı sayaç risk kaynağı, yerel önbellek penceresi ve okuma hızı tanısı eski `approved_meter_hourly` grubuna bakıyordu. Artık güncel grup kullanılıyor; bir dönemde güncel grupta çekim yoksa eski gruba bakılıyor. Alan listesinde eski grubun etiketi "(eski grup)" oldu.

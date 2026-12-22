@@ -4,9 +4,12 @@
 For one period (default: newest with data) it reports:
   * sourceType values with meter counts; the configured solar values are marked ✓
   * installed power / contract power coverage in Ekran 1 (empty or 0)
-  * region coverage: Ekran 1 meters found in Ekran 2 with a region
+  * city coverage: Ekran 1 meters found in Ekran 2 with a city (22.12: `region` is always TR1)
+  * monthly data coverage of the last 13 months: Ekran 1 / Ekran 4 / Ekran 5 fetched,
+    and the number of irregularity records (Ekran 1 · Usulsüzlük) per month
   * with --run: the feature table of the period (Ekran 4): meters below
-    min_hours, peer-group fallback levels, and each check's finding count + seconds
+    min_hours, peer-group fallback levels, and each check's finding count + seconds;
+    v0.1.51: K5 lookback months, irregular groups → meters, signatures, K5 and K6
 
 No EPYS requests, no writes to the shared root (reads without a read lease).
 The report goes to lum_health_reports/lum_risk_<stamp>.txt.
@@ -17,17 +20,17 @@ Usage (project folder):
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
-from pathlib import Path
 import sys
 import time
+from datetime import datetime
+from pathlib import Path
 
 
 def summarize(layout, config, period: str | None, *, run: bool, echo=None,
               timeout_s: float = 900.0, mirror=None) -> list[str]:
     from lum_app.analysis.workspace.fields import periods_with_data
     from lum_app.risk.checks import CHECKS, _query
-    from lum_app.risk.features import _Source, _arrow, _meter, build_period_features, monthly_totals
+    from lum_app.risk.features import _arrow, _meter, _Source, build_period_features, monthly_totals
     from lum_app.storage.catalog import RunCatalog
     from lum_app.storage.column_dictionary import ColumnDictionaryStore
     from lum_app.storage.common_fields import CommonFieldStore
@@ -84,10 +87,10 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
             f'(WHERE coalesce(TRY_CAST({col} AS DOUBLE), 0) <= 0) FROM ({src.sql})')[0]
         lines.append(f'{label}: {total} sayaç, boş/0: {empty}')
 
-    lines += ['', '== Bölge kapsaması ==']
-    region = approved.column(risk.region_columns[0]) if approved.ok and risk.region_columns else None
+    lines += ['', '== Şehir kapsaması ==']
+    region = approved.column(risk.city_column) if approved.ok and risk.city_column else None
     if not production.ok or region is None:
-        lines.append('Bölge (Ekran 2): onaylı sayaç verisi veya bölge sütunu yok')
+        lines.append('Şehir (Ekran 2): onaylı sayaç verisi veya şehir sütunu yok')
     else:
         meter, _ = _meter(production)
         a_eic, a_id = approved.key('eic'), approved.key('meter_id')
@@ -95,7 +98,20 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
                               f'WHERE {region} IS NOT NULL' for k in (a_eic, a_id) if k)
         total, found = rows(f'SELECT count(DISTINCT m), count(DISTINCT m) FILTER (WHERE m IN ({keys})) '
                             f'FROM (SELECT {meter} AS m FROM ({production.sql}))')[0]
-        lines.append(f'Bölge (Ekran 2): {found}/{total} üretim sayacında var')
+        lines.append(f'Şehir (Ekran 2): {found}/{total} üretim sayacında var')
+
+    lines += ['', '== Aylık veri kapsaması (son 13 ay) ==']
+    approved_groups = ('approved_meter_hourly_other', 'approved_meter_hourly')
+    for month in [_shift(period, -k) for k in range(13)]:
+        def has(*groups, m=month):
+            return '✓' if any(catalog.list_runs(group=g, period=m) for g in groups) else '–'
+        records = 0
+        if catalog.list_runs(group='monthly_summary', period=month):
+            irr = _Source(('monthly_summary', 'irregularity'), (month,), *args)
+            if irr.ok:
+                records = rows(f'SELECT count(*) FROM ({irr.sql})')[0][0]
+        lines.append(f"{month}: Ekran 1 {has('monthly_summary')} · Ekran 4 {has('hourly_detail')} · "
+                     f'Ekran 5 {has(*approved_groups)} · usulsüzlük kaydı {records}')
 
     if run:
         lines += ['', '== Deneme (değişken tablosu + kontroller) ==',
@@ -144,7 +160,9 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
         names = {'production': 'üretim', 'consumption': 'tüketim'}
         lines.append(f'{int(risk.min_hours)} saatten az: ' + ', '.join(
             f'{names[k]} {v[1]}/{v[0]}' for k, v in sorted(counts.items(), reverse=True)))
-        lookback = sorted({period, _shift(period, -1), _shift(period, -12)})
+        before = [_shift(period, -k) for k in range(int(risk.k5_before_months), 0, -1)]
+        lookback = sorted({period, _shift(period, -12)} | {_shift(period, -k)
+                                                            for k in range(1, len(before) + 2)})
         monthly = pa.concat_tables([monthly_totals(k, lookback, **common_args)
                                     for k in ('production', 'consumption')], promote_options='permissive')
         for key, (title, check) in CHECKS.items():
@@ -153,7 +171,77 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
             extra = ', '.join(f'{a}={b}' for a, b in skips.items() if b)
             lines.append(f'{key} {title}: {found.num_rows} bulgu · {time.perf_counter() - started:.1f} sn'
                          + (f' · atlanan: {extra}' if extra else ''))
+        _k5_k6(lines, before, features, monthly, catalog, engine, mirror, common_args, risk, timeout_s,
+               context_args=(catalog, engine, config, snapshot, common, layout))
     return list(lines)
+
+
+def _skip_text(value) -> str:
+    if isinstance(value, dict):
+        return ', '.join(f'{k}={_skip_text(v)}' for k, v in value.items() if v)
+    if isinstance(value, (list, tuple)):
+        return ', '.join(str(v) for v in value)
+    return str(value)
+
+
+def _k5_k6(lines, before, features, monthly, catalog, engine, mirror, common_args, risk, timeout_s,
+           context_args) -> None:
+    """v0.1.51: K5 lookback months + irregularity similarity, K6 Isolation Forest."""
+    import pyarrow as pa
+
+    from lum_app.risk.features import add_mom_ratio, build_period_features
+    from lum_app.risk.irregularity import check_irregularity_similarity, combine, irregular_meters
+    from lum_app.risk.model import check_isolation_forest
+    from lum_app.storage.query import QueryCancel
+    marks, tables = [], []
+    for month in before:
+        if not catalog.list_runs(group='hourly_detail', period=month):
+            marks.append(f'{month} –')
+            continue
+        if mirror is not None:
+            from lum_app.risk.run import RiskContext, mirror_period
+            mirror_period(mirror, RiskContext(*context_args), month, ('production', 'consumption'),
+                          QueryCancel(), lambda *a: None, lease=False)
+        started = time.perf_counter()
+        built = []
+        for kind in ('production', 'consumption'):
+            table = _timed(lambda cancel, k=kind, m=month: build_period_features(
+                k, m, cancel=cancel, **common_args), timeout_s)
+            if table is None:
+                built = None
+                break
+            if table.num_rows:
+                built.append(table)
+        if built is None:
+            marks.append(f'{month} zaman aşımı')
+            continue
+        tables += built
+        marks.append(f'{month} ✓ {time.perf_counter() - started:.0f} sn')
+    lines.append('K5 geçmiş aylar: ' + ', '.join(marks))
+    features = add_mom_ratio(engine, features, monthly)
+    history = (add_mom_ratio(engine, pa.concat_tables(tables, promote_options='permissive'), monthly)
+               if tables else features.schema.empty_table())
+    pool = combine(features, history)
+    started = time.perf_counter()
+    irregular, stats = irregular_meters((sorted(set(features.column('period').to_pylist())) + before), pool,
+                                        **common_args)
+    lines.append(f"Usulsüzlük kaydı: {stats['records']} · tesisi bulunamayan: {stats['groups_without_meter']} · "
+                 f'usulsüz tesis-ay: {irregular.num_rows} · {time.perf_counter() - started:.1f} sn')
+    started = time.perf_counter()
+    found, skips, info = check_irregularity_similarity(engine, features, history, irregular, risk)
+    extra = _skip_text(skips)
+    lines.append(f'K5 Usulsüzlük benzerliği: {found.num_rows} bulgu · {time.perf_counter() - started:.1f} sn · '
+                 f"usulsüz örnek (anlamlı değişim): {_skip_text(info['signatures']) or '0'}"
+                 + (f' · atlanan: {extra}' if extra else ''))
+    started = time.perf_counter()
+    found, skips, stats = check_isolation_forest(features, risk)
+    extra = _skip_text(skips)
+    lines.append(f'K6 Isolation Forest: {found.num_rows} bulgu · {time.perf_counter() - started:.1f} sn'
+                 + (f' · atlanan: {extra}' if extra else ''))
+    for row in stats.to_pylist():
+        lines.append(f"  model {row['model']}: {row['rows']} tesis-ay, {row['triggered']} bulgu"
+                     + (f", genel modelle {row['fallback_rows']}" if row['fallback_rows'] else '')
+                     + f" · değişkenler: {row['features']}")
 
 
 def _solar_profile(lines, engine, src, risk, timeout_s) -> None:
@@ -216,6 +304,7 @@ class _Lines(list):
 def _timed(function, timeout_s: float):
     """Run function(cancel) and cancel it after timeout_s; None on timeout."""
     import threading
+
     from lum_app.errors import QueryCancelledError
     from lum_app.storage.query import QueryCancel
     cancel = QueryCancel()

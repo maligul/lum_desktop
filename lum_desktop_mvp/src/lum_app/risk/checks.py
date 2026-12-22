@@ -15,7 +15,7 @@ import pyarrow as pa
 from lum_app.config import RiskConfig
 
 FINDING_COLUMNS = ('kind', 'meter', 'period', 'check', 'score', 'triggered', 'reason', 'peer_group')
-NO_REGION = '(bölge yok)'
+NO_CITY = '(şehir yok)'
 
 
 def _literal(text) -> str:
@@ -80,7 +80,9 @@ WITH found AS (
 # ------------------------------------------------------------------ peer statistics
 
 def _levels(kind_filter: str) -> list[tuple[str, list[str], str]]:
-    region = f"coalesce(region, {_literal(NO_REGION)})"
+    # 22.12: Ekran 2 `region` is 'TR1' for everyone; the geographic level is the city.
+    # "Bölge" in user language = okuyan kurum (dağıtım bölgesi), already the first key.
+    region = f"coalesce(city, {_literal(NO_CITY)})"
     if kind_filter == 'production':
         # 21.12: land (tesisat no) and rooftop (40Z) plants have different profiles → never mixed
         klass = "coalesce(facility_class, '?')"

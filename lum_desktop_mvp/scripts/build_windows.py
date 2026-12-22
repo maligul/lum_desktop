@@ -37,6 +37,9 @@ def main() -> None:
             "--collect-submodules=pyarrow",
             "--hidden-import=pyarrow.parquet",
             "--hidden-import=pandas",
+            "--hidden-import=openpyxl",
+            "--collect-submodules=sklearn",
+            "--collect-data=sklearn",
             "--clean",
         ]
     )

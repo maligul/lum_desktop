@@ -109,3 +109,50 @@ def test_scope_roof_only(env, tmp_path):
     rows = load_table(tmp_path, run.result_id, 'risk').to_pylist()
     assert {r['meter'] for r in rows if r['kind'] == 'production'} == {A}
     assert any(r['kind'] == 'consumption' for r in rows)          # scope applies to production only
+
+
+# ------------------------------------------------------------------ v0.1.51 T2
+
+def test_mom_ratio_from_monthly(env, tmp_path):
+    """mom_ratio = Ekran 1 total of the month / of the previous month (NULL when missing)."""
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None)
+    rows = {r['meter']: r for r in load_table(tmp_path, run.result_id, 'features').to_pylist()}
+    assert rows[A]['mom_ratio'] == pytest.approx(131.0 / 40.0)
+    assert rows['77']['mom_ratio'] is None
+
+
+def test_lookback_months_built_but_not_scored(env, tmp_path):
+    _add_october(env)
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None)
+    assert run.status == 'tamam' and run.history_periods == ('2026-10',)
+    history = load_table(tmp_path, run.result_id, 'history')
+    assert set(history.column('period').to_pylist()) == {'2026-10'}
+    assert set(load_table(tmp_path, run.result_id, 'features').column('period').to_pylist()) == {'2026-11'}
+    findings = load_table(tmp_path, run.result_id, 'findings')
+    assert '2026-10' not in set(findings.column('period').to_pylist())
+    assert list_runs(tmp_path)[0].history_periods == ('2026-10',)
+
+
+def test_missing_lookback_listed(env, tmp_path):
+    _add_october(env)
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None)
+    assert run.skips['geçmiş_ay_yok'] == ['2026-08', '2026-09']
+    settings = env['config'].risk
+    settings.weights['K5'] = 0                                  # K5 off → no lookback work
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None)
+    assert run.history_periods == () and 'geçmiş_ay_yok' not in run.skips
+
+
+def test_run_records_k5_k6_stats(env, tmp_path):
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None)
+    assert run.status == 'tamam'
+    for name in ('irregular', 'model_stats', 'comparison'):
+        load_table(tmp_path, run.result_id, name)                  # written even when empty
+    assert 'K5' in run.skips and 'K6' in run.skips
+    assert run.skips['K6'].get('küçük_grup') == 2               # 2 meters < if_min_rows
+    assert run.comparison == {}

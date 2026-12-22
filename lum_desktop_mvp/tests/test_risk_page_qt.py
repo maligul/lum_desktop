@@ -139,3 +139,25 @@ def test_page_source_combo_forces_roof(env):
     assert page.scope_box.currentData() == 'roof' and not page.scope_box.isEnabled()
     page.set_source('lum')
     assert page.scope_box.isEnabled()
+
+
+def test_labels_say_sehir_and_dagitim_bolgesi():
+    """22.12: 'bölge' = okuyan kurum (dağıtım bölgesi); Ekran 2 `region` (TR1) is not shown."""
+    from lum_app.desktop.screens.risk import RiskPage
+    from lum_app.risk.report import HEADERS, HIDDEN_COLUMNS
+    assert 'region' not in RiskPage.RISK_COLUMNS and 'city' in RiskPage.RISK_COLUMNS
+    assert 'Şehir' in RiskPage.RISK_HEADERS and 'Bölge' not in RiskPage.RISK_HEADERS
+    assert 'Okuyan Kurum (Dağıtım Bölgesi)' in RiskPage.RISK_HEADERS
+    assert HEADERS['reading_company_name'] == 'Okuyan Kurum (Dağıtım Bölgesi)'
+    assert 'region' in HIDDEN_COLUMNS
+
+
+def test_page_comparison_tab(env):
+    app, page = env
+    titles = [page.tabs.tabText(i) for i in range(page.tabs.count())]
+    assert 'Usulsüzlük karşılaştırması' in titles
+    checks = [page.checks_table.item(r, 0).text() for r in range(page.checks_table.rowCount())]
+    assert 'K5 Usulsüzlük benzerliği' in checks and 'K6 Isolation Forest' in checks
+    page.set_range('2026-11', '2026-11')
+    _run(app, page)
+    assert 'usulsüzlük kaydı yok' in page.comparison_label.text().lower()

@@ -1,8 +1,9 @@
 """Facility risk score, VKN-group summary and company findings (v0.1.49, spec §5/§7).
 
 risk = round(100 × Σ w·s / Σ w) over the checks that apply to the facility
-(K1 only for solar production); s = the check's highest score over the
-analysed months; levels from ``settings.levels`` (0–30 Düşük, 31–60 Orta,
+(K1 only for solar production; K5/K6 only for the kinds where they actually ran,
+passed as ``active``, so a check that could not run does not dilute the score);
+s = the check's highest score over the analysed months; levels from ``settings.levels`` (0–30 Düşük, 31–60 Orta,
 61–80 Yüksek, 81–100 Çok Yüksek by default). K7 is a company finding and does
 not enter the facility score.
 """
@@ -13,26 +14,41 @@ import pyarrow as pa
 from lum_app.config import RiskConfig
 from lum_app.risk.checks import _literal, _query, _solar
 
-FACILITY_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K8')
+FACILITY_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K8')
+OPTIONAL_CHECKS = ('K5', 'K6')      # v0.1.51: count only where they ran
 RISK_COLUMNS = (
     'kind', 'meter', 'meter_key', 'facility_class', 'vkn', 'group_no', 'reading_company', 'reading_company_name',
     'source_type', 'region', 'city', 'power_kw', 'risk', 'level', 'triggered_checks', 'anomaly_months',
-    'months', 'anomaly_ratio', 'reasons', 's_K1', 's_K2', 's_K3', 's_K4', 's_K8',
+    'months', 'anomaly_ratio', 'reasons', 's_K1', 's_K2', 's_K3', 's_K4', 's_K5', 's_K6', 's_K8',
 )
+COMPARISON_COLUMNS = ('kind', 'meter', 'vkn', 'group_no', 'irregularity_type', 'irregular_periods', 'risk',
+                      'level', 'rank', 'triggered_checks', 'reasons')
 
 
 def _weight(settings: RiskConfig, check: str) -> float:
     return float(settings.weights.get(check, 0.0))
 
 
-def facility_risk(engine, findings: pa.Table, features: pa.Table, settings: RiskConfig) -> pa.Table:
+def _applies(check: str, active: dict) -> str:
+    if check == 'K1':
+        return ' * solar'
+    if check in OPTIONAL_CHECKS:
+        kinds = sorted(active.get(check, ()))
+        if not kinds:
+            return ' * 0'
+        return f" * (CASE WHEN kind IN ({', '.join(_literal(k) for k in kinds)}) THEN 1 ELSE 0 END)"
+    return ''
+
+
+def facility_risk(engine, findings: pa.Table, features: pa.Table, settings: RiskConfig,
+                  active: dict | None = None) -> pa.Table:
+    """``active``: {'K5': {'production', …}, 'K6': {…}} — kinds where the optional checks ran."""
+    active = active or {}
     low, mid, high = settings.levels
     pivots = ', '.join(f"max(score) FILTER (WHERE \"check\" = '{c}') AS s_{c}" for c in FACILITY_CHECKS)
-    weighted = ' + '.join(
-        f'{_weight(settings, c)} * coalesce(s.s_{c}, 0)' + (' * solar' if c == 'K1' else '')
-        for c in FACILITY_CHECKS)
-    total = ' + '.join(f'{_weight(settings, c)}' + (' * solar' if c == 'K1' else '')
-                       for c in FACILITY_CHECKS)
+    weighted = ' + '.join(f'{_weight(settings, c)} * coalesce(s.s_{c}, 0){_applies(c, active)}'
+                          for c in FACILITY_CHECKS)
+    total = ' + '.join(f'{_weight(settings, c)}{_applies(c, active)}' for c in FACILITY_CHECKS)
     sql = f'''
 WITH latest AS (
   SELECT kind, meter, arg_max(meter_key, period) AS meter_key,
@@ -84,3 +100,60 @@ def company_findings(engine, findings: pa.Table) -> pa.Table:
     sql = '''SELECT kind, meter AS company, period, score, reason FROM findings
              WHERE "check" = 'K7' ORDER BY score DESC, period DESC, company'''
     return _query(engine, {'findings': findings}, sql)
+
+
+def irregularity_comparison(engine, risk: pa.Table, irregular, settings: RiskConfig) -> tuple[dict, pa.Table]:
+    """Ister §9/§16: how the risk score relates to the recorded irregularities, per kind.
+
+    Returns ({kind: numbers}, one row per irregular facility found in the risk list).
+    """
+    empty = pa.table({c: pa.array([], pa.int64() if c in ('risk', 'rank') else pa.string())
+                      for c in COMPARISON_COLUMNS})
+    if irregular is None or not irregular.num_rows or risk is None or not risk.num_rows:
+        return {}, empty
+    high = settings.levels[1]
+    sql = '''
+WITH irr AS (SELECT kind, meter, any_value(vkn) AS vkn, any_value(group_no) AS group_no,
+                    string_agg(DISTINCT irregularity_type, ', ') AS irregularity_type,
+                    string_agg(DISTINCT period, ', ' ORDER BY period) AS irregular_periods
+             FROM irregular GROUP BY kind, meter),
+ranked AS (SELECT r.*, row_number() OVER (PARTITION BY r.kind ORDER BY r.risk DESC, r.meter) AS rank,
+                  count(*) OVER (PARTITION BY r.kind) AS n,
+                  i.meter IS NOT NULL AS is_irregular, i.vkn AS i_vkn, i.group_no AS i_group,
+                  i.irregularity_type, i.irregular_periods
+           FROM risk r LEFT JOIN irr i USING (kind, meter))
+SELECT kind, meter, coalesce(vkn, i_vkn) AS vkn, coalesce(group_no, i_group) AS group_no,
+       irregularity_type, irregular_periods, risk, level, rank, n, is_irregular,
+       triggered_checks <> '' AS flagged, s_K6 IS NOT NULL AS flagged_k6, triggered_checks, reasons
+FROM ranked ORDER BY kind, rank'''
+    tables = {'risk': risk, 'irregular': irregular}
+    if 's_K6' not in risk.column_names:
+        tables['risk'] = risk.append_column('s_K6', pa.array([None] * risk.num_rows, pa.float64()))
+    rows = _query(engine, tables, sql).to_pylist()
+    summary: dict = {}
+    for kind in sorted({r['kind'] for r in rows}):
+        part = [r for r in rows if r['kind'] == kind]
+        bad = [r for r in part if r['is_irregular']]
+        if not bad:
+            continue
+        other = [r for r in part if not r['is_irregular']]
+        n = len(part)
+        numbers = {
+            'facilities': n, 'irregular': len(bad),
+            'irregular_flagged': sum(1 for r in bad if r['flagged']),
+            'irregular_flagged_k6': sum(1 for r in bad if r['flagged_k6']),
+            'avg_risk_irregular': sum(r['risk'] for r in bad) / len(bad),
+            'avg_risk_other': (sum(r['risk'] for r in other) / len(other)) if other else None,
+            'flagged_without_record': sum(1 for r in other if r['flagged']),
+            'high_facilities': sum(1 for r in part if r['risk'] > high),
+            'high_irregular': sum(1 for r in bad if r['risk'] > high),
+        }
+        for share in (1, 5, 10):
+            top = max(1, -(-n * share // 100))
+            numbers[f'capture_top_{share}'] = sum(1 for r in bad if r['rank'] <= top) / len(bad)
+        summary[kind] = numbers
+    listed = [r for r in rows if r['is_irregular']]
+    if not listed:
+        return summary, empty
+    table = pa.table({c: [r[c] for r in listed] for c in COMPARISON_COLUMNS})
+    return summary, table.cast(empty.schema)

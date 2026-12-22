@@ -7,13 +7,13 @@ companies, night_points (.parquet) and run.json. İptal stops at once (status
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
-from datetime import datetime
 import json
 import threading
+import uuid
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Mapping
-import uuid
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -21,12 +21,20 @@ import pyarrow.parquet as pq
 from lum_app.atomic import atomic_write_json
 from lum_app.errors import QueryCancelledError
 from lum_app.risk.checks import run_checks
-from lum_app.risk.features import build_period_features, monthly_totals, night_points
+from lum_app.risk.features import add_mom_ratio, build_period_features, monthly_totals, night_points
 from lum_app.risk.features_approved import build_period_features_approved
-from lum_app.risk.scoring import company_findings, facility_risk, group_summary
+from lum_app.risk.irregularity import check_irregularity_similarity, combine, irregular_meters
+from lum_app.risk.model import check_isolation_forest
+from lum_app.risk.scoring import (
+    company_findings,
+    facility_risk,
+    group_summary,
+    irregularity_comparison,
+)
 from lum_app.storage.query import QueryCancel
 
-OUTPUTS = ('features', 'findings', 'risk', 'groups', 'companies', 'night_points')
+OUTPUTS = ('features', 'findings', 'risk', 'groups', 'companies', 'night_points', 'history', 'irregular',
+           'model_stats', 'comparison')
 
 
 @dataclass
@@ -53,13 +61,16 @@ class RiskRun:
     message: str = ''
     scope: str = 'all'          # production scope: all | roof (40Z) | land (tesisat no)
     source: str = 'lum'         # lum (Ekran 4) | approved (Ekran 5)
+    history_periods: tuple[str, ...] = ()   # v0.1.51: lookback months (K5 "before"), never scored
+    comparison: dict = field(default_factory=dict)   # v0.1.51: {kind: irregularity comparison numbers}
 
     @classmethod
     def from_dict(cls, raw: dict) -> 'RiskRun':
         return cls(raw['result_id'], tuple(raw['kinds']), tuple(raw['periods']),
                    tuple(raw.get('done_periods', ())), raw.get('status', ''), raw.get('settings', {}),
                    raw.get('started_at', ''), raw.get('finished_at', ''), raw.get('skips', {}),
-                   raw.get('message', ''), raw.get('scope', 'all'), raw.get('source', 'lum'))
+                   raw.get('message', ''), raw.get('scope', 'all'), raw.get('source', 'lum'),
+                   tuple(raw.get('history_periods', ())), raw.get('comparison', {}))
 
 
 def _folder(cache_dir: Path, result_id: str) -> Path:
@@ -146,26 +157,48 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
     folder = _folder(cache_dir, run.result_id)
     common = dict(run_catalog=context.run_catalog, engine=context.engine, config=_config(context, settings),
                   snapshot=context.snapshot, common_fields=context.common_fields, layout=context.layout)
-    total = len(periods) + 1
+    # v0.1.51: K5 compares each month with up to k5_before_months earlier months
+    wanted_history = (sorted({_shift(p, -k) for p in periods
+                              for k in range(1, int(settings.k5_before_months) + 1)} - set(periods))
+                      if _weight_on(settings, 'K5') else [])
+    total = len(periods) + len(wanted_history) + 1
     feature_tables: list[pa.Table] = []
+    history_tables: list[pa.Table] = []
+
+    def build(period: str, index: int, label: str) -> list[pa.Table]:
+        mirror_period(mirror, context, period, run.kinds, cancel,
+                      lambda done, size, _t: progress(
+                          f'{period}: yerele alınıyor {done / 1e6:.0f}/{size / 1e6:.0f} MB', index, total),
+                      tables=tables)
+        progress(f'{period}: {label}', index, total)
+        built = []
+        for kind in run.kinds:
+            table = builder(kind, period, cancel=cancel, **common)
+            if source == 'approved':
+                unmatched[kind] = unmatched.get(kind, 0) + int(
+                    (table.schema.metadata or {}).get(b'lum_unmatched', b'0'))
+            if table.num_rows:
+                built.append(table)
+        return built
+
     try:
         for index, period in enumerate(periods):
             if stop_flag.is_set():
                 break
-            mirror_period(mirror, context, period, run.kinds, cancel,
-                          lambda done, size, _t, p=period, i=index: progress(
-                              f'{p}: yerele alınıyor {done / 1e6:.0f}/{size / 1e6:.0f} MB', i, total),
-                          tables=tables)
-            progress(f'{period}: değişkenler hesaplanıyor', index, total)
-            for kind in run.kinds:
-                table = builder(kind, period, cancel=cancel, **common)
-                if source == 'approved':
-                    unmatched[kind] = unmatched.get(kind, 0) + int(
-                        (table.schema.metadata or {}).get(b'lum_unmatched', b'0'))
-                if table.num_rows:
-                    feature_tables.append(table)
+            feature_tables += build(period, index, 'değişkenler hesaplanıyor')
             run.done_periods = run.done_periods + (period,)
             progress(f'{period}: tamam', index + 1, total)
+        missing_history = []
+        for offset, period in enumerate(wanted_history):
+            if stop_flag.is_set() or not run.done_periods:
+                break
+            index = len(periods) + offset
+            built = build(period, index, 'geçmiş ay değişkenleri (K5)')
+            if built:
+                history_tables += built
+                run.history_periods = run.history_periods + (period,)
+            else:
+                missing_history.append(period)
         features = _concat(feature_tables)
         if features is None:
             run.status, run.message = 'tamam', 'Seçili dönemlerde saatlik veri yok.'
@@ -181,13 +214,48 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
             progress('Bitti: kapsamda tesis yok', total, total)
             return run
         progress('Kontroller çalışıyor', len(run.done_periods), total)
-        lookback = sorted({_shift(p, -k) for p in run.done_periods for k in range(0, 13)})
+        lookback = sorted({_shift(p, -k) for p in run.done_periods + run.history_periods
+                           for k in range(0, 13)})
         monthly = _concat([monthly_totals(kind, lookback, cancel=cancel, **common) for kind in run.kinds])
         if monthly is None:
             monthly = monthly_totals(run.kinds[0], (), **common)
         monthly = _filter(context.engine, monthly, monthly_filter)
+        features = add_mom_ratio(context.engine, features, monthly)
+        history = _concat(history_tables)
+        if history is not None:
+            history, _ = _apply_scope(context.engine, history, scope)
+        history = (add_mom_ratio(context.engine, history, monthly) if history is not None
+                   else features.schema.empty_table())
         findings, skips = run_checks(context.engine, features, monthly, settings)
-        risk = facility_risk(context.engine, findings, features, settings)
+        # v0.1.51: K5 (irregularity similarity) and K6 (Isolation Forest)
+        progress('Usulsüzlük kayıtları okunuyor (K5)', len(run.done_periods), total)
+        pool = combine(features, history)
+        irregular, irregular_stats = irregular_meters(run.done_periods + run.history_periods, pool,
+                                                      cancel=cancel, **common)
+        active: dict[str, set] = {}
+        extra = []
+        if _weight_on(settings, 'K5'):
+            k5, k5_skips, k5_info = check_irregularity_similarity(context.engine, features, history,
+                                                                  irregular, settings)
+            minimum = int(settings.k5_min_signatures)
+            active['K5'] = {k for k, n in k5_info['signatures'].items() if n >= minimum}
+            skips['K5'] = {**k5_skips, 'usulsüzlük_kaydı': irregular_stats['records'],
+                           'tesisi_bulunamayan_kayıt': irregular_stats['groups_without_meter'],
+                           'usulsüz_örnek': k5_info['signatures']}
+            extra.append(k5)
+        if _weight_on(settings, 'K6'):
+            progress('Isolation Forest (K6)', len(run.done_periods), total)
+            k6, k6_skips, model_stats = check_isolation_forest(features, settings)
+            active['K6'] = set(model_stats.column('kind').to_pylist())
+            skips['K6'] = k6_skips
+            extra.append(k6)
+        else:
+            from lum_app.risk.model import _empty_stats
+            model_stats = _empty_stats()
+        if extra:
+            findings = pa.concat_tables([findings] + [t.cast(findings.schema) for t in extra])
+        risk = facility_risk(context.engine, findings, features, settings, active=active)
+        run.comparison, comparison = irregularity_comparison(context.engine, risk, irregular, settings)
         groups = group_summary(context.engine, risk, settings)
         companies = company_findings(context.engine, findings)
         night_meters = {}
@@ -197,10 +265,14 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
         points = _concat([night_points(p, m, cancel=cancel, **common) for p, m in night_meters.items()]) \
             or night_points(periods[0], (), **common)
         for name, table in (('features', features), ('findings', findings), ('risk', risk),
-                            ('groups', groups), ('companies', companies), ('night_points', points)):
+                            ('groups', groups), ('companies', companies), ('night_points', points),
+                            ('history', history), ('irregular', irregular), ('model_stats', model_stats),
+                            ('comparison', comparison)):
             pq.write_table(table, folder / f'{name}.parquet')
         if source == 'approved':
             skips['onaylı_lümde_yok'] = unmatched
+        if missing_history:
+            skips['geçmiş_ay_yok'] = missing_history
         run.skips = skips
         run.status = 'tamam' if run.done_periods == periods else 'kısmi'
     except QueryCancelledError:
@@ -209,6 +281,10 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
     _save(run, cache_dir)
     progress('Bitti' if run.status != 'iptal' else 'İptal edildi', total, total)
     return run
+
+
+def _weight_on(settings, check: str) -> bool:
+    return float(settings.weights.get(check, 0.0)) > 0
 
 
 SCOPES = ('all', 'roof', 'land')

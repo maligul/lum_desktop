@@ -8,16 +8,35 @@ reopened; Excel export writes the requested sheets.
 """
 from __future__ import annotations
 
+import threading
 from dataclasses import replace
 from pathlib import Path
-import threading
 
 from PySide6.QtCore import Qt, QThreadPool, QTimer
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
-    QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QProgressBar,
-    QPushButton, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton,
-    QVBoxLayout, QWidget,
+    QAbstractItemView,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QMessageBox,
+    QPlainTextEdit,
+    QProgressBar,
+    QPushButton,
+    QSpinBox,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
 )
 from shiboken6 import isValid
 
@@ -26,8 +45,14 @@ from lum_app.config import AppConfig
 from lum_app.desktop.workers import FunctionWorker
 from lum_app.desktop.workspace_chart import ChartView
 from lum_app.paths import RootLayout
-from lum_app.risk.checks import CHECKS
-from lum_app.risk.report import HEADERS, KIND_LABELS, write_excel
+from lum_app.risk.report import (
+    CHECK_TITLES,
+    COMPARISON_LABELS,
+    HEADERS,
+    KIND_LABELS,
+    _format,
+    write_excel,
+)
 from lum_app.risk.run import RiskContext, RiskRun, list_runs, load_table, run_risk
 from lum_app.storage.catalog import RunCatalog
 from lum_app.storage.column_dictionary import ColumnDictionaryStore
@@ -88,9 +113,10 @@ class ThresholdDialog(QDialog):
 class RiskPage(QWidget):
     TITLE = 'Risk Analizi'
     RISK_COLUMNS = ('risk', 'level', 'kind', 'facility_class', 'meter', 'vkn', 'group_no', 'reading_company_name',
-                    'source_type', 'region', 'triggered_checks', 'anomaly_months', 'reasons')
-    RISK_HEADERS = ('Risk', 'Seviye', 'Tür', 'Sınıf', 'Tesis', 'VKN', 'Grup No', 'Okuyan Kurum', 'Kaynak',
-                    'Bölge', 'Tetiklenen', 'Anomalili Ay', 'Nedenler')
+                    'source_type', 'city', 'triggered_checks', 'anomaly_months', 'reasons')
+    RISK_HEADERS = ('Risk', 'Seviye', 'Tür', 'Sınıf', 'Tesis', 'VKN', 'Grup No',
+                    'Okuyan Kurum (Dağıtım Bölgesi)', 'Kaynak', 'Şehir', 'Tetiklenen', 'Anomalili Ay',
+                    'Nedenler')
 
     def __init__(self, config: AppConfig, layout: RootLayout) -> None:
         super().__init__()
@@ -161,11 +187,11 @@ class RiskPage(QWidget):
                        self.excel_button, self.previous_button):
             top.addWidget(widget)
 
-        self.checks_table = QTableWidget(len(CHECKS), 2)
+        self.checks_table = QTableWidget(len(CHECK_TITLES), 2)
         self.checks_table.setHorizontalHeaderLabels(['Kontrol', 'Ağırlık'])
         self.checks_table.verticalHeader().setVisible(False)
         self._weights: dict[str, QDoubleSpinBox] = {}
-        for row, (key, (title, _fn)) in enumerate(CHECKS.items()):
+        for row, (key, title) in enumerate(CHECK_TITLES.items()):
             self.checks_table.setItem(row, 0, QTableWidgetItem(f'{key} {title}'))
             spin = _NoWheelDoubleSpin()
             spin.setRange(0, 100)
@@ -191,6 +217,15 @@ class RiskPage(QWidget):
         self.groups_table = self._table(())
         self.companies_table = self._table(())
         self.findings_table = self._table(())
+        self.comparison_label = QLabel('')
+        self.comparison_label.setWordWrap(True)
+        self.comparison_label.setTextFormat(Qt.RichText)
+        self.comparison_table = self._table(())
+        comparison_page = QWidget()
+        comparison_layout = QVBoxLayout(comparison_page)
+        comparison_layout.setContentsMargins(0, 0, 0, 0)
+        comparison_layout.addWidget(self.comparison_label)
+        comparison_layout.addWidget(self.comparison_table, 1)
         self.detail = QPlainTextEdit()
         self.detail.setReadOnly(True)
         self.chart = ChartView()
@@ -211,6 +246,7 @@ class RiskPage(QWidget):
         self.tabs.addTab(self.groups_table, 'VKN-Grup özeti')
         self.tabs.addTab(self.companies_table, 'Kurum bulguları')
         self.tabs.addTab(self.findings_table, 'Bulgular')
+        self.tabs.addTab(comparison_page, 'Usulsüzlük karşılaştırması')
 
         body = QSplitter()
         left = QWidget()
@@ -412,6 +448,8 @@ class RiskPage(QWidget):
         self._fill(self.groups_table, tables.get('groups', []))
         self._fill(self.companies_table, tables.get('companies', []))
         self._fill(self.findings_table, self.findings[:SHOW_LIMIT])
+        self._fill(self.comparison_table, tables.get('comparison', []))
+        self.comparison_label.setText(_comparison_html(run.comparison) if run.result_id else '')
         self.detail.clear()
         self.chart.clear()
         self._update_buttons()
@@ -482,7 +520,7 @@ class RiskPage(QWidget):
                  f"({row.get('level', '-')})",
                  f"VKN {row.get('vkn') or '-'} · Grup {row.get('group_no') or '-'} · "
                  f"{row.get('reading_company_name') or row.get('reading_company') or '-'} · "
-                 f"{row.get('source_type') or '-'} · {row.get('region') or '-'}", '']
+                 f"{row.get('source_type') or '-'} · {row.get('city') or '-'}", '']
         lines += [f"{f['period']}  {f['check']}: {f['reason']}" for f in reasons] or ['Bulgu yok.']
         self.detail.setPlainText('\n'.join(lines))
         months = sorted((f['period'], f['total_kwh']) for f in self.features
@@ -531,8 +569,13 @@ class RiskPage(QWidget):
             return
 
         def work():
-            names = ('risk', 'night_points', 'groups', 'companies')
-            tables = {n: load_table(cache, run.result_id, n) for n in names}
+            names = ('risk', 'night_points', 'groups', 'companies', 'findings', 'comparison', 'model_stats')
+            tables = {}
+            for name in names:
+                try:
+                    tables[name] = load_table(cache, run.result_id, name)
+                except (OSError, FileNotFoundError):          # results from before v0.1.51
+                    tables[name] = None
             levels = {}
             for row in tables['risk'].select(['level']).to_pylist():
                 levels[row['level']] = levels.get(row['level'], 0) + 1
@@ -546,12 +589,19 @@ class RiskPage(QWidget):
                 'Aylık karşılaştırma (K3/K7)': 'Ekran 1 aylık toplamlar',
                 'Tesis sayısı': tables['risk'].num_rows,
                 **{f'Seviye: {k}': v for k, v in sorted(levels.items())},
-                **{f'Atlanan ({k})': ', '.join(f'{a}={b}' for a, b in v.items()) for k, v in run.skips.items()
-                   if v},
+                **{f'Atlanan ({k})': _skip_text(v) for k, v in run.skips.items() if v},
                 **{f'Ayar {k}': str(v) for k, v in run.settings.items()},
             }
+            counts: dict[str, int] = {}
+            if tables['findings'] is not None:
+                for check in tables['findings'].column('check').to_pylist():
+                    counts[check] = counts.get(check, 0) + 1
+            notes = {k: _skip_text(v) for k, v in run.skips.items() if k in ('K5', 'K6') and v}
             write_excel(Path(path), summary=summary, risk=tables['risk'], hourly_points=tables['night_points'],
-                        groups=tables['groups'], companies=tables['companies'])
+                        groups=tables['groups'], companies=tables['companies'],
+                        comparison=tables['comparison'], comparison_summary=run.comparison,
+                        model_stats=tables['model_stats'], check_counts=counts, model_notes=notes,
+                        settings=run.settings)
             return str(path)
         self._start(work, lambda p: self.status_label.setText(f'Excel yazıldı: {p}'))
 
@@ -560,9 +610,31 @@ def _read_result(cache: Path, run: RiskRun) -> dict:
     if run.status == 'iptal':
         return {}
     tables = {}
-    for name in ('risk', 'groups', 'companies', 'findings', 'features'):
+    for name in ('risk', 'groups', 'companies', 'findings', 'features', 'comparison'):
         try:
             tables[name] = load_table(cache, run.result_id, name).to_pylist()
         except (OSError, FileNotFoundError):
             tables[name] = []
     return tables
+
+
+def _comparison_html(comparison: dict) -> str:
+    if not comparison:
+        return ('Seçili dönemlerde usulsüzlük kaydı yok (Ekran 1 · Usulsüzlük) ya da kayıtlı tesisler '
+                'analizde bulunamadı; karşılaştırma yapılamadı.')
+    kinds = sorted(comparison)
+    head = ''.join(f'<th>{KIND_LABELS.get(k, k)}</th>' for k in kinds)
+    body = ''.join(
+        f'<tr><td>{label}</td>' + ''.join(f'<td align="right">{_format(comparison[k].get(key), fmt)}</td>'
+                                          for k in kinds) + '</tr>'
+        for key, label, fmt in COMPARISON_LABELS)
+    return f'<table cellspacing="2"><tr><th align="left">Gösterge</th>{head}</tr>{body}</table>'
+
+
+def _skip_text(value) -> str:
+    """run.skips values are dicts (per check), lists (missing months) or numbers."""
+    if isinstance(value, dict):
+        return ', '.join(f'{k}={_skip_text(v)}' for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return ', '.join(str(v) for v in value)
+    return str(value)

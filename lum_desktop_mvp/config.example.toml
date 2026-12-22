@@ -138,12 +138,26 @@ production_value = 'supply'             # Ekran 4 üretim miktarı sütunu (kWh)
 consumption_value = 'withdrawal'        # Ekran 4 tüketim miktarı sütunu (kWh)
 installed_power = 'installedPower'      # kurulu güç (kW)
 contract_power = 'facilityContractPower'  # sözleşme gücü (kW)
-region_columns = ['region', 'city.value']  # Ekran 2 bölge ve şehir sütunları
+# Akran grubunun coğrafi alt düzeyi: Ekran 2 şehir sütunu. "Bölge" = okuyan kurum (dağıtım
+# bölgesi); Ekran 2 `region` alanı her kayıtta TR1 olduğu için kullanılmaz.
+city_column = 'city.value'
+# K6 Isolation Forest (v0.1.51): tür × kaynak × sınıf başına bir model
+if_contamination = 0.02                 # her modelde en aykırı %2 bulgu sayılır
+if_min_rows = 200                       # daha küçük gruplar tür × sınıf modeline düşer
+if_features = ['cv', 'zero_hour_ratio', 'night_share', 'capacity_factor', 'per_kw_avg',
+               'peak_to_power', 'mom_ratio']
+# K5 usulsüzlük benzerliği (v0.1.51)
+k5_before_months = 3                    # usulsüzlük ayından önce bakılacak ay sayısı
+k5_min_signatures = 5                   # daha az usulsüz örnekle K5 skor üretmez
+k5_neighbors = 5                        # en yakın kaç usulsüz örneğe bakılır
+k5_similarity_min = 0.8                 # benzerlik eşiği (0–1)
 
 [risk.weights]                          # risk skorunda kontrol ağırlıkları
 K1 = 3   # gece güneş üretimi
 K2 = 2   # akran sapması
 K3 = 2   # dönemsel sıçrama
 K4 = 2   # grup içi sapma
+K5 = 3   # usulsüz gruplara benzer davranış değişimi
+K6 = 2   # Isolation Forest aykırılığı
 K7 = 1   # kurum sayı sıçraması (kurum bulgusu; tesis skoruna girmez)
 K8 = 1   # sıfır saat oranı

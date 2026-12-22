@@ -2,13 +2,20 @@
 import openpyxl
 import pyarrow as pa
 import pytest
+from test_risk_checks import features
 
 from lum_app.config import RiskConfig
 from lum_app.risk.checks import FINDING_COLUMNS
 from lum_app.risk.report import write_excel
-from lum_app.risk.scoring import RISK_COLUMNS, company_findings, facility_risk, group_summary
+from lum_app.risk.scoring import (
+    COMPARISON_COLUMNS,
+    RISK_COLUMNS,
+    company_findings,
+    facility_risk,
+    group_summary,
+    irregularity_comparison,
+)
 from lum_app.storage.query import QueryEngine
-from test_risk_checks import features
 
 
 def findings(rows):
@@ -86,7 +93,7 @@ def test_excel_sheets_and_headers(engine, tmp_path):
                 groups=group_summary(engine, risk, RiskConfig()), companies=company_findings(engine, FINDS))
     book = openpyxl.load_workbook(path)
     assert book.sheetnames == ['Genel Özet', 'Tesis Risk Listesi', 'Saatlik Anomaliler', 'VKN-Grup Analizi',
-                               'Kurum Bulguları']
+                               'Kurum Bulguları', 'Usulsüzlük Karşılaştırması', 'Model İstatistikleri']
     header = [c.value for c in book['Tesis Risk Listesi'][1]]
     assert header[:5] == ['Tür', 'Tesis', 'Anahtar', 'Tesis Sınıfı', 'VKN'] and 'Risk Skoru' in header
     assert book['Genel Özet']['A2'].value == 'Dönemler'
@@ -103,3 +110,78 @@ def test_excel_hourly_cap_note(engine, tmp_path, monkeypatch):
     sheet = openpyxl.load_workbook(path)['Saatlik Anomaliler']
     values = [row[0].value for row in sheet.iter_rows()]
     assert values[-1] == 'İlk 2 satır yazıldı (toplam 5).' and len(values) == 4
+
+
+# ------------------------------------------------------------------ v0.1.51 T5
+
+def test_k5_k6_weight_only_when_active(engine):
+    """K5/K6 enter a facility's score only for kinds where they actually ran (no dilution otherwise)."""
+    finds = pa.concat_tables([FINDS, findings([{'meter': 'b', 'check': 'K6', 'score': 1.0, 'reason': 'model'}])])
+    rows = _by_meter(facility_risk(engine, finds, FEATS, RiskConfig()))
+    assert rows[('production', 'b')]['risk'] == 11                      # K6 not active → ignored
+    rows = _by_meter(facility_risk(engine, finds, FEATS, RiskConfig(), active={'K6': {'production'}}))
+    # b (wind): K3 2×0.4 + K6 2×1.0 = 2.8 of 9 → 31
+    assert rows[('production', 'b')]['risk'] == 31 and rows[('production', 'b')]['s_K6'] == 1.0
+    assert 'K6' in rows[('production', 'b')]['triggered_checks']
+    assert rows[('consumption', 'c')]['risk'] == 29                    # consumption: K6 did not run
+
+
+def _risk_rows(values):
+    """values: list of (meter, risk, triggered)."""
+    return pa.table({'kind': ['production'] * len(values), 'meter': [v[0] for v in values],
+                     'vkn': ['1'] * len(values), 'group_no': ['1'] * len(values),
+                     'risk': [v[1] for v in values],
+                     'level': ['Çok Yüksek' if v[1] > 80 else 'Yüksek' if v[1] > 60 else 'Düşük' for v in values],
+                     'triggered_checks': [v[2] for v in values], 'reasons': [''] * len(values),
+                     's_K6': [1.0 if 'K6' in v[2] else None for v in values]})
+
+
+def test_comparison_numbers(engine):
+    risk = _risk_rows([('u1', 90, 'K1, K6'), ('u2', 70, 'K2'), ('u3', 10, '')]
+                      + [(f'n{i}', 85 if i < 2 else 65 if i < 4 else 5, 'K2' if i < 6 else '')
+                         for i in range(17)])
+    irregular = pa.table({'kind': ['production'] * 4, 'meter': ['u1', 'u2', 'u3', 'gone'],
+                          'period': ['2026-11'] * 4, 'vkn': ['1'] * 4, 'group_no': ['1'] * 4,
+                          'irregularity_type': ['Kaçak', 'Kaçak', 'Usulsüz', 'Kaçak']})
+    summary, rows = irregularity_comparison(engine, risk, irregular, RiskConfig())
+    p = summary['production']
+    assert p['facilities'] == 20 and p['irregular'] == 3
+    assert p['irregular_flagged'] == 2 and p['irregular_flagged_k6'] == 1
+    assert p['avg_risk_irregular'] == pytest.approx(170 / 3)
+    assert p['avg_risk_other'] == pytest.approx((85 * 2 + 65 * 2 + 5 * 13) / 17)
+    assert p['flagged_without_record'] == 6
+    assert p['high_facilities'] == 6 and p['high_irregular'] == 2      # Yüksek + Çok Yüksek
+    assert p['capture_top_5'] == pytest.approx(1 / 3)                  # top 1 of 20 = u1
+    assert p['capture_top_10'] == pytest.approx(1 / 3)                 # top 2: u1, n0 (85)
+    assert p['capture_top_1'] == pytest.approx(1 / 3)                  # at least one facility
+    assert tuple(rows.column_names) == COMPARISON_COLUMNS
+    listed = {r['meter']: r for r in rows.to_pylist()}
+    assert set(listed) == {'u1', 'u2', 'u3'} and listed['u1']['rank'] == 1
+    assert listed['u3']['irregularity_type'] == 'Usulsüz'
+
+
+def test_comparison_without_irregularity(engine):
+    risk = _risk_rows([('a', 50, 'K2')])
+    summary, rows = irregularity_comparison(engine, risk, None, RiskConfig())
+    assert summary == {} and rows.num_rows == 0
+
+
+def test_excel_has_six_sheets(engine, tmp_path):
+    risk = facility_risk(engine, FINDS, FEATS, RiskConfig())
+    irregular = pa.table({'kind': ['production'], 'meter': ['a'], 'period': ['2026-11'], 'vkn': ['1'],
+                          'group_no': ['1'], 'irregularity_type': ['Kaçak']})
+    summary, rows = irregularity_comparison(engine, risk, irregular, RiskConfig())
+    stats = pa.table({'model': ['Güneş · çatı'], 'kind': ['production'], 'rows': [300], 'fallback_rows': [0],
+                      'triggered': [6], 'features': ['cv, night_share']})
+    path = tmp_path / 'risk.xlsx'
+    write_excel(path, summary={}, risk=risk, hourly_points=pa.table({'meter': ['a'], 'kwh': [1.0]}),
+                groups=group_summary(engine, risk, RiskConfig()), companies=company_findings(engine, FINDS),
+                comparison=rows, comparison_summary=summary, model_stats=stats,
+                check_counts={'K1': 1, 'K6': 6}, model_notes={'K5': 'yetersiz_örnek: production=3'})
+    book = openpyxl.load_workbook(path)
+    assert book.sheetnames[-2:] == ['Usulsüzlük Karşılaştırması', 'Model İstatistikleri']
+    compare = [[c.value for c in row] for row in book['Usulsüzlük Karşılaştırması'].iter_rows()]
+    flat = [v for row in compare for v in row if v is not None]
+    assert 'Usulsüz tesis' in flat and 'İlk %5 içinde yakalama' in flat and 'a' in flat
+    model = [v for row in book['Model İstatistikleri'].iter_rows() for v in (c.value for c in row) if v]
+    assert 'Güneş · çatı' in model and 'K6 Isolation Forest' in model and 'yetersiz_örnek: production=3' in model

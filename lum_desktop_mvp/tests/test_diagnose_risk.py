@@ -26,7 +26,7 @@ def test_diagnose_risk_readonly_and_sections(env, tmp_path):
     assert 'dönem 2026-11' in text
     assert 'Güneş: 1 sayaç ✓ güneş' in text and 'Rüzgar: 1 sayaç' in text
     assert 'Üretim kurulu güç: 2 sayaç, boş/0: 0' in text
-    assert 'Bölge (Ekran 2): 1/2 üretim sayacında var' in text
+    assert 'Şehir (Ekran 2): 1/2 üretim sayacında var' in text
     assert "500 saatten az: üretim 2/2" in text
     assert 'K1 Gece güneş üretimi: 0 bulgu' in text
 
@@ -70,3 +70,21 @@ def test_diagnose_risk_solar_hour_profile(env, tmp_path):
     section = text.split('== Güneş saatlik profili (yerel saat) ==')[1]
     assert 'en yüksek ortalama: 06' in section          # fixture: 6..18 flat 5 kWh → first max hour 06
     assert '22:00 ' in section and 'gece saatlerinde veriş görülen sayaç-saat: 1' in section
+
+
+def test_diagnose_risk_k5_k6_lines(env, tmp_path):
+    """v0.1.51: monthly data coverage (which months are fetched) and K5/K6 in --run."""
+    layout, config = env['layout'], env['config']
+    changes = [(g, d, c, e) for g, ds in _snapshot()['entries'].items() for d, cols in ds.items()
+               for c, e in cols.items()]
+    ColumnDictionaryStore(layout).upsert_many(changes, expected_revision=0)
+    before = sorted(str(p) for p in layout.root.rglob('*'))
+    text = '\n'.join(module.summarize(layout, config, None, run=True))
+    assert sorted(str(p) for p in layout.root.rglob('*')) == before           # still read-only
+    assert '== Aylık veri kapsaması (son 13 ay) ==' in text
+    assert '2026-11: Ekran 1 ✓ · Ekran 4 ✓ · Ekran 5 – · usulsüzlük kaydı 0' in text
+    assert '2026-10: Ekran 1 ✓ · Ekran 4 – · Ekran 5 – · usulsüzlük kaydı 0' in text
+    assert 'K5 geçmiş aylar: 2026-08 –, 2026-09 –, 2026-10 –' in text
+    assert 'Usulsüzlük kaydı: 0 · tesisi bulunamayan: 0 · usulsüz tesis-ay: 0' in text
+    assert 'K5 Usulsüzlük benzerliği: 0 bulgu' in text
+    assert 'K6 Isolation Forest: 0 bulgu' in text and 'küçük_grup=3' in text      # A, 77 and C

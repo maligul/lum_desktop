@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lum-desktop"
-version = "0.1.50.post1"
+version = "0.1.51"
 description = "LÜM verilerini çekmek, saklamak, karşılaştırmak ve dışa aktarmak için masaüstü uygulaması"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
@@ -19,6 +19,8 @@ dependencies = [
     "numpy>=2.4,<3; python_version >= '3.14'",
     "requests>=2.32,<3",
     "XlsxWriter>=3.2",
+    "openpyxl>=3.1,<4",
+    "scikit-learn>=1.7,<2",
 ]
 
 [project.optional-dependencies]

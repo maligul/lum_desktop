@@ -49,6 +49,8 @@ Bugünkü çekim, veri modeli ve BI altyapısı (v0.1.44–v0.1.48) bu işin alt
 
 ## 5. Kavramlar
 
+- **Bölge** (22.12 düzeltmesi): bu belgede ve uygulamada "bölge" = **sayaç okuyan kurum = dağıtım bölgesi**. Ekran 2'deki `region` alanı her kayıtta "TR1" olduğu için kullanılmaz; akran grubunun coğrafi alt düzeyi **şehir**dir (Ekran 2 `city.value`).
+
 - **Tesis**: sayaç (EIC; yoksa meterId; üretimde `uniqueId`). Tesisi VKN + Grup No, okuyan kurum, kaynak türü, perakende ile o dönemin **sayaç kartı** (v0.1.48) bağlar.
 - **Değişken tablosu (sayaç-ay)**: her sayaç ve her ay için tek satır. Bunu "veri hazırlama modu" üretir (eski v0.1.49 maddesi buraya katıldı). Sütunlar ister dokümanı §5'tekiler:
   - ortalama, maks, min ve std saatlik üretim/tüketim
@@ -66,7 +68,7 @@ Bugünkü çekim, veri modeli ve BI altyapısı (v0.1.44–v0.1.48) bu işin alt
   - `tetiklendi` (evet/hayır)
   - `neden` (Türkçe cümle, ör. "Gece 22–05 arası 41 saat veriş (aylık üretimin %6'sı)")
 - **Risk skoru** = 100 × Σ(ağırlık × kontrol skoru) / Σ ağırlık. Seviyeler: 0–30 Düşük, 31–60 Orta, 61–80 Yüksek, 81–100 Çok Yüksek (eşikler ayarlı).
-- **Akran grubu**: okuyan kurum × kaynak türü (isteğe bağlı + bölge). Sapma dayanıklı z-skoruyla ölçülür: (x − medyan) / (1,4826 × MAD). Grupta en az N tesis yoksa (varsayılan 10) akran kontrolü o tesis için "yetersiz akran" der ve skor üretmez.
+- **Akran grubu**: okuyan kurum (dağıtım bölgesi) × kaynak türü (isteğe bağlı + şehir). Sapma dayanıklı z-skoruyla ölçülür: (x − medyan) / (1,4826 × MAD). Grupta en az N tesis yoksa (varsayılan 10) akran kontrolü o tesis için "yetersiz akran" der ve skor üretmez.
 
 ## 6. Kontrol kataloğu (ilk faz: 8 kontrol)
 
@@ -160,5 +162,5 @@ Sekmeler: Tesis risk listesi · Saatlik anomaliler · VKN-Grup özeti · Kurum b
 
 1. **Güneş değeri:** `sourceType` = "Güneş" (tanı betiği değerleri listeler, ayarda `solar_source_types = ["Güneş"]`).
 2. **Gece penceresi:** sabit 22:00–05:00 yerel saat (ayar `night_hours = [22, 23, 0, 1, 2, 3, 4]`).
-3. **Akran grubu:** okuyan kurum × kaynak türü × bölge. Bölge ve şehir onaylı sayaçtan (Ekran 2 `region`, `city.value`) aynı dönem ve sayaç ile alınır. Grupta en az N tesis yoksa önce bölge, sonra kaynak türü düşürülerek daha geniş gruba geçilir (kurum × kaynak türü → kaynak türü). Neden cümlesi hangi grubun kullanıldığını söyler.
+3. **Akran grubu:** okuyan kurum (dağıtım bölgesi) × kaynak türü × şehir. Şehir onaylı sayaçtan (Ekran 2 `city.value`; `region` hep "TR1" olduğu için kullanılmaz) aynı dönem ve sayaç ile alınır. Grupta en az N tesis yoksa önce şehir, sonra kaynak türü düşürülerek daha geniş gruba geçilir (kurum × kaynak türü → kaynak türü). Neden cümlesi hangi grubun kullanıldığını söyler.
 4. **Tüketim de skorlanır.** Tüketimde güç ölçüsü sözleşme gücüdür (`facilityContractPower`): kW başına tüketim, yük oranı (ort/sözleşme gücü), en yüksek saatin sözleşme gücüne oranı. K1 (gece güneş) yalnız üretimde çalışır.

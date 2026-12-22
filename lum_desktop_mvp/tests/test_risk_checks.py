@@ -15,7 +15,7 @@ NUMERIC = {'power_kw', 'hours', 'total_kwh', 'avg_kwh', 'max_kwh', 'min_kwh', 's
 def features(rows):
     base = {c: (0.0 if c in NUMERIC else None) for c in FEATURE_COLUMNS}
     base.update(kind='production', period='2026-11', meter_key='eic', facility_class='çatı', hours=720,
-                source_type='Güneş', reading_company='10', region='Ege')
+                source_type='Güneş', reading_company='10', region='TR1', city='İzmir')
     full = [{**base, **r} for r in rows]
     return pa.table({c: [r[c] for r in full] for c in FEATURE_COLUMNS})
 
@@ -69,8 +69,8 @@ def _peer_rows(n, value, **extra):
 
 
 def test_k2_peer_fallback_and_reason(engine):
-    """[RF-2] only 3 meters in Ege → falls back to kurum × kaynak (12 meters)."""
-    rows = (_peer_rows(9, 0.15, region='Marmara')
+    """[RF-2] only 3 meters in İzmir → falls back to kurum × kaynak (12 meters)."""
+    rows = (_peer_rows(9, 0.15, city='Bursa')
             + [{'meter': 'e1', 'capacity_factor': 0.15}, {'meter': 'e2', 'capacity_factor': 0.151},
                {'meter': 'x', 'capacity_factor': 0.60}])
     found, skips = _find(engine, 'K2', features(rows))
@@ -160,3 +160,13 @@ def test_peer_groups_split_by_class(engine):
              'capacity_factor': 0.22 + 0.001 * (i % 5)} for i in range(12)]
     found, _ = _find(engine, 'K2', features(roof + land))
     assert found == {}                           # mixed together, land meters would look like outliers
+
+
+def test_peer_levels_use_city_not_region(engine):
+    """22.12: Ekran 2 `region` is 'TR1' everywhere; the geographic peer level is the city."""
+    rows = (_peer_rows(6, 0.15, region='A') + _peer_rows(6, 0.15, region='B')
+            + [{'meter': 'x', 'capacity_factor': 0.60, 'region': 'C'}])
+    rows = [{**r, 'meter': f"{r['meter']}{r['region']}"} if r['meter'] != 'x' else r for r in rows]
+    found, _ = _find(engine, 'K2', features(rows))
+    assert found['x']['peer_group'] == 'kurum 10 · Güneş · çatı · İzmir'
+    assert '13 tesis' in found['x']['reason']
