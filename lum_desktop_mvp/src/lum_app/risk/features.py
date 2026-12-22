@@ -41,6 +41,11 @@ FEATURE_SCHEMA = pa.schema([(c, pa.string() if c in _TEXT else pa.int64() if c i
                             for c in FEATURE_COLUMNS])
 
 
+# 22.12 real data: the class follows the value (40Z EIC → çatı, otherwise tesisat no → arazi), like the
+# scope filter; the binding that produced the key (uniqueId bound to `eic` without the rule) must not decide.
+CLASS_SQL = "CASE WHEN regexp_full_match(upper(f.meter), '40[A-Z][0-9A-Z-]{13}') THEN 'çatı' ELSE 'arazi' END"
+
+
 def power_aggregates(settings) -> str:
     """SQL aggregates over hourly rows with value ``v`` and the meter's power ``pw`` (kW → kWh/h)."""
     over = f'pw > 0 AND v > pw * (1 + {float(settings.power_over_tolerance)})'
@@ -244,7 +249,7 @@ f AS (
          {power_aggregates(risk)}
   FROM d GROUP BY meter)
 SELECT {_literal(kind)} AS kind, f.meter, f.meter_key,
-       {"CASE WHEN f.meter_key = 'eic' THEN 'çatı' ELSE 'arazi' END" if kind == 'production' else 'CAST(NULL AS VARCHAR)'}
+       {CLASS_SQL if kind == 'production' else 'CAST(NULL AS VARCHAR)'}
            AS facility_class,
        {_literal(period)} AS period, f.vkn,
        NULLIF(split_part(f.facility_group, '|', 2), '') AS group_no, f.facility_group,

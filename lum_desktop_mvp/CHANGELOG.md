@@ -18,6 +18,13 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.52.post1 — 2026-12-22 (gerçek veri çıktısı 22.12 15:18)
+
+- **Üretim sınıfı (çatı/arazi) artık değerin 40Z kalıbına göre:** sözlükte uniqueId `eic`'e kuralsız bağlı olduğu için her santral "çatı" görünüyordu; kapsam filtresi zaten kalıba bakıyordu.
+- **K6:** bir değişkeni boş olan satırlar artık atlanmıyor, o değişken olmadan kurulan modelle skorlanıyor ("… (önceki aya oran olmadan)"). Önceki ay toplamı olmayan yeni sayaçlar ve tüm ay sıfır olanlar bu gruba giriyor (gerçek veride 11.896 satır). Değer yine hiçbir zaman doldurulmuyor.
+- **diagnose_risk:** güç üstü sayaçlar için "en yüksek saat ÷ güç" dağılımı, okuyan kurum kırılımı ve 5 örnek (birim hatası mı, gerçek aşım mı); üretim sınıfı sayıları.
+- İlerleme çubuğunda K6'dan sonraki adımlar ayrı yazılıyor (gece saatleri, kayıt).
+
 ## 0.1.52 — 2026-12-22 (Güç sınırı K9, gerçek veri düzeltmeleri, yeniden skorlama)
 
 Plan: `docs/superpowers/plans/2026-12-22-lum-v0152-power-and-fixes.md`. Kılavuz: `GUNCELLEME_v0.1.52.md`.

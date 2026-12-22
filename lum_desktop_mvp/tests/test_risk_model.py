@@ -75,12 +75,15 @@ def test_small_group_falls_back():
     assert models['Üretim · arazi (genel)']['fallback_rows'] == 20
 
 
-def test_null_features_skipped():
-    """[RF-5] rows without a model feature are skipped and counted, never filled with 0."""
+def test_null_features_never_filled():
+    """[RF-5] a row without a model feature is scored by a model without that feature (v0.1.52.post1),
+    never by filling the value with 0."""
     pytest.importorskip('sklearn')
     rows = _rows(300, 'n') + [{**_rows(1, 'z')[0], 'meter': 'z', 'capacity_factor': None}]
-    found, skips, _ = _k6(_table(rows))
-    assert 'z' not in found and skips['eksik_değişken'] == 1
+    found, skips, stats = _k6(_table(rows))
+    assert 'z' not in found and skips.get('eksik_değişken', 0) == 0
+    reduced = {s['model']: s for s in stats}['Güneş · çatı (kapasite faktörü olmadan)']
+    assert reduced['fallback_rows'] == 1 and 'capacity_factor' not in reduced['features']
 
 
 def test_mostly_missing_feature_dropped():
@@ -115,10 +118,27 @@ def test_without_sklearn_message(monkeypatch):
 
 
 def test_missing_detail_names_feature():
-    """22.12: 11 896 rows skipped without saying which class/feature — now spelled out."""
+    """Rows with no usable feature at all stay unscored and are spelled out per class/feature."""
     pytest.importorskip('sklearn')
-    rows = _rows(300, 'n') + [{**r, 'facility_class': 'arazi', 'cv': None} for r in _rows(150, 'a', seed=3)]
+    empty = {f: None for f in ('cv', 'zero_hour_ratio', 'night_share', 'capacity_factor', 'per_kw_avg',
+                               'peak_to_power', 'mom_ratio')}
+    rows = _rows(300, 'n') + [{**r, 'facility_class': 'arazi', **empty} for r in _rows(150, 'a', seed=3)]
     rows += [{**r, 'facility_class': 'arazi'} for r in _rows(160, 'b', seed=4)]
     _, skips, _ = _k6(_table(rows))
     assert skips['eksik_değişken'] == 150
-    assert skips['eksik_ayrıntı'] == {'Üretim · arazi': '150 (cv 150)'}
+    assert skips['eksik_ayrıntı']['Üretim · arazi'].startswith('150 (cv 150, zero_hour_ratio 150')
+
+
+def test_rows_missing_optional_feature_use_reduced_model():
+    """22.12: 11 896 rows (new meters without a previous month) were skipped. They are now scored
+    by a model built without the missing feature — still never filled with a value."""
+    pytest.importorskip('sklearn')
+    rows = _rows(300, 'n') + [{**r, 'mom_ratio': None} for r in _rows(40, 'm', seed=5)]
+    rows += [{**_rows(1, 'mx')[0], 'meter': 'mx', 'mom_ratio': None, 'night_share': 0.3}]
+    found, skips, stats = _k6(_table(rows))
+    assert skips.get('eksik_değişken', 0) == 0
+    assert 'mx' in found
+    assert found['mx']['peer_group'] == 'Güneş · çatı (önceki aya oran olmadan)'
+    models = {s['model']: s for s in stats}
+    reduced = models['Güneş · çatı (önceki aya oran olmadan)']
+    assert reduced['rows'] == 341 and reduced['fallback_rows'] == 41 and 'mom_ratio' not in reduced['features']

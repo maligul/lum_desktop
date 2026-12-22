@@ -116,3 +116,15 @@ Güneş baz profili:
 - Arazi tipi güneş santralleri, ay ve şehir bazında kW başına saatlik profil olarak alınacak.
 - Her güneş tesisinin bu profilden sapması ölçülecek.
 - Sapmalar dağıtım şirketi / sayaç okuyan kurum bazında analiz edilecek.
+
+## 8. post1 (22.12 akşam): ikinci gerçek veri çıktısından
+
+- **Üretim sınıfı:**
+  - Tüm üretim "çatı" çıkıyordu, çünkü sınıf anahtarın hangi sütundan geldiğine bakıyordu. Sizin sözlüğünüzde uniqueId EIC'e kuralsız bağlı.
+  - Artık sınıf değerin kendisine bakıyor: 40Z kalıbındaysa çatı, değilse arazi. Kapsam filtresi zaten böyle çalışıyordu.
+  - Tanı "Üretim sınıfı" satırında sayıları ve örnekleri yazar.
+- **K6:** önceki ayı olmayan ya da tüm ay sıfır olan sayaçlar artık atlanmıyor. Eksik değişken olmadan kurulan bir modelle skorlanıyorlar; değer yine doldurulmuyor.
+- **K9 tüketim:** 15.500 tüketim sayacında güç üstü saat ve toplam 1 TWh'lik aşım görüldü. Bu, gerçek aşımdan çok birim ya da güç tanımı sorununa benziyor.
+  - Tanı artık "en yüksek saat ÷ güç" dağılımını, okuyan kurum kırılımını ve 5 örneği yazar.
+  - Dağılım 1000 civarında toplanıyorsa sözleşme gücü bazı kayıtlarda MW (ya da başka bir birimle) tutuluyor demektir.
+  - Sonuç netleşene kadar K9'un ağırlığını 0 yapıp yeniden skorlayabilirsiniz. Bulgular yine Bulgular sekmesinde görünür.

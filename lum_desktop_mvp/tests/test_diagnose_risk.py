@@ -100,3 +100,4 @@ def test_diagnose_risk_power_lines(env):
     assert 'Güç sınırı (üretim, gücü bilinen 2): güç üstü saati olan 0' in text
     assert 'tavan saati olan 0 (≥10 saat: 0)' in text
     assert 'K9 Güç sınırı: 0 bulgu' in text
+    assert 'Üretim sınıfı (değerin 40Z kalıbına göre): arazi 1 (ör. 77, 77) · çatı 1' in text

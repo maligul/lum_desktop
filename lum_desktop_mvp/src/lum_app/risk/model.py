@@ -124,42 +124,76 @@ def check_isolation_forest(features: pa.Table, settings: RiskConfig) -> tuple[pa
             skips.setdefault('eksik_ayrıntı', {})[class_label] = f'{len(rows)} (tüm değişkenler çoğunlukla boş)'
             continue
         data = _matrix(columns, used, rows)
-        valid = ~np.isnan(data).any(axis=1)
-        skipped = int((~valid).sum())
-        if skipped:
-            skips['eksik_değişken'] = skips.get('eksik_değişken', 0) + skipped
-            empty = np.isnan(data[~valid]).sum(axis=0)
-            parts = ', '.join(f'{used[j]} {int(empty[j])}' for j in np.argsort(-empty) if empty[j])
-            skips.setdefault('eksik_ayrıntı', {})[class_label] = f'{skipped} ({parts})'
+        present = ~np.isnan(data)
+        valid = present.all(axis=1)
         groups: dict[str, list[int]] = {}
-        for position in np.nonzero(valid)[0]:
+        for position in range(len(rows)):
             source = columns['source_type'][rows[position]] if kind == 'production' else None
-            groups.setdefault(source or '?', []).append(int(position))
+            groups.setdefault(source or '?', []).append(position)
         broad_label = (f'{KIND_LABELS.get(kind, kind)} · {klass} (genel)' if kind == 'production'
                        else f'{KIND_LABELS.get(kind, kind)} (genel)')
-        fallback: list[int] = []
         assignments: list[tuple[_Model, list[int]]] = []
+        unscored: list[int] = []
+
+        def fit(label: str, train: list[int], columns_used: list[int]) -> _Model:
+            model = _Model(forest_class, label, kind, data[np.ix_(train, columns_used)],
+                           [used[j] for j in columns_used], contamination)
+            model.columns = columns_used
+            stats.append(model)
+            return model
+
+        # 1) full feature set: own source group, else the kind × class model
+        everything = [p for p in range(len(rows)) if valid[p]]
+        all_columns = list(range(len(used)))
+        fallback: list[int] = []
         for source, positions in sorted(groups.items()):
-            if len(positions) >= minimum:
+            complete = [p for p in positions if valid[p]]
+            if len(complete) >= minimum:
                 label = f'{source} · {klass}' if kind == 'production' else KIND_LABELS.get(kind, kind)
-                model = _Model(forest_class, label, kind, data[positions], used, contamination)
-                stats.append(model)
-                assignments.append((model, positions))
+                assignments.append((fit(label, complete, all_columns), complete))
             else:
-                fallback += positions
+                fallback += complete
         if fallback:
-            everything = [int(p) for p in np.nonzero(valid)[0]]
             if len(everything) >= minimum:
-                model = _Model(forest_class, broad_label, kind, data[everything], used, contamination)
-                model.rows = len(everything)
-                stats.append(model)
+                model = fit(broad_label, everything, all_columns)
+                model.fallback_rows = len(fallback)
                 assignments.append((model, fallback))
             else:
                 skips['küçük_grup'] = skips.get('küçük_grup', 0) + len(fallback)
+        # 2) rows missing some features: a model without exactly those features (never filled)
+        patterns: dict[tuple, dict[str, list[int]]] = {}
+        for source, positions in groups.items():
+            for p in positions:
+                if not valid[p]:
+                    key = tuple(j for j in all_columns if present[p, j])
+                    patterns.setdefault(key, {}).setdefault(source, []).append(p)
+        for key, by_source in sorted(patterns.items()):
+            missing = [FEATURE_LABELS[used[j]] for j in all_columns if j not in key]
+            suffix = f" ({', '.join(missing)} olmadan)"
+            if not key:
+                unscored += [p for ps in by_source.values() for p in ps]
+                continue
+            columns_used = list(key)
+            usable = [p for p in range(len(rows)) if present[p, columns_used].all()]
+            for source, targets in sorted(by_source.items()):
+                own = [p for p in groups[source] if present[p, columns_used].all()]
+                if len(own) >= minimum:
+                    label = (f'{source} · {klass}' if kind == 'production' else KIND_LABELS.get(kind, kind))
+                    model = fit(label + suffix, own, columns_used)
+                elif len(usable) >= minimum:
+                    model = fit(broad_label + suffix, usable, columns_used)
+                else:
+                    unscored += targets
+                    continue
+                model.fallback_rows = len(targets)
+                assignments.append((model, targets))
+        if unscored:
+            skips['eksik_değişken'] = skips.get('eksik_değişken', 0) + len(unscored)
+            empty = (~present[unscored]).sum(axis=0)
+            parts = ', '.join(f'{used[j]} {int(empty[j])}' for j in np.argsort(-empty, kind='stable') if empty[j])
+            skips.setdefault('eksik_ayrıntı', {})[class_label] = f'{len(unscored)} ({parts})'
         for model, positions in assignments:
-            z, triggered, scores = model.score(data[positions])
-            if model.label == broad_label:
-                model.fallback_rows = len(positions)
+            z, triggered, scores = model.score(data[np.ix_(positions, model.columns)])
             for offset in np.nonzero(triggered)[0]:
                 row = rows[positions[offset]]
                 model.triggered += 1

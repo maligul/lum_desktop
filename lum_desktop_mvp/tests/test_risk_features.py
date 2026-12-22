@@ -208,3 +208,13 @@ def test_over_and_cap_hours(env):
     assert (rows['77']['over_power_hours'], rows['77']['cap_hours']) == (0, 0)   # power 20 from Ekran 1
     c = _rows(build_period_features('consumption', '2026-11', cancel=QueryCancel(), **env))[C]
     assert (c['over_power_hours'], c['over_power_kwh'], c['cap_hours']) == (0, 0.0, 0)
+
+
+def test_class_from_value_pattern_not_binding(env):
+    """22.12 real data: uniqueId bound to `eic` without the rule → every plant looked 'çatı'.
+    The class follows the value (40Z EIC pattern), as the scope filter does."""
+    entry = env['snapshot']['entries']['hourly_detail']['production']['uniqueId']
+    entry['bindings'] = [{'field': 'eic', 'part': 0, 'rule': ''}]       # no EIC rule
+    rows = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))
+    assert rows[A]['facility_class'] == 'çatı'
+    assert rows['1234567']['facility_class'] == 'arazi'

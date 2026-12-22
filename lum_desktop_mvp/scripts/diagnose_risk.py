@@ -176,6 +176,35 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
                              f"{r['over_any']} (≥{int(risk.k9_over_hours)} saat: {r['over_k9']}, toplam fazla "
                              f"{format(round(r['over_kwh']), ',').replace(',', '.')} kWh) · tavan saati olan "
                              f"{r['cap_any']} (≥{int(risk.k9_cap_hours)} saat: {r['cap_k9']})")
+        # v0.1.52.post1: is "over the power" real or a unit error (power in MW/kVA, value in kWh)?
+        buckets = ("CASE WHEN peak_to_power < 1.1 THEN '1–1,1' WHEN peak_to_power < 2 THEN '1,1–2' "
+                   "WHEN peak_to_power < 10 THEN '2–10' WHEN peak_to_power < 100 THEN '10–100' "
+                   "WHEN peak_to_power < 1000 THEN '100–1000' ELSE '≥1000' END")
+        for kind in ('production', 'consumption'):
+            dist = _query(engine, {'f': features}, (
+                f"SELECT {buckets} AS b, count(*) AS n, sum(over_power_kwh) AS kwh FROM f "
+                f"WHERE kind = '{kind}' AND over_power_hours > 0 GROUP BY 1 ORDER BY min(peak_to_power)")).to_pylist()
+            if dist:
+                lines.append(f'  {names[kind]} güç üstü, en yüksek saat ÷ güç: ' + ' · '.join(
+                    f"{r['b']}: {r['n']} sayaç ({format(round(r['kwh'] or 0), ',').replace(',', '.')} kWh)"
+                    for r in dist))
+                firms = _query(engine, {'f': features}, (
+                    f"SELECT coalesce(reading_company_name, reading_company, '?') AS c, count(*) AS n FROM f "
+                    f"WHERE kind = '{kind}' AND over_power_hours > 0 GROUP BY 1 ORDER BY 2 DESC LIMIT 8")
+                ).to_pylist()
+                lines.append(f'  {names[kind]} güç üstü, okuyan kurum: '
+                             + ', '.join(f"{r['c']} {r['n']}" for r in firms))
+                for r in _query(engine, {'f': features}, (
+                        f"SELECT meter, power_kw, max_kwh, over_power_hours, hours FROM f "
+                        f"WHERE kind = '{kind}' AND over_power_hours > 0 "
+                        f"ORDER BY over_power_kwh DESC LIMIT 5")).to_pylist():
+                    lines.append(f"    örnek {r['meter']}: güç {r['power_kw']:g} kW · en yüksek saat "
+                                 f"{r['max_kwh']:.1f} kWh · güç üstü {r['over_power_hours']}/{r['hours']} saat")
+        classes = _query(engine, {'f': features}, (
+            "SELECT facility_class AS c, count(*) AS n, min(meter) AS first, max(meter) AS last FROM f "
+            "WHERE kind = 'production' GROUP BY 1 ORDER BY 1")).to_pylist()
+        lines.append('Üretim sınıfı (değerin 40Z kalıbına göre): ' + ' · '.join(
+            f"{r['c']} {r['n']} (ör. {r['first']}, {r['last']})" for r in classes))
         before = [_shift(period, -k) for k in range(int(risk.k5_before_months), 0, -1)]
         lookback = sorted({period, _shift(period, -12)} | {_shift(period, -k)
                                                             for k in range(1, len(before) + 2)})

@@ -267,8 +267,10 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
         for row in findings.select(['kind', 'meter', 'period', 'check']).to_pylist():
             if row['check'] == 'K1':
                 night_meters.setdefault(row['period'], set()).add(row['meter'])
+        progress('Gece saatleri hazırlanıyor (Excel · Saatlik Anomaliler)', len(run.done_periods), total)
         points = _concat([night_points(p, m, cancel=cancel, **common) for p, m in night_meters.items()]) \
             or night_points(periods[0], (), **common)
+        progress('Sonuçlar kaydediliyor', len(run.done_periods), total)
         for name, table in (('features', features), ('findings', findings), ('risk', risk),
                             ('groups', groups), ('companies', companies), ('night_points', points),
                             ('history', history), ('irregular', irregular), ('model_stats', model_stats),
