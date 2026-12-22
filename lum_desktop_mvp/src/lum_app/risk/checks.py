@@ -226,6 +226,43 @@ found AS (SELECT kind, meter, period,
     return _merge_kinds(engine, features, settings, build)
 
 
+# ------------------------------------------------------------------ K9
+
+def _log_score(value: str, threshold: float) -> str:
+    """0.5 at the threshold, 1.0 at 10× (log scale), as the other checks."""
+    return f'least(1.0, 0.5 + 0.5 * log10(greatest({value}, 1) / {float(threshold)}))'
+
+
+def check_power_limit(engine, features, monthly, settings: RiskConfig):
+    """K9 Güç sınırı (v0.1.52). A plant cannot produce above its installed power, nor consume
+    above its contract power. LÜM (Ekran 4) is clipped at the power in EPYS, Ekran 5 is raw:
+    hours above the power are direct evidence in Ekran 5 (and a clipping/power mismatch in LÜM);
+    hours exactly at the power are the trace of clipping (the raw value was higher)."""
+    over_h, cap_h = int(settings.k9_over_hours), int(settings.k9_cap_hours)
+    power_word = "CASE WHEN kind = 'production' THEN 'Kurulu gücün' ELSE 'Sözleşme gücünün' END"
+    cap_word = "CASE WHEN kind = 'production' THEN 'kurulu' ELSE 'sözleşme' END"
+    sql = f'''
+WITH x AS (SELECT kind, meter, period, power_kw, peak_to_power,
+                  coalesce(over_power_hours, 0) AS oh, coalesce(over_power_kwh, 0) AS ok,
+                  coalesce(cap_hours, 0) AS ch
+           FROM features WHERE power_kw > 0),
+s AS (SELECT *, CASE WHEN oh >= {over_h} THEN {_log_score('oh', over_h)} END AS s_over,
+             CASE WHEN ch >= {cap_h} THEN {_log_score('ch', cap_h)} END AS s_cap FROM x),
+found AS (
+  SELECT kind, meter, period, greatest(coalesce(s_over, 0), coalesce(s_cap, 0)) AS score,
+         concat_ws(' · ',
+           CASE WHEN s_over IS NOT NULL THEN {power_word} || ' (' || {_number('power_kw')} || ' kW) üstünde '
+                || oh || ' saat, fazla ' || {_number('ok')} || ' kWh, en yüksek saat gücün '
+                || replace(printf('%.2f', peak_to_power), '.', ',') || ' katı' END,
+           CASE WHEN s_cap IS NOT NULL THEN ch || ' saat tam ' || {cap_word}
+                || \' güçte (tavan): LÜM\'\'de kırpılmış olabilir, onaylı sayaçla (Ekran 5) karşılaştırın\' END
+         ) AS reason,
+         CAST(NULL AS VARCHAR) AS peer_group
+  FROM s WHERE s_over IS NOT NULL OR s_cap IS NOT NULL)
+{_finding_select('K9')}'''
+    return _query(engine, {'features': features}, sql), {}
+
+
 # ------------------------------------------------------------------ K3
 
 def check_jumps(engine, features, monthly, settings: RiskConfig):
@@ -290,6 +327,7 @@ CHECKS: dict[str, tuple[str, Callable]] = {
     'K4': ('Grup içi sapma', check_group_deviation),
     'K7': ('Kurum bazında sayı sıçraması', check_company_counts),
     'K8': ('Sıfır saat oranı', check_zero_ratio),
+    'K9': ('Güç sınırı', check_power_limit),
 }
 
 

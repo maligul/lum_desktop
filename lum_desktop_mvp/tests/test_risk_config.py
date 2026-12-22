@@ -21,7 +21,7 @@ def test_defaults_without_section(tmp_path):
     assert config.risk.solar_source_types == ['Güneş']
     assert config.risk.night_hours == [22, 23, 0, 1, 2, 3, 4]
     assert config.risk.weights == {'K1': 3.0, 'K2': 2.0, 'K3': 2.0, 'K4': 2.0, 'K5': 3.0, 'K6': 2.0,
-                                   'K7': 1.0, 'K8': 1.0}
+                                   'K7': 1.0, 'K8': 1.0, 'K9': 2.0}
 
 
 def test_reads_section(tmp_path):
@@ -35,7 +35,7 @@ def test_reads_section(tmp_path):
     ({'night_hours': [25]}, 'night_hours 0–23'),
     ({'peer_z': 0}, 'peer_z sıfırdan büyük'),
     ({'levels': [60, 30, 80]}, 'levels artan'),
-    ({'weights': {'K9': 1}}, 'Bilinmeyen kontrol: K9'),
+    ({'weights': {'K10': 1}}, 'Bilinmeyen kontrol: K10'),
     ({'weights': {'K1': -1}}, 'ağırlık negatif'),
 ])
 def test_validation_messages(changes, message):
@@ -98,3 +98,14 @@ def test_build_script_mentions_sklearn():
     assert '--collect-submodules=sklearn' in build and '--hidden-import=openpyxl' in build
     deps = (ROOT / 'pyproject.toml').read_text(encoding='utf-8').split('[project.optional-dependencies]')[0]
     assert 'scikit-learn' in deps and 'openpyxl' in deps
+
+
+def test_power_defaults_and_validation(tmp_path):
+    """v0.1.52 K9: LÜM is clipped at the power; Ekran 5 is raw."""
+    risk = RiskConfig()
+    assert (risk.power_over_tolerance, risk.power_cap_tolerance) == (0.02, 0.005)
+    assert (risk.k9_over_hours, risk.k9_cap_hours) == (3, 10)
+    for text in ('power_over_tolerance = 0.6', 'power_cap_tolerance = -0.1', 'k9_over_hours = 0',
+                 'k9_cap_hours = 0'):
+        with pytest.raises(ConfigurationError, match=text.split(' ')[0]):
+            validate_config(load_config(_write(tmp_path, f'[risk]\n{text}\n')))

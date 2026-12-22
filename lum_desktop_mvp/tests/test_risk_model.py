@@ -112,3 +112,13 @@ def test_without_sklearn_message(monkeypatch):
     found, skips, stats = _k6(_table(_rows(300, 'n')))
     assert found == {} and stats == []
     assert skips['mesaj'] == 'Isolation Forest kullanılamıyor (scikit-learn yok)'
+
+
+def test_missing_detail_names_feature():
+    """22.12: 11 896 rows skipped without saying which class/feature — now spelled out."""
+    pytest.importorskip('sklearn')
+    rows = _rows(300, 'n') + [{**r, 'facility_class': 'arazi', 'cv': None} for r in _rows(150, 'a', seed=3)]
+    rows += [{**r, 'facility_class': 'arazi'} for r in _rows(160, 'b', seed=4)]
+    _, skips, _ = _k6(_table(rows))
+    assert skips['eksik_değişken'] == 150
+    assert skips['eksik_ayrıntı'] == {'Üretim · arazi': '150 (cv 150)'}

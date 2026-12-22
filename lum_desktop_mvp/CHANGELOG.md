@@ -18,6 +18,16 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.52 — 2026-12-22 (Güç sınırı K9, gerçek veri düzeltmeleri, yeniden skorlama)
+
+Plan: `docs/superpowers/plans/2026-12-22-lum-v0152-power-and-fixes.md`. Kılavuz: `GUNCELLEME_v0.1.52.md`.
+
+- **K9 Güç sınırı:** üretim kurulu gücün, tüketim sözleşme gücünün üstünde olamaz. LÜM EPYS'te güçte kırpılır, Ekran 5 ham veridir. Yeni değişkenler: `over_power_hours`, `over_power_kwh`, `cap_hours` (tavan = kırpma izi). K9 yalnız gücü bilinen sayaçların skoruna girer.
+- Ekran 1 · Usulsüzlük artık yerele kopyalanıyor (gerçek veride 572 sn paylaşımdan okunuyordu).
+- K6 atlananlarında `eksik_ayrıntı`: hangi sınıfta hangi değişkenin kaç satırda boş olduğu.
+- Kaydedilmiş sonucu yeni ağırlıklarla yeniden skorlama (`rescore`; sayfada "Ağırlıklarla yeniden skorla"). Bulgular ve veri yeniden okunmaz. `run.json` K5/K6'nın çalıştığı türleri tutar.
+- `diagnose_risk.py --run`: tür başına güç sınırı dağılımı ve K9.
+
 ## 0.1.51 — 2026-12-22 (Risk Analizi Faz 2: K5, K6, Excel 6 sayfa)
 
 Plan: `docs/superpowers/plans/2026-12-22-lum-v0151-risk-phase2.md`. Kılavuz: `GUNCELLEME_v0.1.51.md`.

@@ -88,3 +88,15 @@ def test_diagnose_risk_k5_k6_lines(env, tmp_path):
     assert 'Usulsüzlük kaydı: 0 · tesisi bulunamayan: 0 · usulsüz tesis-ay: 0' in text
     assert 'K5 Usulsüzlük benzerliği: 0 bulgu' in text
     assert 'K6 Isolation Forest: 0 bulgu' in text and 'küçük_grup=3' in text      # A, 77 and C
+
+
+def test_diagnose_risk_power_lines(env):
+    """v0.1.52: power limit distribution and K9 in --run."""
+    layout, config = env['layout'], env['config']
+    changes = [(g, d, c, e) for g, ds in _snapshot()['entries'].items() for d, cols in ds.items()
+               for c, e in cols.items()]
+    ColumnDictionaryStore(layout).upsert_many(changes, expected_revision=0)
+    text = '\n'.join(module.summarize(layout, config, None, run=True))
+    assert 'Güç sınırı (üretim, gücü bilinen 2): güç üstü saati olan 0' in text
+    assert 'tavan saati olan 0 (≥10 saat: 0)' in text
+    assert 'K9 Güç sınırı: 0 bulgu' in text

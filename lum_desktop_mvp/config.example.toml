@@ -151,6 +151,12 @@ k5_before_months = 3                    # usulsüzlük ayından önce bakılacak
 k5_min_signatures = 5                   # daha az usulsüz örnekle K5 skor üretmez
 k5_neighbors = 5                        # en yakın kaç usulsüz örneğe bakılır
 k5_similarity_min = 0.8                 # benzerlik eşiği (0–1)
+# K9 güç sınırı (v0.1.52): üretim kurulu gücün, tüketim sözleşme gücünün üstünde olamaz.
+# LÜM (Ekran 4) EPYS'te güçte kırpılır; onaylı sayaç (Ekran 5) ham veridir.
+power_over_tolerance = 0.02             # saat, güç × 1,02'yi aşarsa "güç üstü" sayılır
+power_cap_tolerance = 0.005             # saat, gücün ±%0,5'indeyse "tavan" (kırpma izi) sayılır
+k9_over_hours = 3                       # en az kaç güç üstü saat bulgu sayılır
+k9_cap_hours = 10                       # en az kaç tavan saati bulgu sayılır
 
 [risk.weights]                          # risk skorunda kontrol ağırlıkları
 K1 = 3   # gece güneş üretimi
@@ -161,3 +167,4 @@ K5 = 3   # usulsüz gruplara benzer davranış değişimi
 K6 = 2   # Isolation Forest aykırılığı
 K7 = 1   # kurum sayı sıçraması (kurum bulgusu; tesis skoruna girmez)
 K8 = 1   # sıfır saat oranı
+K9 = 2   # güç sınırı (kurulu/sözleşme gücü aşımı, tavan saatleri)

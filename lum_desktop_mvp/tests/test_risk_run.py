@@ -6,6 +6,7 @@ import pytest
 
 from lum_app.errors import QueryCancelledError
 from lum_app.risk.run import RiskContext, list_runs, load_table, run_risk
+from lum_app.storage.catalog import RunCatalog
 from lum_app.storage.query import QueryCancel
 from test_risk_features import A, _common, _run, _ts, env  # noqa: F401  (fixture)
 
@@ -156,3 +157,58 @@ def test_run_records_k5_k6_stats(env, tmp_path):
     assert 'K5' in run.skips and 'K6' in run.skips
     assert run.skips['K6'].get('küçük_grup') == 2               # 2 meters < if_min_rows
     assert run.comparison == {}
+
+
+# ------------------------------------------------------------------ v0.1.52 T1
+
+def test_mirror_includes_irregularity(env, tmp_path):
+    """22.12: Ekran 1 Usulsüzlük was read over SMB (572 s) — it is mirrored with the period now."""
+    from lum_app.storage.mirror import LocalMirror
+    _run(env['layout'], 'monthly_summary', 'irregularity',
+         [{'meterReadingCompanyId': 10, 'taxNo': '1', 'groupNo': 1, 'irregularityType': 'Kaçak'}])
+    mirror = LocalMirror(tmp_path / 'm', max_bytes=10**9)
+    catalog = RunCatalog(env['layout'])
+    run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+             cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None, mirror=mirror)
+    runs = [r for r in catalog.list_runs(group='monthly_summary', period='2026-11')
+            if 'irregularity' in r.datasets]
+    assert runs and mirror.missing(catalog, runs, ['irregularity']) == []
+
+
+# ------------------------------------------------------------------ v0.1.52 T3
+
+def test_rescore_changes_risk_not_findings(env, tmp_path):
+    from dataclasses import replace
+
+    from lum_app.risk.run import rescore
+    from lum_app.storage.query import QueryEngine
+    settings = replace(env['config'].risk, jump_up_ratio=1.0, jump_floor_kwh=0)   # A: 40 → 131 kWh is K3
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None,
+                   settings=settings)
+    before = {r['meter']: r['risk'] for r in load_table(tmp_path, run.result_id, 'risk').to_pylist()}
+    findings = load_table(tmp_path, run.result_id, 'findings').num_rows
+    assert before[A] > 0 and findings > 0
+    weights = {k: 0.0 for k in settings.weights}
+    weights['K2'] = 1.0
+    again = rescore(tmp_path, run.result_id, replace(settings, weights=weights), QueryEngine(threads=1))
+    after = {r['meter']: r['risk'] for r in load_table(tmp_path, run.result_id, 'risk').to_pylist()}
+    assert after[A] == 0 and load_table(tmp_path, run.result_id, 'findings').num_rows == findings
+    assert again.settings['weights']['K1'] == 0.0
+    assert list_runs(tmp_path)[0].settings['weights']['K1'] == 0.0
+    assert again.active == run.active
+
+
+def test_rescore_records_only_weights_and_levels(env, tmp_path):
+    """Thresholds are not re-applied by rescore, so the run must keep the ones its findings used."""
+    from dataclasses import replace
+
+    from lum_app.risk.run import rescore
+    from lum_app.storage.query import QueryEngine
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None)
+    changed = replace(env['config'].risk, peer_z=9.9, levels=[10, 20, 30],
+                      weights={**env['config'].risk.weights, 'K2': 7.0})
+    again = rescore(tmp_path, run.result_id, changed, QueryEngine(threads=1))
+    assert again.settings['peer_z'] == run.settings['peer_z']
+    assert again.settings['levels'] == [10, 20, 30] and again.settings['weights']['K2'] == 7.0

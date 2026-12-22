@@ -23,6 +23,7 @@ from lum_app.risk.features import (
     _literal,
     _null,
     _Source,
+    power_aggregates,
     typed_features,
 )
 from lum_app.storage.query import QueryCancel
@@ -93,16 +94,18 @@ def build_period_features_approved(kind: str, period: str, *, run_catalog, engin
 WITH h AS (SELECT CAST({eic} AS VARCHAR) AS meter, TRY_CAST({value} AS DOUBLE) * 1000 AS v,
                   hour({time}) AS hh
            FROM ({hourly.sql}) AS src),
-d AS (SELECT * FROM h WHERE meter IS NOT NULL AND v IS NOT NULL),
+l AS ({lum}),
+d AS (SELECT h.*, l.power AS pw FROM h LEFT JOIN l USING (meter)
+      WHERE h.meter IS NOT NULL AND h.v IS NOT NULL),
 a AS (
   SELECT meter, count(*) AS hours, sum(v) AS total_kwh, avg(v) AS avg_kwh, max(v) AS max_kwh,
          min(v) AS min_kwh, coalesce(stddev_samp(v), 0) AS std_kwh,
          avg(CASE WHEN v = 0 THEN 1.0 ELSE 0.0 END) AS zero_all,
          avg(CASE WHEN hh NOT IN ({night}) THEN (CASE WHEN v = 0 THEN 1.0 ELSE 0.0 END) END) AS zero_day,
          count(*) FILTER (WHERE hh IN ({night}) AND v > 0) AS night_hours_positive,
-         sum(CASE WHEN hh IN ({night}) THEN v ELSE 0 END) AS night_kwh
+         sum(CASE WHEN hh IN ({night}) THEN v ELSE 0 END) AS night_kwh,
+         {power_aggregates(risk)}
   FROM d GROUP BY meter),
-l AS ({lum}),
 f AS (SELECT a.*, l.power, l.vkn, l.facility_group, l.reading_company, l.reading_company_name,
              l.source_type FROM a JOIN l USING (meter)),
 unmatched AS (SELECT count(*) AS n FROM a WHERE meter NOT IN (SELECT meter FROM l)
@@ -121,6 +124,7 @@ SELECT {_literal(kind)} AS kind, f.meter, 'eic' AS meter_key, 'çatı' AS facili
        CASE WHEN f.power > 0 THEN f.avg_kwh / f.power END AS per_kw_avg,
        CASE WHEN f.power > 0 THEN f.max_kwh / f.power END AS peak_to_power,
        CAST(NULL AS DOUBLE) AS mom_ratio,
+       f.over_power_hours, f.over_power_kwh, f.cap_hours,
        (SELECT n FROM unmatched) AS _unmatched
 FROM f{region_join}
 ORDER BY f.meter'''

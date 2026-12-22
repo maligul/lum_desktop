@@ -117,14 +117,20 @@ def check_isolation_forest(features: pa.Table, settings: RiskConfig) -> tuple[pa
     for (kind, klass), rows in sorted(classes.items(), key=lambda item: (item[0][0], str(item[0][1]))):
         used = [f for f in wanted
                 if sum(1 for r in rows if columns[f][r] is None) <= MISSING_LIMIT * len(rows)]
+        class_label = (f'{KIND_LABELS.get(kind, kind)} · {klass}' if kind == 'production'
+                       else KIND_LABELS.get(kind, kind))
         if not used:
             skips['eksik_değişken'] = skips.get('eksik_değişken', 0) + len(rows)
+            skips.setdefault('eksik_ayrıntı', {})[class_label] = f'{len(rows)} (tüm değişkenler çoğunlukla boş)'
             continue
         data = _matrix(columns, used, rows)
         valid = ~np.isnan(data).any(axis=1)
         skipped = int((~valid).sum())
         if skipped:
             skips['eksik_değişken'] = skips.get('eksik_değişken', 0) + skipped
+            empty = np.isnan(data[~valid]).sum(axis=0)
+            parts = ', '.join(f'{used[j]} {int(empty[j])}' for j in np.argsort(-empty) if empty[j])
+            skips.setdefault('eksik_ayrıntı', {})[class_label] = f'{skipped} ({parts})'
         groups: dict[str, list[int]] = {}
         for position in np.nonzero(valid)[0]:
             source = columns['source_type'][rows[position]] if kind == 'production' else None

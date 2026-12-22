@@ -1,3 +1,4 @@
+import math
 """v0.1.49 T3: risk checks on in-memory feature tables."""
 import pyarrow as pa
 import pytest
@@ -170,3 +171,35 @@ def test_peer_levels_use_city_not_region(engine):
     found, _ = _find(engine, 'K2', features(rows))
     assert found['x']['peer_group'] == 'kurum 10 · Güneş · çatı · İzmir'
     assert '13 tesis' in found['x']['reason']
+
+
+# ------------------------------------------------------------------ v0.1.52 K9
+
+def _power_rows(**extra):
+    return features([{'meter': 'p', 'power_kw': 10.0, 'peak_to_power': 1.4, **extra}])
+
+
+def test_k9_over(engine):
+    found, _ = _find(engine, 'K9', _power_rows(over_power_hours=4, over_power_kwh=12.0))
+    hit = found['p']
+    assert hit['score'] == pytest.approx(0.5 + 0.5 * math.log10(4 / 3))
+    assert hit['reason'] == 'Kurulu gücün (10 kW) üstünde 4 saat, fazla 12 kWh, en yüksek saat gücün 1,40 katı'
+
+
+def test_k9_cap(engine):
+    found, _ = _find(engine, 'K9', _power_rows(cap_hours=100, over_power_hours=0))
+    assert found['p']['score'] == pytest.approx(1.0)
+    assert found['p']['reason'] == ("100 saat tam kurulu güçte (tavan): LÜM'de kırpılmış olabilir, "
+                                    'onaylı sayaçla (Ekran 5) karşılaştırın')
+    consumption = features([{'meter': 'k', 'kind': 'consumption', 'power_kw': 50.0, 'peak_to_power': 1.1,
+                             'over_power_hours': 30, 'over_power_kwh': 80.0, 'source_type': None}])
+    found, _ = _find(engine, 'K9', consumption)
+    assert found['k']['reason'].startswith('Sözleşme gücünün (50 kW) üstünde 30 saat')
+    assert found['k']['score'] == pytest.approx(1.0)
+
+
+def test_k9_quiet_without_power(engine):
+    rows = features([{'meter': 'n', 'power_kw': None, 'over_power_hours': 50, 'cap_hours': 50},
+                     {'meter': 'q', 'power_kw': 10.0, 'over_power_hours': 2, 'cap_hours': 9}])
+    found, _ = _find(engine, 'K9', rows)
+    assert found == {}

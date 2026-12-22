@@ -177,13 +177,13 @@ class DesktopConfig:
     mirror_max_gb: float = 20.0
 
 
-RISK_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8')
+RISK_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9')
 IF_FEATURES = ('cv', 'zero_hour_ratio', 'night_share', 'capacity_factor', 'per_kw_avg', 'peak_to_power',
                'mom_ratio')
 
 
 def _default_weights() -> dict[str, float]:
-    return {'K1': 3.0, 'K2': 2.0, 'K3': 2.0, 'K4': 2.0, 'K5': 3.0, 'K6': 2.0, 'K7': 1.0, 'K8': 1.0}
+    return {'K1': 3.0, 'K2': 2.0, 'K3': 2.0, 'K4': 2.0, 'K5': 3.0, 'K6': 2.0, 'K7': 1.0, 'K8': 1.0, 'K9': 2.0}
 
 
 @dataclass(slots=True)
@@ -221,6 +221,11 @@ class RiskConfig:
     k5_min_signatures: int = 5
     k5_neighbors: int = 5
     k5_similarity_min: float = 0.8
+    # v0.1.52 K9 güç sınırı: LÜM is clipped at the power in EPYS, Ekran 5 is raw
+    power_over_tolerance: float = 0.02     # hour counted "over" above power × 1.02
+    power_cap_tolerance: float = 0.005     # hour counted "at the ceiling" within ±0.5 % of power
+    k9_over_hours: int = 3
+    k9_cap_hours: int = 10
 
 
 def _risk_config(raw: dict[str, Any]) -> RiskConfig:
@@ -424,6 +429,12 @@ def _validate_risk(risk: RiskConfig) -> None:
     for name, least in (('k5_before_months', 1), ('k5_min_signatures', 2), ('k5_neighbors', 1)):
         if int(getattr(risk, name)) < least:
             raise ConfigurationError(f'[risk] {name} en az {least} olmalı.')
+    for name in ('power_over_tolerance', 'power_cap_tolerance'):
+        if not 0 <= float(getattr(risk, name)) < 0.5:
+            raise ConfigurationError(f'[risk] {name} 0 ile 0,5 arasında olmalı.')
+    for name in ('k9_over_hours', 'k9_cap_hours'):
+        if int(getattr(risk, name)) < 1:
+            raise ConfigurationError(f'[risk] {name} en az 1 olmalı.')
     if not 0 < float(risk.k5_similarity_min) < 1:
         raise ConfigurationError('[risk] k5_similarity_min 0 ile 1 arasında olmalı (ör. 0.8).')
     for key, value in risk.weights.items():

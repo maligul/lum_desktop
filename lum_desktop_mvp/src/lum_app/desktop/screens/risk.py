@@ -53,7 +53,7 @@ from lum_app.risk.report import (
     _format,
     write_excel,
 )
-from lum_app.risk.run import RiskContext, RiskRun, list_runs, load_table, run_risk
+from lum_app.risk.run import RiskContext, RiskRun, list_runs, load_table, rescore, run_risk
 from lum_app.storage.catalog import RunCatalog
 from lum_app.storage.column_dictionary import ColumnDictionaryStore
 from lum_app.storage.common_fields import CommonFieldStore
@@ -169,6 +169,11 @@ class RiskPage(QWidget):
         self.stop_button = QPushButton('Güvenli durdur')
         self.stop_button.setToolTip('Çalışan dönemi bitirip durur; biten dönemler korunur (kısmi sonuç).')
         self.stop_button.clicked.connect(self.safe_stop)
+        self.rescore_button = QPushButton('Ağırlıklarla yeniden skorla')
+        self.rescore_button.setToolTip('Gösterilen sonucu yeni ağırlık ve seviyelerle yeniden skorlar; '
+                                       'veri yeniden okunmaz, bulgular değişmez (eşik değişikliği için '
+                                       'yeniden çalıştırın).')
+        self.rescore_button.clicked.connect(self.rescore)
         self.excel_button = QPushButton("Excel'e aktar…")
         self.excel_button.clicked.connect(self._ask_excel)
         self.previous_button = QToolButton()
@@ -184,7 +189,7 @@ class RiskPage(QWidget):
             top.addWidget(widget)
         top.addStretch(1)
         for widget in (self.settings_button, self.run_button, self.stop_button, self.cancel_button,
-                       self.excel_button, self.previous_button):
+                       self.rescore_button, self.excel_button, self.previous_button):
             top.addWidget(widget)
 
         self.checks_table = QTableWidget(len(CHECK_TITLES), 2)
@@ -313,6 +318,7 @@ class RiskPage(QWidget):
         self.cancel_button.setEnabled(running)
         self.stop_button.setEnabled(running and self._cancel is not None)
         self.excel_button.setEnabled(not running and self.current is not None and bool(self.risk_rows))
+        self.rescore_button.setEnabled(not running and self.current is not None and bool(self.risk_rows))
 
     # ------------------------------------------------------------------ loading
     def reload(self) -> None:
@@ -549,6 +555,21 @@ class RiskPage(QWidget):
             run = next(r for r in list_runs(cache) if r.result_id == result_id)
             return run, _read_result(cache, run)
         self._start(work, self._finished)
+
+    def rescore(self) -> None:
+        run, cache = self.current, self.config.local_cache
+        if run is None or self.busy:
+            return
+        settings, engine = self.run_settings(), self._engine()
+
+        def work():
+            again = rescore(cache, run.result_id, settings, engine)
+            return again, _read_result(cache, again)
+
+        def done(payload):
+            self._finished(payload)
+            self.status_label.setText(f'{run.result_id} yeni ağırlıklarla yeniden skorlandı.')
+        self._start(work, done)
 
     def _ask_settings(self) -> None:
         dialog = ThresholdDialog(self.settings, self)

@@ -160,6 +160,22 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
         names = {'production': 'üretim', 'consumption': 'tüketim'}
         lines.append(f'{int(risk.min_hours)} saatten az: ' + ', '.join(
             f'{names[k]} {v[1]}/{v[0]}' for k, v in sorted(counts.items(), reverse=True)))
+        # v0.1.52: power limit (LÜM is clipped at the power in EPYS; Ekran 5 is raw)
+        power = {r['kind']: r for r in _query(engine, {'f': features}, (
+            'SELECT kind, count(*) FILTER (WHERE power_kw > 0) AS powered, '
+            'count(*) FILTER (WHERE over_power_hours > 0) AS over_any, '
+            f'count(*) FILTER (WHERE over_power_hours >= {int(risk.k9_over_hours)}) AS over_k9, '
+            'count(*) FILTER (WHERE cap_hours > 0) AS cap_any, '
+            f'count(*) FILTER (WHERE cap_hours >= {int(risk.k9_cap_hours)}) AS cap_k9, '
+            'coalesce(sum(over_power_kwh), 0) AS over_kwh FROM f WHERE kind IS NOT NULL GROUP BY kind')
+        ).to_pylist()}
+        for kind in ('production', 'consumption'):
+            if kind in power:
+                r = power[kind]
+                lines.append(f"Güç sınırı ({names[kind]}, gücü bilinen {r['powered']}): güç üstü saati olan "
+                             f"{r['over_any']} (≥{int(risk.k9_over_hours)} saat: {r['over_k9']}, toplam fazla "
+                             f"{format(round(r['over_kwh']), ',').replace(',', '.')} kWh) · tavan saati olan "
+                             f"{r['cap_any']} (≥{int(risk.k9_cap_hours)} saat: {r['cap_k9']})")
         before = [_shift(period, -k) for k in range(int(risk.k5_before_months), 0, -1)]
         lookback = sorted({period, _shift(period, -12)} | {_shift(period, -k)
                                                             for k in range(1, len(before) + 2)})

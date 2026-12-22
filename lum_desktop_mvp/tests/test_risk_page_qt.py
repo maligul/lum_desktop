@@ -161,3 +161,18 @@ def test_page_comparison_tab(env):
     page.set_range('2026-11', '2026-11')
     _run(app, page)
     assert 'usulsüzlük kaydı yok' in page.comparison_label.text().lower()
+
+
+def test_page_rescore_button(env):
+    app, page = env
+    page.set_range('2026-11', '2026-11')
+    assert not page.rescore_button.isEnabled()
+    _run(app, page)
+    assert page.rescore_button.isEnabled()
+    for key in ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K8', 'K9'):
+        page.weight_spin(key).setValue(0)
+    page.rescore()
+    _wait(app, lambda: not page.busy)
+    assert page.current.settings['weights']['K1'] == 0.0
+    assert all(r['risk'] == 0 for r in page.risk_rows)
+    assert 'yeniden skorlandı' in page.status_label.text()

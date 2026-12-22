@@ -185,3 +185,14 @@ def test_excel_has_six_sheets(engine, tmp_path):
     assert 'Usulsüz tesis' in flat and 'İlk %5 içinde yakalama' in flat and 'a' in flat
     model = [v for row in book['Model İstatistikleri'].iter_rows() for v in (c.value for c in row) if v]
     assert 'Güneş · çatı' in model and 'K6 Isolation Forest' in model and 'yetersiz_örnek: production=3' in model
+
+
+def test_k9_counts_only_with_power(engine):
+    finds = pa.concat_tables([FINDS, findings([{'meter': 'b', 'check': 'K9', 'score': 1.0, 'reason': 'güç'}])])
+    rows = _by_meter(facility_risk(engine, finds, FEATS, RiskConfig()))
+    assert rows[('production', 'b')]['risk'] == 11                     # no power → K9 not applicable
+    powered = pa.table({**{c: FEATS.column(c) for c in FEATS.column_names},
+                        'power_kw': pa.array([10.0] * FEATS.num_rows)})
+    rows = _by_meter(facility_risk(engine, finds, powered, RiskConfig()))
+    # b (wind): K3 2×0.4 + K9 2×1.0 = 2.8 of 9 → 31
+    assert rows[('production', 'b')]['risk'] == 31 and rows[('production', 'b')]['s_K9'] == 1.0

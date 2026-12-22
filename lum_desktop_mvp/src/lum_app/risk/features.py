@@ -28,15 +28,26 @@ FEATURE_COLUMNS = (
     'avg_kwh', 'max_kwh', 'min_kwh', 'std_kwh', 'cv', 'zero_hour_ratio', 'mean_abs_change',
     'night_hours_positive', 'night_share', 'capacity_factor', 'per_kw_avg', 'peak_to_power',
     'mom_ratio',     # v0.1.51: Ekran 1 month / previous month (filled by add_mom_ratio)
+    # v0.1.52: hours above the power / exactly at it (LÜM is clipped at the power, Ekran 5 is raw)
+    'over_power_hours', 'over_power_kwh', 'cap_hours',
 )
 KINDS = ('production', 'consumption')
-_INTEGER = ('hours', 'night_hours_positive')
+_INTEGER = ('hours', 'night_hours_positive', 'over_power_hours', 'cap_hours')
 _TEXT = ('kind', 'meter', 'meter_key', 'facility_class', 'period', 'vkn', 'group_no', 'facility_group',
          'reading_company', 'reading_company_name', 'source_type', 'region', 'city')
 # Final review (v0.1.51): one schema for every month. Without Ekran 2 a month's `city` came out
 # of DuckDB as an untyped NULL (int32), which cannot be combined with a month that has cities.
 FEATURE_SCHEMA = pa.schema([(c, pa.string() if c in _TEXT else pa.int64() if c in _INTEGER else pa.float64())
                             for c in FEATURE_COLUMNS])
+
+
+def power_aggregates(settings) -> str:
+    """SQL aggregates over hourly rows with value ``v`` and the meter's power ``pw`` (kW → kWh/h)."""
+    over = f'pw > 0 AND v > pw * (1 + {float(settings.power_over_tolerance)})'
+    cap = f'pw > 0 AND v > 0 AND abs(v - pw) <= pw * {float(settings.power_cap_tolerance)}'
+    return (f'count(*) FILTER (WHERE {over}) AS over_power_hours, '
+            f'coalesce(sum(v - pw) FILTER (WHERE {over}), 0) AS over_power_kwh, '
+            f'count(*) FILTER (WHERE {cap}) AS cap_hours')
 
 
 def typed_features(table: pa.Table) -> pa.Table:
@@ -179,13 +190,14 @@ def build_period_features(kind: str, period: str, *, run_catalog, engine, config
 
     monthly_join = ''
     power_expr = 'f.power'
+    monthly_power = 'SELECT NULL::VARCHAR AS meter, NULL::DOUBLE AS power WHERE false'
     if monthly.ok:
         m_meter, _ = _meter(monthly)
         m_power = monthly.column(power_name)
         if m_power is not None:
-            monthly_join = (f' LEFT JOIN (SELECT {m_meter} AS meter, '
-                            f'max(TRY_CAST({m_power} AS DOUBLE)) AS power '
-                            f'FROM ({monthly.sql}) AS m GROUP BY 1) AS mp ON mp.meter = f.meter')
+            monthly_power = (f'SELECT {m_meter} AS meter, max(TRY_CAST({m_power} AS DOUBLE)) AS power '
+                             f'FROM ({monthly.sql}) AS m GROUP BY 1')
+            monthly_join = ' LEFT JOIN mp ON mp.meter = f.meter'
             power_expr = 'coalesce(f.power, mp.power)'
 
     region_join = ''
@@ -214,7 +226,9 @@ def build_period_features(kind: str, period: str, *, run_catalog, engine, config
 WITH h AS ({rows}),
 -- No window function here: a lag() over ~66 M hourly rows a month must sort and hold
 -- them all in memory (21.12: diagnose did not finish in 2 h). Plain hash aggregation only.
-d AS (SELECT * FROM h WHERE meter IS NOT NULL AND v IS NOT NULL),
+mp AS ({monthly_power}),
+d AS (SELECT h.*, coalesce(h.power, mp.power) AS pw
+      FROM h LEFT JOIN mp ON mp.meter = h.meter WHERE h.meter IS NOT NULL AND h.v IS NOT NULL),
 f AS (
   SELECT meter, any_value(meter_key) AS meter_key, any_value(vkn) AS vkn,
          any_value(facility_group) AS facility_group, any_value(reading_company) AS reading_company,
@@ -226,7 +240,8 @@ f AS (
          avg(CASE WHEN hh NOT IN ({night}) THEN (CASE WHEN v = 0 THEN 1.0 ELSE 0.0 END) END) AS zero_day,
          CAST(NULL AS DOUBLE) AS mean_abs_change,
          count(*) FILTER (WHERE hh IN ({night}) AND v > 0) AS night_hours_positive,
-         sum(CASE WHEN hh IN ({night}) THEN v ELSE 0 END) AS night_kwh
+         sum(CASE WHEN hh IN ({night}) THEN v ELSE 0 END) AS night_kwh,
+         {power_aggregates(risk)}
   FROM d GROUP BY meter)
 SELECT {_literal(kind)} AS kind, f.meter, f.meter_key,
        {"CASE WHEN f.meter_key = 'eic' THEN 'çatı' ELSE 'arazi' END" if kind == 'production' else 'CAST(NULL AS VARCHAR)'}
@@ -244,7 +259,8 @@ SELECT {_literal(kind)} AS kind, f.meter, f.meter_key,
        CASE WHEN {power_expr} > 0 THEN f.total_kwh / ({power_expr} * f.hours) END AS capacity_factor,
        CASE WHEN {power_expr} > 0 THEN f.avg_kwh / {power_expr} END AS per_kw_avg,
        CASE WHEN {power_expr} > 0 THEN f.max_kwh / {power_expr} END AS peak_to_power,
-       CAST(NULL AS DOUBLE) AS mom_ratio
+       CAST(NULL AS DOUBLE) AS mom_ratio,
+       f.over_power_hours, f.over_power_kwh, f.cap_hours
 FROM f{monthly_join}{region_join}
 ORDER BY f.meter'''
     run_ids = tuple(dict.fromkeys(hourly.run_ids + monthly.run_ids + approved.run_ids))

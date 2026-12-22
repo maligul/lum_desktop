@@ -63,6 +63,7 @@ class RiskRun:
     source: str = 'lum'         # lum (Ekran 4) | approved (Ekran 5)
     history_periods: tuple[str, ...] = ()   # v0.1.51: lookback months (K5 "before"), never scored
     comparison: dict = field(default_factory=dict)   # v0.1.51: {kind: irregularity comparison numbers}
+    active: dict = field(default_factory=dict)       # v0.1.52: {'K5': [kinds], 'K6': [kinds]} that ran
 
     @classmethod
     def from_dict(cls, raw: dict) -> 'RiskRun':
@@ -70,7 +71,8 @@ class RiskRun:
                    tuple(raw.get('done_periods', ())), raw.get('status', ''), raw.get('settings', {}),
                    raw.get('started_at', ''), raw.get('finished_at', ''), raw.get('skips', {}),
                    raw.get('message', ''), raw.get('scope', 'all'), raw.get('source', 'lum'),
-                   tuple(raw.get('history_periods', ())), raw.get('comparison', {}))
+                   tuple(raw.get('history_periods', ())), raw.get('comparison', {}),
+                   raw.get('active', {}))
 
 
 def _folder(cache_dir: Path, result_id: str) -> Path:
@@ -106,9 +108,11 @@ class _CancelFlag:
         return bool(self._cancel.cancelled)
 
 
-MIRROR_TABLES = (('hourly_detail', None), ('monthly_summary', None), ('approved_meter', 'approved_meter'))
+# 22.12: Ekran 1 Usulsüzlük (K5) was missing here and read over SMB (572 s on real data).
+MIRROR_TABLES = (('hourly_detail', None), ('monthly_summary', None), ('monthly_summary', 'irregularity'),
+                 ('approved_meter', 'approved_meter'))
 APPROVED_MIRROR_TABLES = (('approved_meter_hourly_other', 'meter_hourly'), ('approved_meter_hourly', 'meter_hourly'),
-                          ('monthly_summary', None),
+                          ('monthly_summary', None), ('monthly_summary', 'irregularity'),
                           ('approved_meter', 'approved_meter'))
 SOURCES = ('lum', 'approved')
 
@@ -254,6 +258,7 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
             model_stats = _empty_stats()
         if extra:
             findings = pa.concat_tables([findings] + [t.cast(findings.schema) for t in extra])
+        run.active = {k: sorted(v) for k, v in active.items()}
         risk = facility_risk(context.engine, findings, features, settings, active=active)
         run.comparison, comparison = irregularity_comparison(context.engine, risk, irregular, settings)
         groups = group_summary(context.engine, risk, settings)
@@ -341,3 +346,30 @@ def load_table(cache_dir: Path, result_id: str, name: str) -> pa.Table:
     if name not in OUTPUTS:
         raise ValueError(name)
     return pq.read_table(_folder(cache_dir, result_id) / f'{name}.parquet')
+
+
+def rescore(cache_dir: Path, result_id: str, settings, engine) -> RiskRun:
+    """v0.1.52: score a saved result again with new weights / levels — no feature rebuild.
+
+    Findings stay as they were (thresholds are not re-applied); risk, VKN-group summary and the
+    irregularity comparison are recomputed. The run records only the new weights and levels —
+    its thresholds stay the ones its findings were made with.
+    """
+    run = next(r for r in list_runs(cache_dir) if r.result_id == result_id)
+    features = load_table(cache_dir, result_id, 'features')
+    findings = load_table(cache_dir, result_id, 'findings')
+    try:
+        irregular = load_table(cache_dir, result_id, 'irregular')
+    except (OSError, FileNotFoundError):                  # results from before v0.1.51
+        irregular = None
+    active = {k: set(v) for k, v in run.active.items()}
+    risk = facility_risk(engine, findings, features, settings, active=active)
+    run.comparison, comparison = irregularity_comparison(engine, risk, irregular, settings)
+    folder = _folder(cache_dir, result_id)
+    for name, table in (('risk', risk), ('groups', group_summary(engine, risk, settings)),
+                        ('comparison', comparison)):
+        pq.write_table(table, folder / f'{name}.parquet')
+    new = _settings_dict(settings)
+    run.settings = {**run.settings, 'weights': new['weights'], 'levels': new['levels']}
+    _save(run, cache_dir)
+    return run

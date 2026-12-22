@@ -20,7 +20,8 @@ HEADERS = {
     'anomaly_months': 'Anomalili Ay', 'months': 'Ay', 'anomaly_ratio': 'Anomali Oranı',
     'reasons': 'Nedenler', 's_K1': 'K1 Gece güneş', 's_K2': 'K2 Akran', 's_K3': 'K3 Sıçrama',
     's_K4': 'K4 Grup içi', 's_K5': 'K5 Usulsüzlük benzerliği', 's_K6': 'K6 Isolation Forest',
-    's_K8': 'K8 Sıfır saat', 'irregularity_type': 'Usulsüzlük Tipi', 'irregular_periods': 'Usulsüzlük Dönemleri',
+    's_K8': 'K8 Sıfır saat', 's_K9': 'K9 Güç sınırı', 'over_power_hours': 'Güç Üstü Saat',
+    'over_power_kwh': 'Güç Üstü kWh', 'cap_hours': 'Tavan Saati', 'irregularity_type': 'Usulsüzlük Tipi', 'irregular_periods': 'Usulsüzlük Dönemleri',
     'rank': 'Risk Sırası', 'model': 'Model', 'rows': 'Satır (tesis-ay)', 'fallback_rows': 'Genel Modelle Skorlanan',
     'triggered': 'Bulgu', 'features': 'Değişkenler', 'facilities': 'Tesis Sayısı',
     'avg_risk': 'Ortalama Risk', 'max_risk': 'En Yüksek Risk', 'high_risk': 'Yüksek Riskli Tesis',
@@ -80,7 +81,8 @@ COMPARISON_LABELS = (
 )
 CHECK_TITLES = {'K1': 'Gece güneş üretimi', 'K2': 'Akran sapması', 'K3': 'Dönemsel sıçrama',
                 'K4': 'Grup içi sapma', 'K5': 'Usulsüzlük benzerliği', 'K6': 'Isolation Forest',
-                'K7': 'Kurum bazında sayı sıçraması', 'K8': 'Sıfır saat oranı'}
+                'K7': 'Kurum bazında sayı sıçraması', 'K8': 'Sıfır saat oranı',
+                'K9': 'Güç sınırı'}
 
 
 def _bold(sheet, value):

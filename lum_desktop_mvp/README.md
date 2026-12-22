@@ -1,3 +1,7 @@
+### v0.1.52 — Güç sınırı (K9), usulsüzlük verisi yerelde, ağırlıklarla yeniden skorlama
+
+Kılavuz: `GUNCELLEME_v0.1.52.md`. Ağırlıkların kullanımı §6'da.
+
 ### v0.1.51 — Risk Analizi Faz 2: usulsüzlük benzerliği (K5), Isolation Forest (K6), Excel 6 sayfa
 
 Kılavuz: `GUNCELLEME_v0.1.51.md`. "Bölge" artık sayaç okuyan kurum (dağıtım bölgesi); akran grubunda şehir kullanılır.

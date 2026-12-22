@@ -14,12 +14,12 @@ import pyarrow as pa
 from lum_app.config import RiskConfig
 from lum_app.risk.checks import _literal, _query, _solar
 
-FACILITY_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K8')
+FACILITY_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K8', 'K9')
 OPTIONAL_CHECKS = ('K5', 'K6')      # v0.1.51: count only where they ran
 RISK_COLUMNS = (
     'kind', 'meter', 'meter_key', 'facility_class', 'vkn', 'group_no', 'reading_company', 'reading_company_name',
     'source_type', 'region', 'city', 'power_kw', 'risk', 'level', 'triggered_checks', 'anomaly_months',
-    'months', 'anomaly_ratio', 'reasons', 's_K1', 's_K2', 's_K3', 's_K4', 's_K5', 's_K6', 's_K8',
+    'months', 'anomaly_ratio', 'reasons', 's_K1', 's_K2', 's_K3', 's_K4', 's_K5', 's_K6', 's_K8', 's_K9',
 )
 COMPARISON_COLUMNS = ('kind', 'meter', 'vkn', 'group_no', 'irregularity_type', 'irregular_periods', 'risk',
                       'level', 'rank', 'triggered_checks', 'reasons')
@@ -32,6 +32,8 @@ def _weight(settings: RiskConfig, check: str) -> float:
 def _applies(check: str, active: dict) -> str:
     if check == 'K1':
         return ' * solar'
+    if check == 'K9':                 # v0.1.52: only meters with a known power
+        return ' * has_power'
     if check in OPTIONAL_CHECKS:
         kinds = sorted(active.get(check, ()))
         if not kinds:
@@ -59,7 +61,8 @@ WITH latest AS (
          arg_max(city, period) AS city, arg_max(power_kw, period) AS power_kw,
          count(DISTINCT period) AS months,
          CASE WHEN kind = 'production' AND lower(trim(arg_max(source_type, period)))
-              IN ({_solar(settings)}) THEN 1.0 ELSE 0.0 END AS solar
+              IN ({_solar(settings)}) THEN 1.0 ELSE 0.0 END AS solar,
+         CASE WHEN max(power_kw) > 0 THEN 1.0 ELSE 0.0 END AS has_power
   FROM features GROUP BY kind, meter),
 f AS (SELECT * FROM findings WHERE "check" IN ({', '.join(_literal(c) for c in FACILITY_CHECKS)})
       AND NOT ("check" = 'K1' AND kind <> 'production')),

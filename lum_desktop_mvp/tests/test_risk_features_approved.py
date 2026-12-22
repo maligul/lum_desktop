@@ -96,3 +96,18 @@ def test_legacy_group_used_when_current_has_no_run(base_env):
            'snapshot': {'entries': {**base_env['snapshot']['entries'], **tables}}}
     a = _rows(build_period_features_approved('production', '2026-11', cancel=QueryCancel(), **env))[A]
     assert a['total_kwh'] == pytest.approx(2.0)
+
+
+def test_approved_over_power(env):
+    """Ekran 5 is raw (not clipped): hours above the LÜM installed power are counted."""
+    hourly = []
+    for hour in range(24):
+        supply = 0.012 if hour == 12 else 0.010 if hour == 13 else 0.004 if 8 <= hour <= 16 else 0.0
+        hourly.append({'meterId': 1, 'meterEic': A, 'effectiveDate': _ts(1, hour),
+                       'lossesSupply': supply, 'lossesWithdrawal': 0.001})
+    _run(env['layout'], 'approved_meter_hourly_other', 'meter_hourly', hourly)
+    catalog_module.reset_manifest_cache()
+    a = _rows(build_period_features_approved('production', '2026-11', cancel=QueryCancel(),
+                                             **{**env, 'run_catalog': RunCatalog(env['layout'])}))[A]
+    assert (a['over_power_hours'], a['cap_hours']) == (1, 1)
+    assert a['over_power_kwh'] == pytest.approx(2.0)

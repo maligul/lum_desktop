@@ -179,3 +179,32 @@ def test_facility_class_column(env):
     assert (rows[A]['facility_class'], rows['77']['facility_class']) == ('çatı', 'arazi')
     c = _rows(build_period_features('consumption', '2026-11', cancel=QueryCancel(), **env))[C]
     assert c['facility_class'] is None
+
+
+# ------------------------------------------------------------------ v0.1.52 T2
+
+def test_over_and_cap_hours(env):
+    """Hours above the power (over) and exactly at it (cap = trace of LÜM clipping)."""
+    production = []
+    for day in (1, 2):
+        for hour in range(24):
+            value_a = 5.0 if 6 <= hour <= 18 else 0.0
+            if day == 1 and hour in (11, 12, 13):
+                value_a = 10.0                                   # at the 10 kW ceiling
+            if (day, hour) == (2, 12):
+                value_a = 12.0                                   # 2 kWh above
+            if (day, hour) == (2, 13):
+                value_a = 10.1                                   # 1 %: neither over nor cap
+            production.append({**_common(1, A, 'Güneş', 10.0), 'effectiveDate': _ts(day, hour),
+                               'supply': value_a, 'withdrawal': 0.0})
+            production.append({**_common(77, '1234567', 'Rüzgar', None), 'effectiveDate': _ts(day, hour),
+                               'supply': 2.0, 'withdrawal': 0.0})
+    _run(env['layout'], 'hourly_detail', 'production', production)
+    catalog_module.reset_manifest_cache()
+    rows = _rows(build_period_features('production', '2026-11', cancel=QueryCancel(), **env))
+    a = rows[A]
+    assert (a['over_power_hours'], a['cap_hours']) == (1, 3)
+    assert a['over_power_kwh'] == pytest.approx(2.0)
+    assert (rows['77']['over_power_hours'], rows['77']['cap_hours']) == (0, 0)   # power 20 from Ekran 1
+    c = _rows(build_period_features('consumption', '2026-11', cancel=QueryCancel(), **env))[C]
+    assert (c['over_power_hours'], c['over_power_kwh'], c['cap_hours']) == (0, 0.0, 0)
