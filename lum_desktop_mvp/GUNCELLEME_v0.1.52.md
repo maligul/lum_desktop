@@ -128,3 +128,20 @@ Güneş baz profili:
   - Tanı artık "en yüksek saat ÷ güç" dağılımını, okuyan kurum kırılımını ve 5 örneği yazar.
   - Dağılım 1000 civarında toplanıyorsa sözleşme gücü bazı kayıtlarda MW (ya da başka bir birimle) tutuluyor demektir.
   - Sonuç netleşene kadar K9'un ağırlığını 0 yapıp yeniden skorlayabilirsiniz. Bulgular yine Bulgular sekmesinde görünür.
+
+## 9. post2 (22.12): kullanıcı düzeltmesi
+
+- **Kırpma yalnız üretimde var.**
+  - LÜM tüketimi onaylı sayaçla (Ekran 5) aynıdır; tüketimde kırpma yoktur.
+  - Bu yüzden "tavan saati" (kırpma izi) yalnız üretimde bakılan bir ölçüt oldu.
+  - Tüketimde sözleşme gücünün üstündeki saatler, her iki kaynakta da doğrudan bulgudur.
+- **Güç bilgisi kaynağı:** Güç yalnız Ekran 1 LÜM'den alınır. Üretimde `installedPower` (kurulu güç), tüketimde `facilityContractPower` (sözleşme gücü) kullanılır. Onaylı sayaç (Ekran 5) çalıştırmasında da güç Ekran 1'den gelir; Ekran 2'de güç bilgisi yok.
+
+## 10. post3 (22.12 gece): üçüncü gerçek veri çıktısından
+
+- **K6 sıfır aylar:** tüm ayı sıfır olan sayaçlar artık K6'da modellenmiyor. Bunları K8 (sıfır saat) buluyor; K6 aynı sayaçları ikinci kez işaretliyordu.
+- **K6 süresi:** aynı genel model artık bir kez kuruluyor. Bir önceki çalıştırmada K6 204 sn sürdü; bu düzeltmeyle süresinin yeniden 20 sn civarına inmesini bekliyorum, henüz gerçek veride ölçülmedi.
+- **K9 birim şüphesi:** tüketimde 104 sayacın en yüksek saati sözleşme gücünün 100 katından fazla; toplam ~1 TWh fazlalığın neredeyse tamamı bu sayaçlardan geliyor. Örnek: 250 kW sözleşme gücü, saatte 108.470 kWh. Bu bir veri kaydı hatasıdır (ya değer ya güç yanlış birimde). Bu bulgulara "birim ya da güç kaydı hatası olabilir" notu eklenir.
+- **Tanıda iki yeni satır:**
+  - Ekran 1'de kaç üretim sayacının tesisat no'lu (40Z olmayan) olduğu. Ekran 4'te tüm üretim değerleri 40Z çıktı.
+  - Ayın saatinden fazla saati olan sayaçlar, yani aynı saatte birden çok kayıt olan sayaçlar. Örneğin bir sayaçta 2.880 saat görüldü.

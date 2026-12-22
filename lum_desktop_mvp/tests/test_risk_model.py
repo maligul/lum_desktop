@@ -31,7 +31,7 @@ def _rows(n, prefix, seed=1, **extra):
 
 def _table(rows):
     base = {c: (0.0 if c in NUMERIC else None) for c in FEATURE_COLUMNS}
-    base.update(kind='production', period='2026-11', meter_key='eic', facility_class='çatı', hours=720,
+    base.update(kind='production', period='2026-11', meter_key='eic', facility_class='çatı', hours=720, total_kwh=100.0,
                 source_type='Güneş', reading_company='10')
     full = [{**base, **r} for r in rows]
     return pa.table({c: [r[c] for r in full] for c in FEATURE_COLUMNS})
@@ -142,3 +142,24 @@ def test_rows_missing_optional_feature_use_reduced_model():
     models = {s['model']: s for s in stats}
     reduced = models['Güneş · çatı (önceki aya oran olmadan)']
     assert reduced['rows'] == 341 and reduced['fallback_rows'] == 41 and 'mom_ratio' not in reduced['features']
+
+
+def test_zero_month_left_to_k8():
+    """22.12 real data: every all-zero meter (cv empty) was flagged by K6 too (789/789) — K8 owns them."""
+    pytest.importorskip('sklearn')
+    rows = _rows(300, 'n') + [{**r, 'total_kwh': 0.0, 'cv': None} for r in _rows(20, 'z', seed=6)]
+    found, skips, stats = _k6(_table(rows))
+    assert not any(m.startswith('z') for m in found)
+    assert skips['sıfır_ay'] == 20
+    assert not any('olmadan' in s['model'] for s in stats)
+
+
+def test_broad_reduced_model_fitted_once():
+    """22.12: the same broad reduced model was fitted once per small source group (3 times, 204 s)."""
+    pytest.importorskip('sklearn')
+    rows = _rows(300, 'n')
+    for source in ('Rüzgar', 'Biyokütle', 'Doğal Gaz'):
+        rows += [{**r, 'source_type': source, 'mom_ratio': None} for r in _rows(5, source[:2], seed=7)]
+    _, _, stats = _k6(_table(rows))
+    reduced = [s for s in stats if s['model'] == 'Üretim · çatı (genel) (önceki aya oran olmadan)']
+    assert len(reduced) == 1 and reduced[0]['fallback_rows'] == 15

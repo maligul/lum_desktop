@@ -86,6 +86,13 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
             f'SELECT count(DISTINCT {meter}), count(DISTINCT {meter}) FILTER '
             f'(WHERE coalesce(TRY_CAST({col} AS DOUBLE), 0) <= 0) FROM ({src.sql})')[0]
         lines.append(f'{label}: {total} sayaç, boş/0: {empty}')
+    unique = production.column('uniqueId') if production.ok else None
+    if unique is not None:
+        # 22.12: Ekran 4 had only 40Z production values — are tesisat no'lu (arazi) plants in Ekran 1 at all?
+        land, total = rows(
+            f"SELECT count(DISTINCT {unique}) FILTER (WHERE NOT regexp_full_match(upper(CAST({unique} AS VARCHAR)), "
+            f"'40[A-Z][0-9A-Z-]{{13}}')), count(DISTINCT {unique}) FROM ({production.sql})")[0]
+        lines.append(f"Ekran 1 üretim, tesisat no'lu (40Z olmayan) uniqueId: {land}/{total} sayaç")
 
     lines += ['', '== Şehir kapsaması ==']
     region = approved.column(risk.city_column) if approved.ok and risk.city_column else None
@@ -172,10 +179,11 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
         for kind in ('production', 'consumption'):
             if kind in power:
                 r = power[kind]
+                cap = (f" · tavan saati olan {r['cap_any']} (≥{int(risk.k9_cap_hours)} saat: {r['cap_k9']})"
+                       if kind == 'production' else ' · (tüketim kırpılmaz; tavan saati bakılmaz)')
                 lines.append(f"Güç sınırı ({names[kind]}, gücü bilinen {r['powered']}): güç üstü saati olan "
                              f"{r['over_any']} (≥{int(risk.k9_over_hours)} saat: {r['over_k9']}, toplam fazla "
-                             f"{format(round(r['over_kwh']), ',').replace(',', '.')} kWh) · tavan saati olan "
-                             f"{r['cap_any']} (≥{int(risk.k9_cap_hours)} saat: {r['cap_k9']})")
+                             f"{format(round(r['over_kwh']), ',').replace(',', '.')} kWh){cap}")
         # v0.1.52.post1: is "over the power" real or a unit error (power in MW/kVA, value in kWh)?
         buckets = ("CASE WHEN peak_to_power < 1.1 THEN '1–1,1' WHEN peak_to_power < 2 THEN '1,1–2' "
                    "WHEN peak_to_power < 10 THEN '2–10' WHEN peak_to_power < 100 THEN '10–100' "
@@ -200,6 +208,14 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
                         f"ORDER BY over_power_kwh DESC LIMIT 5")).to_pylist():
                     lines.append(f"    örnek {r['meter']}: güç {r['power_kw']:g} kW · en yüksek saat "
                                  f"{r['max_kwh']:.1f} kWh · güç üstü {r['over_power_hours']}/{r['hours']} saat")
+        month_hours = _query(engine, {'f': features}, (
+            "SELECT kind, count(*) FILTER (WHERE hours > 24 * day(last_day(strptime(period || '-01', '%Y-%m-%d')))) "
+            "AS n, max(hours) AS most FROM f GROUP BY kind")).to_pylist()
+        extra_hours = {r['kind']: r for r in month_hours}
+        lines.append('Ayın saatinden fazla saat (aynı saatte birden çok kayıt): ' + ', '.join(
+            f"{names[k]} {extra_hours.get(k, {}).get('n', 0)}"
+            + (f" (en çok {extra_hours[k]['most']} saat)" if extra_hours.get(k, {}).get('n') else '')
+            for k in ('production', 'consumption')))
         classes = _query(engine, {'f': features}, (
             "SELECT facility_class AS c, count(*) AS n, min(meter) AS first, max(meter) AS last FROM f "
             "WHERE kind = 'production' GROUP BY 1 ORDER BY 1")).to_pylist()

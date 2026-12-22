@@ -106,11 +106,16 @@ def check_isolation_forest(features: pa.Table, settings: RiskConfig) -> tuple[pa
     if features is None or not features.num_rows:
         return _empty_findings(), skips, _empty_stats()
     wanted = list(settings.if_features)
-    columns = features.select(['kind', 'meter', 'period', 'source_type', 'facility_class'] + wanted).to_pydict()
+    columns = features.select(['kind', 'meter', 'period', 'source_type', 'facility_class', 'total_kwh']
+                              + wanted).to_pydict()
     contamination = float(settings.if_contamination)
     minimum = int(settings.if_min_rows)
     classes: dict[tuple, list[int]] = {}
     for row, (kind, klass) in enumerate(zip(columns['kind'], columns['facility_class'])):
+        # 22.12: an all-zero month (cv empty) is K8's finding; K6 flagged every one of them again
+        if columns['total_kwh'][row] is not None and float(columns['total_kwh'][row]) == 0:
+            skips['sıfır_ay'] = skips.get('sıfır_ay', 0) + 1
+            continue
         classes.setdefault((kind, klass if kind == 'production' else None), []).append(row)
     findings: list[dict] = []
     stats: list[_Model] = []
@@ -175,17 +180,20 @@ def check_isolation_forest(features: pa.Table, settings: RiskConfig) -> tuple[pa
                 continue
             columns_used = list(key)
             usable = [p for p in range(len(rows)) if present[p, columns_used].all()]
+            broad = None                      # one broad reduced model per pattern, not per source
             for source, targets in sorted(by_source.items()):
                 own = [p for p in groups[source] if present[p, columns_used].all()]
                 if len(own) >= minimum:
                     label = (f'{source} · {klass}' if kind == 'production' else KIND_LABELS.get(kind, kind))
                     model = fit(label + suffix, own, columns_used)
                 elif len(usable) >= minimum:
-                    model = fit(broad_label + suffix, usable, columns_used)
+                    if broad is None:
+                        broad = fit(broad_label + suffix, usable, columns_used)
+                    model = broad
                 else:
                     unscored += targets
                     continue
-                model.fallback_rows = len(targets)
+                model.fallback_rows += len(targets)
                 assignments.append((model, targets))
         if unscored:
             skips['eksik_değişken'] = skips.get('eksik_değişken', 0) + len(unscored)

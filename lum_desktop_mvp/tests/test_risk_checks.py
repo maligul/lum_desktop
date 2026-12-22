@@ -203,3 +203,20 @@ def test_k9_quiet_without_power(engine):
                      {'meter': 'q', 'power_kw': 10.0, 'over_power_hours': 2, 'cap_hours': 9}])
     found, _ = _find(engine, 'K9', rows)
     assert found == {}
+
+
+def test_k9_cap_only_for_production(engine):
+    """22.12: LÜM consumption is not clipped (same as Ekran 5), so 'at the ceiling' means nothing there;
+    over-power consumption hours are real findings."""
+    rows = features([{'meter': 'k', 'kind': 'consumption', 'power_kw': 50.0, 'peak_to_power': 1.0,
+                      'cap_hours': 200, 'over_power_hours': 0, 'source_type': None}])
+    found, _ = _find(engine, 'K9', rows)
+    assert found == {}
+
+
+def test_k9_unit_suspect_note(engine):
+    """22.12: 104 consumption meters with peak ÷ power ≥ 100 carried ~1 TWh — say it may be a unit error."""
+    rows = features([{'meter': 'u', 'kind': 'consumption', 'power_kw': 250.0, 'peak_to_power': 433.9,
+                      'over_power_hours': 712, 'over_power_kwh': 7.0e7, 'source_type': None}])
+    found, _ = _find(engine, 'K9', rows)
+    assert found['u']['reason'].endswith('katı (oran çok yüksek: birim ya da güç kaydı hatası olabilir)')

@@ -237,23 +237,29 @@ def check_power_limit(engine, features, monthly, settings: RiskConfig):
     """K9 Güç sınırı (v0.1.52). A plant cannot produce above its installed power, nor consume
     above its contract power. LÜM (Ekran 4) is clipped at the power in EPYS, Ekran 5 is raw:
     hours above the power are direct evidence in Ekran 5 (and a clipping/power mismatch in LÜM);
-    hours exactly at the power are the trace of clipping (the raw value was higher)."""
+    hours exactly at the power are the trace of clipping (the raw value was higher).
+    User, 22.12: only production is clipped. LÜM consumption equals Ekran 5, so consumption
+    above the contract power is a finding in either source, and ceiling hours are production only."""
     over_h, cap_h = int(settings.k9_over_hours), int(settings.k9_cap_hours)
     power_word = "CASE WHEN kind = 'production' THEN 'Kurulu gücün' ELSE 'Sözleşme gücünün' END"
-    cap_word = "CASE WHEN kind = 'production' THEN 'kurulu' ELSE 'sözleşme' END"
+    cap_word = "'kurulu'"
     sql = f'''
 WITH x AS (SELECT kind, meter, period, power_kw, peak_to_power,
                   coalesce(over_power_hours, 0) AS oh, coalesce(over_power_kwh, 0) AS ok,
                   coalesce(cap_hours, 0) AS ch
            FROM features WHERE power_kw > 0),
 s AS (SELECT *, CASE WHEN oh >= {over_h} THEN {_log_score('oh', over_h)} END AS s_over,
-             CASE WHEN ch >= {cap_h} THEN {_log_score('ch', cap_h)} END AS s_cap FROM x),
+             -- 22.12: only production is clipped in LÜM; consumption equals Ekran 5
+             CASE WHEN kind = 'production' AND ch >= {cap_h} THEN {_log_score('ch', cap_h)} END AS s_cap
+      FROM x),
 found AS (
   SELECT kind, meter, period, greatest(coalesce(s_over, 0), coalesce(s_cap, 0)) AS score,
          concat_ws(' · ',
            CASE WHEN s_over IS NOT NULL THEN {power_word} || ' (' || {_number('power_kw')} || ' kW) üstünde '
                 || oh || ' saat, fazla ' || {_number('ok')} || ' kWh, en yüksek saat gücün '
-                || replace(printf('%.2f', peak_to_power), '.', ',') || ' katı' END,
+                || replace(printf('%.2f', peak_to_power), '.', ',') || ' katı'
+                || CASE WHEN peak_to_power >= 100
+                        THEN ' (oran çok yüksek: birim ya da güç kaydı hatası olabilir)' ELSE '' END END,
            CASE WHEN s_cap IS NOT NULL THEN ch || ' saat tam ' || {cap_word}
                 || \' güçte (tavan): LÜM\'\'de kırpılmış olabilir, onaylı sayaçla (Ekran 5) karşılaştırın\' END
          ) AS reason,

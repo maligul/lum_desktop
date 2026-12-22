@@ -18,6 +18,17 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.52.post3 — 2026-12-22 (gerçek veri çıktısı 22.12 16:39)
+
+- K6: tüm ayı sıfır olan sayaçlar K6'ya girmiyor (`sıfır_ay`); bunları K8 zaten buluyor. Gerçek veride 789 tüketim ve 389 güneş sayacının hepsi K6'da da bulgu çıkıyordu.
+- K6: aynı eksik değişken kalıbı için genel model artık bir kez kuruluyor; önceden her küçük kaynak grubu için ayrı ayrı kuruluyordu (gerçek veride K6 16 sn'den 204 sn'ye çıkmıştı).
+- K9: en yüksek saat ÷ güç ≥ 100 olan bulguların nedenine "birim ya da güç kaydı hatası olabilir" notu ekleniyor.
+- diagnose_risk: Ekran 1'de tesisat no'lu (40Z olmayan) üretim sayısı; ayın saatinden fazla saati olan sayaçlar (aynı saatte birden çok kayıt).
+
+## 0.1.52.post2 — 2026-12-22
+
+- K9: "tavan saati" (kırpma izi) yalnız üretimde. Kullanıcı bilgisi: LÜM tüketimi kırpılmaz, Ekran 5 ile aynıdır. Tüketimde sözleşme gücü aşımı doğrudan bulgudur.
+
 ## 0.1.52.post1 — 2026-12-22 (gerçek veri çıktısı 22.12 15:18)
 
 - **Üretim sınıfı (çatı/arazi) artık değerin 40Z kalıbına göre:** sözlükte uniqueId `eic`'e kuralsız bağlı olduğu için her santral "çatı" görünüyordu; kapsam filtresi zaten kalıba bakıyordu.

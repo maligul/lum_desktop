@@ -99,5 +99,8 @@ def test_diagnose_risk_power_lines(env):
     text = '\n'.join(module.summarize(layout, config, None, run=True))
     assert 'Güç sınırı (üretim, gücü bilinen 2): güç üstü saati olan 0' in text
     assert 'tavan saati olan 0 (≥10 saat: 0)' in text
+    assert 'Güç sınırı (tüketim, gücü bilinen 1): güç üstü saati olan 0 (≥3 saat: 0, toplam fazla 0 kWh) · (tüketim kırpılmaz; tavan saati bakılmaz)' in text
     assert 'K9 Güç sınırı: 0 bulgu' in text
+    assert "Ekran 1 üretim, tesisat no'lu (40Z olmayan) uniqueId: 1/2 sayaç" in text
+    assert 'Ayın saatinden fazla saat (aynı saatte birden çok kayıt): üretim 0, tüketim 0' in text
     assert 'Üretim sınıfı (değerin 40Z kalıbına göre): arazi 1 (ör. 77, 77) · çatı 1' in text
