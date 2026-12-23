@@ -1,3 +1,7 @@
+### v0.1.53 — Güneş baz profili (K10), ayarlanabilir eşikler, sapma filtresi
+
+Kılavuz: `GUNCELLEME_v0.1.53.md`.
+
 ### v0.1.52 — Güç sınırı (K9), usulsüzlük verisi yerelde, ağırlıklarla yeniden skorlama
 
 Kılavuz: `GUNCELLEME_v0.1.52.md`. Ağırlıkların kullanımı §6'da.

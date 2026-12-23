@@ -427,6 +427,11 @@ class QueryEngine:
                     raise QueryCancelledError('Sorgu iptal edildi')
         return tuple(row[0] for row in rows)
 
+    # 23.12 real data: the same meter came under different source ids (Ekran 1 detail ids change
+    # between fetches; a meter with two Ekran 1 rows is requested twice) → 2–4 rows per hour.
+    # Hourly data is therefore deduplicated per meter: the newest fetch, and in it one source id.
+    ENTITY_COLUMNS = ("uniqueId", "eic", "meterEic", "meterId")
+
     def latest_per_source(self, raw_source_sql: str) -> str:
         columns = self.columns(raw_source_sql)
         names = {column.name for column in columns}
@@ -434,7 +439,9 @@ class QueryEngine:
         if not required.issubset(names):
             missing = ", ".join(sorted(required - names))
             raise ConfigurationError(f"Güncel görünüm için eksik teknik sütun: {missing}")
-        latest_sql = f"""
+        entity_columns = [name for name in self.ENTITY_COLUMNS if name in names]
+        if not entity_columns:
+            latest_sql = f"""
             WITH _raw AS NOT MATERIALIZED ({raw_source_sql}),
             _latest AS (
                 SELECT _lum_source_id, MAX(_lum_extracted_at) AS _lum_latest_at
@@ -446,6 +453,40 @@ class QueryEngine:
             INNER JOIN _latest
               ON _raw._lum_source_id = _latest._lum_source_id
              AND _raw._lum_extracted_at = _latest._lum_latest_at
+        """
+            self.register_columns(latest_sql, columns)
+            return latest_sql
+        entity = "coalesce(" + ", ".join(
+            f"NULLIF(trim(CAST({quote_identifier(name)} AS VARCHAR)), '')" for name in entity_columns) + ")"
+        latest_sql = f"""
+            WITH _raw AS NOT MATERIALIZED ({raw_source_sql}),
+            _keyed AS NOT MATERIALIZED (SELECT *, {entity} AS _lum_entity FROM _raw),
+            _latest AS (
+                SELECT _lum_entity,
+                       MAX({{'at': _lum_extracted_at, 'source': _lum_source_id}}) AS _lum_pick
+                FROM _keyed
+                WHERE _lum_entity IS NOT NULL
+                GROUP BY _lum_entity
+            ),
+            _latest_source AS (
+                SELECT _lum_source_id, MAX(_lum_extracted_at) AS _lum_latest_at
+                FROM _keyed
+                WHERE _lum_entity IS NULL
+                GROUP BY _lum_source_id
+            )
+            SELECT _keyed.* EXCLUDE (_lum_entity)
+            FROM _keyed
+            INNER JOIN _latest
+              ON _keyed._lum_entity = _latest._lum_entity
+             AND _keyed._lum_extracted_at = _latest._lum_pick['at']
+             AND _keyed._lum_source_id = _latest._lum_pick['source']
+            UNION ALL
+            SELECT _keyed.* EXCLUDE (_lum_entity)
+            FROM _keyed
+            INNER JOIN _latest_source
+              ON _keyed._lum_source_id = _latest_source._lum_source_id
+             AND _keyed._lum_extracted_at = _latest_source._lum_latest_at
+            WHERE _keyed._lum_entity IS NULL
         """
         self.register_columns(latest_sql, columns)
         return latest_sql

@@ -30,11 +30,13 @@ FEATURE_COLUMNS = (
     'mom_ratio',     # v0.1.51: Ekran 1 month / previous month (filled by add_mom_ratio)
     # v0.1.52: hours above the power / exactly at it (LÜM is clipped at the power, Ekran 5 is raw)
     'over_power_hours', 'over_power_kwh', 'cap_hours',
+    # v0.1.53 K10: solar plant vs land plants of its company, per day and hour (filled by add_baseline)
+    'baseline_level', 'baseline_corr', 'baseline_ref', 'baseline_scope',
 )
 KINDS = ('production', 'consumption')
-_INTEGER = ('hours', 'night_hours_positive', 'over_power_hours', 'cap_hours')
+_INTEGER = ('hours', 'night_hours_positive', 'over_power_hours', 'cap_hours', 'baseline_ref')
 _TEXT = ('kind', 'meter', 'meter_key', 'facility_class', 'period', 'vkn', 'group_no', 'facility_group',
-         'reading_company', 'reading_company_name', 'source_type', 'region', 'city')
+         'reading_company', 'reading_company_name', 'source_type', 'region', 'city', 'baseline_scope')
 # Final review (v0.1.51): one schema for every month. Without Ekran 2 a month's `city` came out
 # of DuckDB as an untyped NULL (int32), which cannot be combined with a month that has cities.
 FEATURE_SCHEMA = pa.schema([(c, pa.string() if c in _TEXT else pa.int64() if c in _INTEGER else pa.float64())
@@ -58,6 +60,9 @@ def power_aggregates(settings) -> str:
 def typed_features(table: pa.Table) -> pa.Table:
     """The feature table in FEATURE_SCHEMA (metadata kept)."""
     metadata = table.schema.metadata
+    for field in FEATURE_SCHEMA:                     # columns filled later (e.g. K10) start empty
+        if field.name not in table.column_names:
+            table = table.append_column(field.name, pa.nulls(table.num_rows, field.type))
     table = table.select(list(FEATURE_COLUMNS)).cast(FEATURE_SCHEMA)
     return table.replace_schema_metadata(metadata) if metadata else table
 
@@ -328,6 +333,20 @@ LEFT JOIN m p ON p.kind = f.kind AND p.meter = f.meter
 ORDER BY f.kind, f.period, f.meter'''
     table = _query(engine, {'features': features, 'monthly': monthly}, sql)
     return typed_features(table)
+
+
+def add_baseline(engine, features: pa.Table, baseline: pa.Table) -> pa.Table:
+    """Fill the K10 columns from ``solar_baseline`` rows (kind, meter, period)."""
+    if features is None or not features.num_rows or baseline is None or not baseline.num_rows:
+        return features
+    from lum_app.risk.checks import _query
+    filled = ('baseline_level', 'baseline_corr', 'baseline_ref', 'baseline_scope')
+    others = ', '.join(f'f.{quote_identifier(c)}' for c in FEATURE_COLUMNS if c not in filled)
+    sql = (f'SELECT {others}, b.baseline_level, b.baseline_corr, b.baseline_ref, b.baseline_scope '
+           'FROM features f LEFT JOIN baseline b ON b.kind = f.kind AND b.meter = f.meter AND b.period = f.period '
+           'ORDER BY f.kind, f.period, f.meter')
+    return typed_features(_query(engine, {'features': features.select(
+        [c for c in FEATURE_COLUMNS if c not in filled]), 'baseline': baseline}, sql))
 
 
 def night_points(period: str, meters, *, run_catalog, engine, config, snapshot, common_fields: Mapping,

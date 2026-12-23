@@ -177,13 +177,13 @@ class DesktopConfig:
     mirror_max_gb: float = 20.0
 
 
-RISK_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9')
+RISK_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9', 'K10')
 IF_FEATURES = ('cv', 'zero_hour_ratio', 'night_share', 'capacity_factor', 'per_kw_avg', 'peak_to_power',
                'mom_ratio')
 
 
 def _default_weights() -> dict[str, float]:
-    return {'K1': 3.0, 'K2': 2.0, 'K3': 2.0, 'K4': 2.0, 'K5': 3.0, 'K6': 2.0, 'K7': 1.0, 'K8': 1.0, 'K9': 2.0}
+    return {'K1': 3.0, 'K2': 2.0, 'K3': 2.0, 'K4': 2.0, 'K5': 3.0, 'K6': 2.0, 'K7': 1.0, 'K8': 1.0, 'K9': 2.0, 'K10': 2.0}
 
 
 @dataclass(slots=True)
@@ -226,6 +226,14 @@ class RiskConfig:
     power_cap_tolerance: float = 0.005     # hour counted "at the ceiling" within ±0.5 % of power
     k9_over_hours: int = 3
     k9_cap_hours: int = 10
+    # v0.1.53: minimum deviation from the reference (fraction; 0 = only the z threshold decides)
+    k2_min_deviation: float = 0.0
+    k4_min_deviation: float = 0.0
+    # v0.1.53 K10 güneş baz profili (land plants of the company, per day and hour)
+    k10_min_deviation: float = 0.30        # |level − 1| for a finding (0,30 = %30, both directions)
+    k10_min_correlation: float = 0.70      # hourly shape similarity below this is a finding
+    k10_min_reference: int = 5             # land plants a company needs for its own reference
+    k10_min_reference_cf: float = 0.05     # hours with reference capacity factor below this are ignored
 
 
 def _risk_config(raw: dict[str, Any]) -> RiskConfig:
@@ -432,6 +440,17 @@ def _validate_risk(risk: RiskConfig) -> None:
     for name in ('power_over_tolerance', 'power_cap_tolerance'):
         if not 0 <= float(getattr(risk, name)) < 0.5:
             raise ConfigurationError(f'[risk] {name} 0 ile 0,5 arasında olmalı.')
+    for name in ('k2_min_deviation', 'k4_min_deviation'):
+        if not 0 <= float(getattr(risk, name)) < 10:
+            raise ConfigurationError(f'[risk] {name} 0 ile 10 arasında olmalı (0,15 = %15).')
+    if not 0 < float(risk.k10_min_deviation) < 10:
+        raise ConfigurationError('[risk] k10_min_deviation 0 ile 10 arasında olmalı (0,30 = %30).')
+    if not 0 < float(risk.k10_min_correlation) <= 1:
+        raise ConfigurationError('[risk] k10_min_correlation 0 ile 1 arasında olmalı.')
+    if int(risk.k10_min_reference) < 1:
+        raise ConfigurationError('[risk] k10_min_reference en az 1 olmalı.')
+    if not 0 <= float(risk.k10_min_reference_cf) < 1:
+        raise ConfigurationError('[risk] k10_min_reference_cf 0 ile 1 arasında olmalı.')
     for name in ('k9_over_hours', 'k9_cap_hours'):
         if int(getattr(risk, name)) < 1:
             raise ConfigurationError(f'[risk] {name} en az 1 olmalı.')

@@ -155,7 +155,7 @@ def _describe(dimension: str, value: float) -> str:
 
 
 def _empty_findings() -> pa.Table:
-    types = {'score': pa.float64(), 'triggered': pa.bool_()}
+    types = {'score': pa.float64(), 'triggered': pa.bool_(), 'deviation': pa.float64()}
     return pa.table({c: pa.array([], types.get(c, pa.string())) for c in FINDING_COLUMNS})
 
 
@@ -224,7 +224,7 @@ def check_irregularity_similarity(engine, features: pa.Table, history: pa.Table,
                     'reason': (f"Usulsüz gruplara benzer değişim (en yakın: VKN {source['vkn'] or '?'}"
                                f"/{source['group_no'] or '?'}, {source['irregularity_type'] or '?'}, "
                                f"{source['period']}): {changes}"),
-                    'peer_group': f'{len(signatures)} usulsüz örnek'})
+                    'peer_group': f'{len(signatures)} usulsüz örnek', 'deviation': None})
     if not results:
         return _empty_findings(), skips, info
     results.sort(key=lambda r: (r['kind'], r['meter'], r['period']))

@@ -14,7 +14,8 @@ import pyarrow as pa
 
 from lum_app.config import RiskConfig
 
-FINDING_COLUMNS = ('kind', 'meter', 'period', 'check', 'score', 'triggered', 'reason', 'peer_group')
+# v0.1.53: deviation = signed fraction from the reference (−0,35 = %35 below); NULL where not meaningful
+FINDING_COLUMNS = ('kind', 'meter', 'period', 'check', 'score', 'triggered', 'reason', 'peer_group', 'deviation')
 NO_CITY = '(şehir yok)'
 
 
@@ -31,12 +32,12 @@ def _query(engine, tables: dict[str, pa.Table], sql: str) -> pa.Table:
         return to_table()
 
 
-def _finding_select(check: str, where: str = 'true') -> str:
+def _finding_select(check: str, where: str = 'true', deviation: str = 'NULL') -> str:
     return (f"SELECT CAST(kind AS VARCHAR) AS kind, CAST(meter AS VARCHAR) AS meter, "
             f"CAST(period AS VARCHAR) AS period, {_literal(check)} AS \"check\", "
             f"CAST(score AS DOUBLE) AS score, true AS triggered, CAST(reason AS VARCHAR) AS reason, "
-            f"CAST(peer_group AS VARCHAR) AS peer_group FROM found WHERE {where} "
-            f'ORDER BY kind, meter, period')
+            f"CAST(peer_group AS VARCHAR) AS peer_group, CAST({deviation} AS DOUBLE) AS deviation "
+            f"FROM found WHERE {where} ORDER BY kind, meter, period")
 
 
 def _number(expr: str, decimals: int = 0) -> str:
@@ -131,7 +132,8 @@ def _peer_sql(value: str, settings: RiskConfig, *, kind: str, extra_where: str =
     return ',\n'.join(parts)
 
 
-def _robust_z_found(value: str, settings: RiskConfig, threshold: float, reason: str, *, kind: str):
+def _robust_z_found(value: str, settings: RiskConfig, threshold: float, reason: str, *, kind: str,
+                    min_deviation: float = 0.0):
     peers = _peer_sql(value, settings, kind=kind)
     return f'''
 WITH {peers},
@@ -139,8 +141,9 @@ z AS (SELECT *, CASE WHEN mad > 0 THEN (x - med) / mad WHEN mean > 0 THEN (x - m
       FROM peer WHERE n IS NOT NULL),
 found AS (SELECT kind, meter, period, least(1.0, abs(z) / (2 * {threshold})) AS score,
                  {reason} AS reason, label || ' (' || n || ' tesis)' AS peer_group_full,
-                 label AS peer_group
-          FROM z WHERE z IS NOT NULL AND abs(z) >= {threshold})'''
+                 label AS peer_group, CASE WHEN med > 0 THEN x / med - 1 END AS deviation
+          FROM z WHERE z IS NOT NULL AND abs(z) >= {threshold}
+            AND ({float(min_deviation)} <= 0 OR (med > 0 AND abs(x / med - 1) >= {float(min_deviation)})))'''
 
 
 def _skips(engine, features, value: str, settings: RiskConfig, kind: str) -> dict[str, int]:
@@ -170,8 +173,9 @@ def check_peer_deviation(engine, features, monthly, settings: RiskConfig):
         reason = (f"'{name} ' || {_number('x', 3)} || ', akran grubu ' || label || ' ('"
                   f" || n || ' tesis) medyanı ' || {_number('med', 3)} || '; sapma z=' "
                   f"|| printf('%+.1f', z)")
-        sql = _robust_z_found(value, settings, settings.peer_z, reason, kind=kind) + '\n' + \
-            _finding_select('K2')
+        sql = _robust_z_found(value, settings, settings.peer_z, reason, kind=kind,
+                              min_deviation=settings.k2_min_deviation) + '\n' + \
+            _finding_select('K2', deviation='deviation')
         found = _query(engine, {'features': features}, sql)
         skips = _skips(engine, features, value, settings, kind)
         return found, skips
@@ -194,9 +198,12 @@ found AS (SELECT kind, meter, period, least(1.0, abs(z) / (2 * {settings.group_z
                  'kW başına saatlik değer ' || {_number('x', 3)} || ', VKN-grup ' || facility_group
                  || ' (' || n || ' sayaç) medyanı ' || {_number('med', 3)} || '; sapma z='
                  || printf('%+.1f', z) AS reason,
-                 'VKN-grup ' || facility_group AS peer_group
-          FROM z WHERE z IS NOT NULL AND abs(z) >= {settings.group_z})
-{_finding_select('K4')}'''
+                 'VKN-grup ' || facility_group AS peer_group,
+                 CASE WHEN med > 0 THEN x / med - 1 END AS deviation
+          FROM z WHERE z IS NOT NULL AND abs(z) >= {settings.group_z}
+            AND ({float(settings.k4_min_deviation)} <= 0
+                 OR (med > 0 AND abs(x / med - 1) >= {float(settings.k4_min_deviation)})))
+{_finding_select('K4', deviation='deviation')}'''
     found = _query(engine, {'features': features}, sql)
     skips = {}
     for kind in ('production', 'consumption'):
@@ -263,10 +270,45 @@ found AS (
            CASE WHEN s_cap IS NOT NULL THEN ch || ' saat tam ' || {cap_word}
                 || \' güçte (tavan): LÜM\'\'de kırpılmış olabilir, onaylı sayaçla (Ekran 5) karşılaştırın\' END
          ) AS reason,
-         CAST(NULL AS VARCHAR) AS peer_group
+         CAST(NULL AS VARCHAR) AS peer_group,
+         CASE WHEN s_over IS NOT NULL THEN peak_to_power - 1 END AS deviation
   FROM s WHERE s_over IS NOT NULL OR s_cap IS NOT NULL)
-{_finding_select('K9')}'''
+{_finding_select('K9', deviation='deviation')}'''
     return _query(engine, {'features': features}, sql), {}
+
+
+# ------------------------------------------------------------------ K10
+
+def check_solar_baseline(engine, features, monthly, settings: RiskConfig):
+    """K10 Güneş baz profili (v0.1.53): level or hourly shape away from the company's land plants."""
+    if features is None or 'baseline_level' not in features.column_names:
+        return _empty_select(engine, 'K10'), {}
+    threshold = float(settings.k10_min_deviation)
+    correlation = float(settings.k10_min_correlation)
+    sql = f'''
+WITH x AS (SELECT kind, meter, period, baseline_level AS lv, baseline_corr AS cr, baseline_ref AS nref,
+                  baseline_scope AS sc
+           FROM features WHERE kind = 'production' AND baseline_level IS NOT NULL
+             AND lower(trim(source_type)) IN ({_solar(settings)})),
+s AS (SELECT *, CASE WHEN abs(lv - 1) >= {threshold} THEN least(1.0, 0.5 * abs(lv - 1) / {threshold}) END AS s_lv,
+             CASE WHEN cr < {correlation} THEN least(1.0, 0.5 + 0.5 * ({correlation} - greatest(cr, 0))
+                                                     / {correlation}) END AS s_cr
+      FROM x),
+found AS (
+  SELECT kind, meter, period, greatest(coalesce(s_lv, 0), coalesce(s_cr, 0)) AS score,
+         CASE WHEN sc = 'kurum' THEN 'Kurum' ELSE 'Türkiye geneli' END || ' baz profiline göre (arazi '
+           || nref || ' santral): seviye %' || printf('%+.0f', (lv - 1) * 100)
+           || ', saatlik biçim benzerliği ' || coalesce(replace(printf('%.2f', cr), '.', ','), '-') AS reason,
+         'baz: ' || CASE WHEN sc = 'kurum' THEN 'kurum' ELSE 'Türkiye geneli' END AS peer_group,
+         lv - 1 AS deviation
+  FROM s WHERE s_lv IS NOT NULL OR s_cr IS NOT NULL)
+{_finding_select('K10', deviation='deviation')}'''
+    return _query(engine, {'features': features}, sql), {}
+
+
+def _empty_select(engine, check: str):
+    return _query(engine, {}, 'WITH found AS (SELECT NULL AS kind, NULL AS meter, NULL AS period, '
+                  'NULL AS score, NULL AS reason, NULL AS peer_group WHERE false)\n' + _finding_select(check))
 
 
 # ------------------------------------------------------------------ K3
@@ -334,6 +376,7 @@ CHECKS: dict[str, tuple[str, Callable]] = {
     'K7': ('Kurum bazında sayı sıçraması', check_company_counts),
     'K8': ('Sıfır saat oranı', check_zero_ratio),
     'K9': ('Güç sınırı', check_power_limit),
+    'K10': ('Güneş baz profili', check_solar_baseline),
 }
 
 

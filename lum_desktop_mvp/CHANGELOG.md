@@ -18,6 +18,25 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.53 — 2026-12-23 (Güneş baz profili K10, ayarlanabilir eşikler, sapma filtresi)
+
+Plan: `docs/superpowers/plans/2026-12-23-lum-v0153-solar-baseline-thresholds.md`. Kılavuz: `GUNCELLEME_v0.1.53.md`.
+
+- **K10 Güneş baz profili:** her güneş santrali, sayaç okuyan kurumunun arazi tipi güneş santralleriyle **gün ve saat bazında** (kapasite faktörü) karşılaştırılır; kurumda 5'ten az arazi santrali varsa Türkiye geneli kullanılır.
+  - Seviye sapması iki yönde de bulgu sayılır (varsayılan %30); saatlik biçim benzerliği 0,70'in altındaysa da bulgu.
+  - Kurum özeti: yeni sekme ve Excel'de "Güneş Baz Profili" sayfası.
+  - K10 yalnız baz değeri olan güneş santrallerinin skoruna girer.
+- **Bulgularda `deviation` (sapma oranı):** K2, K4, K9 ve K10 için.
+- **Yeni eşikler:** `k2_min_deviation`, `k4_min_deviation` (z eşiğine ek, varsayılan 0 = kapalı).
+- **Ayarlar penceresi:** bölümlere ayrıldı; K2/K4 en az sapma, K9, K10, K5, K6 eşikleri eklendi; oranlar % olarak gösterilir.
+- **Risk listesi ve Bulgular'da anlık filtre:** "Kontrol" ve "En az sapma %" ile süzme; yeniden çalıştırma gerekmez.
+- `diagnose_risk --run`: K10 referans sayıları (kurum / Türkiye geneli, arazi santral sayısı, kurum profili olan kurumlar) ve K10 seviye / biçim ayrımı.
+
+## 0.1.52.post5 — 2026-12-23 (mükerrer saat tanısı sonucu)
+
+- **Saatlik veri artık sayaç başına ayıklanıyor (çift sayım hatası):** aynı sayaç farklı kaynak kimlikleriyle geliyordu. 08.12 ve 21.12 çekimleri farklı detay kimlikleri taşıyordu; Ekran 1'de iki satırı olan sayaçlar iki kez isteniyordu. Bu yüzden 2026-11 üretimde 2.081 sayacın 1,5 milyon saati 2–4 kez sayılıyordu: risk analizi, Analiz ekranı raporları ve Ekran 4 görünümü dahil. Artık her sayaç için en son çekim ve onun tek kaynak kimliği alınıyor. Sayaç anahtarı sırasıyla uniqueId, eic, meterEic, meterId; anahtarı olmayan satırlarda eski kural (kaynak kimliği başına son çekim) geçerli.
+- **Risk sonuçları "çalışıyor"da takılı kalmıyor:** program kapanınca yarım kalan sonuç "yarım kaldı", beklenmeyen hata "hata" olarak görünür.
+
 ## 0.1.52.post4 — 2026-12-23
 
 - **Arazi santralleri analize hiç girmiyordu (hata):** tesisat no'lu santrallerde Sayaç ID ve EIC boş geliyor. Sayaç anahtarı boş kaldığı için bu satırlar atılıyordu (Ekran 1 ve Ekran 4). Anahtar artık sırayla EIC, Sayaç ID, uniqueId (tesisat no); `meter_key = unique_id`, sınıf = arazi.

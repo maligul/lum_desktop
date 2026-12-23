@@ -21,7 +21,7 @@ def test_defaults_without_section(tmp_path):
     assert config.risk.solar_source_types == ['Güneş']
     assert config.risk.night_hours == [22, 23, 0, 1, 2, 3, 4]
     assert config.risk.weights == {'K1': 3.0, 'K2': 2.0, 'K3': 2.0, 'K4': 2.0, 'K5': 3.0, 'K6': 2.0,
-                                   'K7': 1.0, 'K8': 1.0, 'K9': 2.0}
+                                   'K7': 1.0, 'K8': 1.0, 'K9': 2.0, 'K10': 2.0}
 
 
 def test_reads_section(tmp_path):
@@ -35,7 +35,7 @@ def test_reads_section(tmp_path):
     ({'night_hours': [25]}, 'night_hours 0–23'),
     ({'peer_z': 0}, 'peer_z sıfırdan büyük'),
     ({'levels': [60, 30, 80]}, 'levels artan'),
-    ({'weights': {'K10': 1}}, 'Bilinmeyen kontrol: K10'),
+    ({'weights': {'K11': 1}}, 'Bilinmeyen kontrol: K11'),
     ({'weights': {'K1': -1}}, 'ağırlık negatif'),
 ])
 def test_validation_messages(changes, message):

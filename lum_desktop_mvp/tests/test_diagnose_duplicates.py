@@ -41,17 +41,14 @@ def _text(env):
 
 
 def test_duplicates_from_a_second_source_id(env):
-    """A second request (another source id, another version) for the same meter keeps both in the analysis."""
+    """A second request (another source id) for the same meter: raw data shows it, the analysis
+    (v0.1.52.post5) keeps one source per meter."""
     _run_with_source(env['layout'], _a_rows(value=7.0, version=2), 's2')
     text = _text(env)
     assert '== 1. Çekimler ==' in text
-    assert 'farklı kaynak kimlikleriyle (analizde de kalır): 48' in text
-    assert 'birden çok satırlı sayaç-saat: 48 (2 kat: 48)' in text
-    assert 'değeri birebir aynı olan: 0 · farklı değerli: 48' in text
-    assert 'aynı saatte birden çok satırı olan sayaç: 1' in text
-    assert '_lum_source_id 48 · _lum_extracted_at 48 · supply 48' in text
-    assert f'{A}: 96 satır / 48 saat · kaynak kimliği 2 · detay - · versiyon 1 (2)' in text
-    assert f'Ekran 1 {A}: 1 satır · detay kimliği - · versiyon -' in text
+    assert 'farklı kaynak kimlikleriyle (post5 öncesi analizde kalıyordu; artık sayaç başına tek kaynak): 48' in text
+    assert 'birden çok satırlı sayaç-saat: 0 (-)' in text
+    assert '== 4.' not in text
 
 
 def test_refetch_with_same_source_is_not_a_duplicate(env):

@@ -220,3 +220,31 @@ def test_k9_unit_suspect_note(engine):
                       'over_power_hours': 712, 'over_power_kwh': 7.0e7, 'source_type': None}])
     found, _ = _find(engine, 'K9', rows)
     assert found['u']['reason'].endswith('katı (oran çok yüksek: birim ya da güç kaydı hatası olabilir)')
+
+
+# ------------------------------------------------------------------ v0.1.53 T1
+
+def test_findings_carry_deviation(engine):
+    rows = _peer_rows(12, 0.15) + [{'meter': 'x', 'capacity_factor': 0.18}]
+    found, _ = _find(engine, 'K2', features(rows))
+    assert found['x']['deviation'] == pytest.approx(0.18 / 0.152 - 1, abs=0.005)   # ≈ +18 %
+    found, _ = _find(engine, 'K9', _power_rows(over_power_hours=4, over_power_kwh=12.0))
+    assert found['p']['deviation'] == pytest.approx(0.4)
+    found, _ = _find(engine, 'K8', features([{'meter': f'z{i}', 'zero_hour_ratio': 0.9} for i in range(3)]))
+    assert all(r['deviation'] is None for r in found.values())
+
+
+def test_k2_min_deviation_filters(engine):
+    """23.12 user: 'akran sapmasında %15 ya da %30 gibi oranlarla süzebilmek'."""
+    rows = _peer_rows(12, 0.15) + [{'meter': 'x', 'capacity_factor': 0.18}]
+    assert 'x' in _find(engine, 'K2', features(rows), k2_min_deviation=0.15)[0]
+    assert 'x' not in _find(engine, 'K2', features(rows), k2_min_deviation=0.30)[0]
+
+
+def test_k4_min_deviation_filters(engine):
+    rows = [{'meter': f'g{i}', 'facility_group': 'v|1', 'per_kw_avg': 0.100 + 0.001 * i} for i in range(5)]
+    rows += [{'meter': 'odd', 'facility_group': 'v|1', 'per_kw_avg': 0.125}]
+    assert 'odd' in _find(engine, 'K4', features(rows))[0]
+    found = _find(engine, 'K4', features(rows), k4_min_deviation=0.15)[0]
+    assert found['odd']['deviation'] == pytest.approx(0.125 / 0.1025 - 1, abs=0.01)   # ≈ +22 %
+    assert 'odd' not in _find(engine, 'K4', features(rows), k4_min_deviation=0.30)[0]

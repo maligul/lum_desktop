@@ -212,3 +212,30 @@ def test_rescore_records_only_weights_and_levels(env, tmp_path):
     again = rescore(tmp_path, run.result_id, changed, QueryEngine(threads=1))
     assert again.settings['peer_z'] == run.settings['peer_z']
     assert again.settings['levels'] == [10, 20, 30] and again.settings['weights']['K2'] == 7.0
+
+
+# ------------------------------------------------------------------ v0.1.52.post5
+
+def test_abandoned_run_listed_as_unfinished(tmp_path):
+    """23.12: a run whose program was closed stayed 'çalışıyor' in Önceki sonuçlar forever."""
+    import json
+    folder = tmp_path / 'risk' / '20261222-120000-abcdef'
+    folder.mkdir(parents=True)
+    (folder / 'run.json').write_text(json.dumps({
+        'result_id': '20261222-120000-abcdef', 'kinds': ['production'], 'periods': ['2026-11'],
+        'status': 'çalışıyor'}), encoding='utf-8')
+    run = list_runs(tmp_path)[0]
+    assert run.status == 'yarım kaldı' and 'kapatıldı' in run.message
+
+
+def test_unexpected_error_recorded(env, tmp_path, monkeypatch):
+    import lum_app.risk.run as run_module
+
+    def broken(*args, **kwargs):
+        raise RuntimeError('beklenmeyen')
+    monkeypatch.setattr(run_module, 'run_checks', broken)
+    with pytest.raises(RuntimeError):
+        run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                 cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None)
+    run = list_runs(tmp_path)[0]
+    assert run.status == 'hata' and 'beklenmeyen' in run.message

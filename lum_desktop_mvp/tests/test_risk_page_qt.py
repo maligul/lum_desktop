@@ -176,3 +176,49 @@ def test_page_rescore_button(env):
     assert page.current.settings['weights']['K1'] == 0.0
     assert all(r['risk'] == 0 for r in page.risk_rows)
     assert 'yeniden skorlandı' in page.status_label.text()
+
+
+# ------------------------------------------------------------------ v0.1.53 T3
+
+def test_dialog_has_new_fields_percent(env):
+    from lum_app.config import RiskConfig
+    from lum_app.desktop.screens.risk import ThresholdDialog
+    dialog = ThresholdDialog(RiskConfig())
+    for name in ('k2_min_deviation', 'k4_min_deviation', 'power_over_tolerance', 'k9_over_hours',
+                 'k9_cap_hours', 'k10_min_deviation', 'k10_min_correlation', 'k10_min_reference',
+                 'k5_similarity_min', 'k5_min_signatures', 'if_contamination', 'if_min_rows'):
+        assert name in dialog.inputs
+    assert dialog.inputs['k10_min_deviation'][0].value() == 30          # shown as %
+    assert dialog.inputs['k2_min_deviation'][0].value() == 0
+    dialog.inputs['k2_min_deviation'][0].setValue(15)
+    values = dialog.values()
+    assert values['k2_min_deviation'] == pytest.approx(0.15) and values['k10_min_deviation'] == pytest.approx(0.3)
+
+
+def test_filter_findings_and_risk_by_deviation(env):
+    from lum_app.risk.run import RiskRun
+    _app, page = env
+    finding = {'kind': 'production', 'period': '2026-11', 'score': 0.6, 'triggered': True, 'reason': 'r',
+               'peer_group': None}
+    tables = {
+        'risk': [{'kind': 'production', 'meter': m, 'risk': 40} for m in ('a', 'b', 'c')],
+        'findings': [{**finding, 'meter': 'a', 'check': 'K2', 'deviation': 0.18},
+                     {**finding, 'meter': 'b', 'check': 'K2', 'deviation': -0.35},
+                     {**finding, 'meter': 'c', 'check': 'K8', 'deviation': None}]}
+    page._apply(RiskRun('x', ('production',), ('2026-11',)), tables)
+    assert page.findings_table.rowCount() == 3 and page.risk_table.rowCount() == 3
+    page.deviation_check.setCurrentText('K2')
+    page.deviation_min.setValue(30)
+    assert page.findings_table.rowCount() == 1 and page.risk_table.rowCount() == 1
+    assert page.risk_table.item(0, page.RISK_COLUMNS.index('meter')).text() == 'b'
+    page.deviation_check.setCurrentText('Tümü')
+    page.deviation_min.setValue(0)
+    assert page.findings_table.rowCount() == 3 and page.risk_table.rowCount() == 3
+
+
+def test_deviation_filter_disabled_for_old_results(env):
+    from lum_app.risk.run import RiskRun
+    _app, page = env
+    page._apply(RiskRun('x', ('production',), ('2026-11',)),
+                {'findings': [{'kind': 'production', 'meter': 'a', 'check': 'K2', 'period': '2026-11'}]})
+    assert not page.deviation_min.isEnabled()

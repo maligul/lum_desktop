@@ -20,7 +20,10 @@ HEADERS = {
     'anomaly_months': 'Anomalili Ay', 'months': 'Ay', 'anomaly_ratio': 'Anomali Oranı',
     'reasons': 'Nedenler', 's_K1': 'K1 Gece güneş', 's_K2': 'K2 Akran', 's_K3': 'K3 Sıçrama',
     's_K4': 'K4 Grup içi', 's_K5': 'K5 Usulsüzlük benzerliği', 's_K6': 'K6 Isolation Forest',
-    's_K8': 'K8 Sıfır saat', 's_K9': 'K9 Güç sınırı', 'over_power_hours': 'Güç Üstü Saat',
+    's_K8': 'K8 Sıfır saat', 's_K9': 'K9 Güç sınırı', 's_K10': 'K10 Güneş baz profili', 'deviation': 'Sapma (oran)',
+    'baseline_level': 'Baz Seviye', 'baseline_corr': 'Biçim Benzerliği', 'reference': 'Referans', 'plants': 'Santral',
+    'deviating': 'Sapan', 'deviating_share': 'Sapan Payı', 'below': 'Altında', 'above': 'Üstünde',
+    'shape': 'Biçim Farklı', 'median_level': 'Ortanca Seviye', 'over_power_hours': 'Güç Üstü Saat',
     'over_power_kwh': 'Güç Üstü kWh', 'cap_hours': 'Tavan Saati', 'irregularity_type': 'Usulsüzlük Tipi', 'irregular_periods': 'Usulsüzlük Dönemleri',
     'rank': 'Risk Sırası', 'model': 'Model', 'rows': 'Satır (tesis-ay)', 'fallback_rows': 'Genel Modelle Skorlanan',
     'triggered': 'Bulgu', 'features': 'Değişkenler', 'facilities': 'Tesis Sayısı',
@@ -82,7 +85,7 @@ COMPARISON_LABELS = (
 CHECK_TITLES = {'K1': 'Gece güneş üretimi', 'K2': 'Akran sapması', 'K3': 'Dönemsel sıçrama',
                 'K4': 'Grup içi sapma', 'K5': 'Usulsüzlük benzerliği', 'K6': 'Isolation Forest',
                 'K7': 'Kurum bazında sayı sıçraması', 'K8': 'Sıfır saat oranı',
-                'K9': 'Güç sınırı'}
+                'K9': 'Güç sınırı', 'K10': 'Güneş baz profili'}
 
 
 def _bold(sheet, value):
@@ -158,7 +161,7 @@ def write_excel(path: Path, *, summary: dict, risk: pa.Table, hourly_points: pa.
                 groups: pa.Table, companies: pa.Table, comparison: pa.Table | None = None,
                 comparison_summary: dict | None = None, model_stats: pa.Table | None = None,
                 check_counts: dict | None = None, model_notes: dict | None = None,
-                settings: dict | None = None) -> None:
+                settings: dict | None = None, baseline: pa.Table | None = None) -> None:
     import openpyxl
     from openpyxl.cell import WriteOnlyCell
     from openpyxl.styles import Font
@@ -184,6 +187,12 @@ def write_excel(path: Path, *, summary: dict, risk: pa.Table, hourly_points: pa.
         _sheet(book, 'Kurum Bulguları', companies)
         _comparison_sheet(book, comparison_summary or {}, comparison)
         _model_sheet(book, check_counts or {}, model_stats, model_notes or {}, settings or {})
+        if baseline is not None and baseline.num_rows:
+            _sheet(book, 'Güneş Baz Profili', baseline)
+        else:
+            sheet = book.create_sheet('Güneş Baz Profili')
+            sheet.append(['Güneş baz profili (K10) bu sonuçta yok: üretim seçilmemiş, kaynak Ekran 5, '
+                          'K10 ağırlığı 0 ya da v0.1.53 öncesi sonuç.'])
         book.save(temporary)
         os.replace(temporary, path)
     except BaseException:

@@ -93,7 +93,8 @@ def test_excel_sheets_and_headers(engine, tmp_path):
                 groups=group_summary(engine, risk, RiskConfig()), companies=company_findings(engine, FINDS))
     book = openpyxl.load_workbook(path)
     assert book.sheetnames == ['Genel Özet', 'Tesis Risk Listesi', 'Saatlik Anomaliler', 'VKN-Grup Analizi',
-                               'Kurum Bulguları', 'Usulsüzlük Karşılaştırması', 'Model İstatistikleri']
+                               'Kurum Bulguları', 'Usulsüzlük Karşılaştırması', 'Model İstatistikleri',
+                               'Güneş Baz Profili']
     header = [c.value for c in book['Tesis Risk Listesi'][1]]
     assert header[:5] == ['Tür', 'Tesis', 'Anahtar', 'Tesis Sınıfı', 'VKN'] and 'Risk Skoru' in header
     assert book['Genel Özet']['A2'].value == 'Dönemler'
@@ -179,7 +180,7 @@ def test_excel_has_six_sheets(engine, tmp_path):
                 comparison=rows, comparison_summary=summary, model_stats=stats,
                 check_counts={'K1': 1, 'K6': 6}, model_notes={'K5': 'yetersiz_örnek: production=3'})
     book = openpyxl.load_workbook(path)
-    assert book.sheetnames[-2:] == ['Usulsüzlük Karşılaştırması', 'Model İstatistikleri']
+    assert book.sheetnames[-3:] == ['Usulsüzlük Karşılaştırması', 'Model İstatistikleri', 'Güneş Baz Profili']
     compare = [[c.value for c in row] for row in book['Usulsüzlük Karşılaştırması'].iter_rows()]
     flat = [v for row in compare for v in row if v is not None]
     assert 'Usulsüz tesis' in flat and 'İlk %5 içinde yakalama' in flat and 'a' in flat
@@ -196,3 +197,13 @@ def test_k9_counts_only_with_power(engine):
     rows = _by_meter(facility_risk(engine, finds, powered, RiskConfig()))
     # b (wind): K3 2×0.4 + K9 2×1.0 = 2.8 of 9 → 31
     assert rows[('production', 'b')]['risk'] == 31 and rows[('production', 'b')]['s_K9'] == 1.0
+
+
+def test_k10_counts_only_with_baseline(engine):
+    finds = pa.concat_tables([FINDS, findings([{'meter': 'a', 'check': 'K10', 'score': 1.0, 'reason': 'baz'}])])
+    assert _by_meter(facility_risk(engine, finds, FEATS, RiskConfig()))[('production', 'a')]['risk'] == 50
+    with_base = pa.table({**{c: FEATS.column(c) for c in FEATS.column_names},
+                          'baseline_level': pa.array([0.5] * FEATS.num_rows)})
+    row = _by_meter(facility_risk(engine, finds, with_base, RiskConfig()))[('production', 'a')]
+    # a (solar): K1 3 + K2 1.8 + K8 0.2 + K10 2×1.0 = 7.0 of 12 → 58
+    assert row['risk'] == 58 and row['s_K10'] == 1.0

@@ -7,7 +7,8 @@ Gerçek veride (2026-11) bazı sayaçların bir ayda 1.440–2.880 saati çıkt�
   2. Ham veri (tüm çekimler birlikte): aynı sayaç-saat birden çok satırsa
        - aynı çekimde aynı kaynak kimliğiyle mi (kaynakta tekrar),
        - farklı çekimlerde aynı kaynak kimliğiyle mi (normal: analiz son çekimi alır),
-       - farklı kaynak kimlikleriyle mi (analizde de kalır).
+       - farklı kaynak kimlikleriyle mi (v0.1.52.post5'e kadar analizde de kalıyordu; artık
+         saatlik veri sayaç başına en son çekimin tek kaynağıyla okunuyor).
   3. Analizin gördüğü veri (kaynak kimliği başına son çekim — risk analizi ve Analiz
      ekranındaki raporlar aynı birleştirmeyi kullanır): kalan çoklu sayaç-saatler, kaç katlı
      oldukları, değerlerin birebir aynı olup olmadığı ve çoklu satırlar arasında hangi
@@ -134,10 +135,11 @@ FROM g''')
         lines += [f'satır {_n(total)} · sayaç-saat {_n(pairs)} · birden çok satırlı sayaç-saat {_n(multi)}',
                   f'  aynı çekimde aynı kaynak kimliğiyle tekrar (kaynakta/çekimde tekrar): {_n(same_run)}',
                   f'  farklı çekimlerde aynı kaynak kimliği (normal; analiz son çekimi alır): {_n(across_runs)}',
-                  f'  farklı kaynak kimlikleriyle (analizde de kalır): {_n(many_sources)}',
+                  ('  farklı kaynak kimlikleriyle (post5 öncesi analizde kalıyordu; artık sayaç başına tek kaynak): '
+                   f'{_n(many_sources)}'),
                   f'sayaç anahtarı boş satır: {_n(no_key)}']
 
-        lines += ['', '== 3. Analizin gördüğü veri (kaynak kimliği başına son çekim) ==',
+        lines += ['', '== 3. Analizin gördüğü veri (sayaç başına en son çekim, tek kaynak) ==',
                   '(risk analizi ve Analiz ekranındaki raporlar bu birleştirmeyi kullanır)']
         dedup = f'SELECT * FROM ({source.sql})'
         result = rows(f'''

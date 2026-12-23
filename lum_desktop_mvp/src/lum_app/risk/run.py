@@ -21,7 +21,8 @@ import pyarrow.parquet as pq
 from lum_app.atomic import atomic_write_json
 from lum_app.errors import QueryCancelledError
 from lum_app.risk.checks import run_checks
-from lum_app.risk.features import add_mom_ratio, build_period_features, monthly_totals, night_points
+from lum_app.risk.baseline import baseline_summary, solar_baseline
+from lum_app.risk.features import add_baseline, add_mom_ratio, build_period_features, monthly_totals, night_points
 from lum_app.risk.features_approved import build_period_features_approved
 from lum_app.risk.irregularity import check_irregularity_similarity, combine, irregular_meters
 from lum_app.risk.model import check_isolation_forest
@@ -34,7 +35,8 @@ from lum_app.risk.scoring import (
 from lum_app.storage.query import QueryCancel
 
 OUTPUTS = ('features', 'findings', 'risk', 'groups', 'companies', 'night_points', 'history', 'irregular',
-           'model_stats', 'comparison')
+           'model_stats', 'comparison',
+           'baseline_summary')
 
 
 @dataclass
@@ -77,6 +79,11 @@ class RiskRun:
 
 def _folder(cache_dir: Path, result_id: str) -> Path:
     return Path(cache_dir) / 'risk' / result_id
+
+
+# Results being computed in this process. A 'çalışıyor' result not in here was left behind by a
+# closed program (23.12: it stayed 'çalışıyor' in Önceki sonuçlar forever).
+_ACTIVE: set[str] = set()
 
 
 def _save(run: RiskRun, cache_dir: Path) -> None:
@@ -158,6 +165,22 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
                   settings=_settings_dict(settings), started_at=now.isoformat(timespec='seconds'),
                   scope=scope, source=source)
     _save(run, cache_dir)
+    _ACTIVE.add(run.result_id)
+    try:
+        return _run(run, kinds, periods, context=context, cache_dir=cache_dir, cancel=cancel,
+                    stop_flag=stop_flag, progress=progress, settings=settings, mirror=mirror, scope=scope,
+                    source=source, builder=builder, tables=tables, unmatched=unmatched)
+    except Exception as exc:
+        run.status, run.message = 'hata', f'{type(exc).__name__}: {exc}'
+        run.finished_at = datetime.now().isoformat(timespec='seconds')
+        _save(run, cache_dir)
+        raise
+    finally:
+        _ACTIVE.discard(run.result_id)
+
+
+def _run(run, kinds, periods, *, context, cache_dir, cancel, stop_flag, progress, settings, mirror, scope,
+         source, builder, tables, unmatched):
     folder = _folder(cache_dir, run.result_id)
     common = dict(run_catalog=context.run_catalog, engine=context.engine, config=_config(context, settings),
                   snapshot=context.snapshot, common_fields=context.common_fields, layout=context.layout)
@@ -217,6 +240,13 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
             _save(run, cache_dir)
             progress('Bitti: kapsamda tesis yok', total, total)
             return run
+        # v0.1.53 K10: solar plants vs land plants of their company, per day and hour (LÜM only)
+        if 'production' in run.kinds and source == 'lum' and _weight_on(settings, 'K10'):
+            baselines = []
+            for period in run.done_periods:
+                progress(f'{period}: güneş baz profili (K10)', len(run.done_periods), total)
+                baselines.append(solar_baseline(period, settings=settings, cancel=cancel, **common))
+            features = add_baseline(context.engine, features, _concat(baselines))
         progress('Kontroller çalışıyor', len(run.done_periods), total)
         lookback = sorted({_shift(p, -k) for p in run.done_periods + run.history_periods
                            for k in range(0, 13)})
@@ -274,7 +304,8 @@ def run_risk(kinds, periods, *, context: RiskContext, cache_dir: Path, cancel: Q
         for name, table in (('features', features), ('findings', findings), ('risk', risk),
                             ('groups', groups), ('companies', companies), ('night_points', points),
                             ('history', history), ('irregular', irregular), ('model_stats', model_stats),
-                            ('comparison', comparison)):
+                            ('comparison', comparison),
+                            ('baseline_summary', baseline_summary(context.engine, features, settings))):
             pq.write_table(table, folder / f'{name}.parquet')
         if source == 'approved':
             skips['onaylı_lümde_yok'] = unmatched
@@ -338,9 +369,13 @@ def list_runs(cache_dir: Path) -> list[RiskRun]:
     if root.is_dir():
         for path in root.glob('*/run.json'):
             try:
-                runs.append(RiskRun.from_dict(json.loads(path.read_text(encoding='utf-8'))))
+                run = RiskRun.from_dict(json.loads(path.read_text(encoding='utf-8')))
             except (OSError, ValueError, KeyError):
                 continue
+            if run.status == 'çalışıyor' and run.result_id not in _ACTIVE:
+                run.status = 'yarım kaldı'
+                run.message = run.message or 'Program çalışma bitmeden kapatıldı; bu sonuç eksik.'
+            runs.append(run)
     return sorted(runs, key=lambda r: r.result_id, reverse=True)
 
 

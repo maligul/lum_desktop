@@ -226,12 +226,40 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
                                                             for k in range(1, len(before) + 2)})
         monthly = pa.concat_tables([monthly_totals(k, lookback, **common_args)
                                     for k in ('production', 'consumption')], promote_options='permissive')
+        # v0.1.53 K10: solar plants vs land plants of their company, per day and hour
+        from lum_app.risk.baseline import solar_baseline
+        from lum_app.risk.features import add_baseline
+        started = time.perf_counter()
+        base = _timed(lambda cancel: solar_baseline(period, settings=risk, cancel=cancel, **common_args), timeout_s)
+        if base is None:
+            lines.append('K10 baz profili: zaman aşımı')
+        else:
+            features = add_baseline(engine, features, base)
+            refs = _query(engine, {'b': base}, (
+                "SELECT count(*) AS n, count(*) FILTER (WHERE baseline_scope = 'kurum') AS company, "
+                "count(*) FILTER (WHERE baseline_scope <> 'kurum') AS national, "
+                "max(baseline_ref) FILTER (WHERE baseline_scope <> 'kurum') AS land, "
+                "round(median(baseline_level), 3) AS level, round(median(baseline_corr), 3) AS corr FROM b")
+            ).to_pylist()[0]
+            lines.append(f"K10 baz profili: {refs['n']} güneş santrali · kurum referanslı {refs['company']}, "
+                         f"Türkiye geneli referanslı {refs['national']} · toplam arazi santral {refs['land'] or 0} · "
+                         f"ortanca seviye {refs['level']}, ortanca biçim benzerliği {refs['corr']} · "
+                         f'{time.perf_counter() - started:.1f} sn')
+            companies = _query(engine, {'f': features}, (
+                "SELECT coalesce(reading_company_name, reading_company, '?') AS c, any_value(baseline_ref) AS r "
+                "FROM f WHERE baseline_scope = 'kurum' GROUP BY 1 ORDER BY 2 DESC LIMIT 12")).to_pylist()
+            lines.append('  kurum profili olanlar (arazi santral): '
+                         + (', '.join(f"{r['c']} {r['r']}" for r in companies) or 'yok'))
         for key, (title, check) in CHECKS.items():
             started = time.perf_counter()
             found, skips = check(engine, features, monthly, risk)
+            if key == 'K10' and found.num_rows:
+                level = sum(1 for d in found.column('deviation').to_pylist() if d is not None
+                            and abs(d) >= float(risk.k10_min_deviation))
+                skips = {**skips, 'seviye': level, 'yalnız_biçim': found.num_rows - level}
             extra = ', '.join(f'{a}={b}' for a, b in skips.items() if b)
             lines.append(f'{key} {title}: {found.num_rows} bulgu · {time.perf_counter() - started:.1f} sn'
-                         + (f' · atlanan: {extra}' if extra else ''))
+                         + (f' · {"ayrım" if key == "K10" else "atlanan"}: {extra}' if extra else ''))
         _k5_k6(lines, before, features, monthly, catalog, engine, mirror, common_args, risk, timeout_s,
                context_args=(catalog, engine, config, snapshot, common, layout))
     return list(lines)

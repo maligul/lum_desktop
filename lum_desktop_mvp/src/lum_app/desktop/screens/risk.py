@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QSplitter,
     QTableWidget,
@@ -75,39 +76,82 @@ class _NoWheelSpin(QSpinBox):
         event.ignore()
 
 
+PCT = 'pct'          # fraction stored, shown as %
+
+
 class ThresholdDialog(QDialog):
-    FIELDS = (('min_hours', 'En az saat (ay)', int), ('min_peers', 'En az akran', int),
-              ('min_group_meters', 'Grup için en az sayaç', int), ('peer_z', 'Akran z eşiği', float),
-              ('group_z', 'Grup içi z eşiği', float), ('jump_up_ratio', 'Sıçrama (artış oranı)', float),
+    # (name, label, kind); kind None → section title. v0.1.53: K2/K4/K9/K10/K5/K6 thresholds (user 23.12).
+    FIELDS = (('', 'Genel', None),
+              ('min_hours', 'En az saat (ay)', int), ('min_peers', 'En az akran', int),
+              ('min_group_meters', 'Grup için en az sayaç', int),
+              ('', 'K2 akran / K4 grup içi sapma', None),
+              ('peer_z', 'Akran z eşiği', float),
+              ('k2_min_deviation', 'Akran sapması en az (%, 0 = yalnız z)', PCT),
+              ('group_z', 'Grup içi z eşiği', float),
+              ('k4_min_deviation', 'Grup içi sapma en az (%, 0 = yalnız z)', PCT),
+              ('', 'K3 sıçrama · K1 gece · K8 sıfır · K7 kurum', None),
+              ('jump_up_ratio', 'Sıçrama (artış oranı)', float),
               ('jump_down_ratio', 'Düşüş oranı', float), ('jump_floor_kwh', 'Sıçrama tabanı (kWh)', float),
               ('night_min_hours', 'Gece veriş saati eşiği', int),
               ('night_min_share', 'Gece üretim payı eşiği', float),
               ('zero_ratio_min', 'Sıfır saat oranı alt eşiği', float),
               ('count_jump_min', 'Kurum sayı değişimi (adet)', int),
-              ('count_jump_ratio', 'Kurum sayı değişimi (oran)', float))
+              ('count_jump_ratio', 'Kurum sayı değişimi (oran)', float),
+              ('', 'K9 güç sınırı', None),
+              ('power_over_tolerance', 'Güç aşımı payı (%)', PCT),
+              ('k9_over_hours', 'Güç üstü en az saat', int),
+              ('k9_cap_hours', 'Tavan en az saat (yalnız üretim)', int),
+              ('', 'K10 güneş baz profili', None),
+              ('k10_min_deviation', 'Baz profilden sapma en az (%, iki yön)', PCT),
+              ('k10_min_correlation', 'Saatlik biçim benzerliği alt sınırı (0–1)', float),
+              ('k10_min_reference', 'Kurum profili için en az arazi santral', int),
+              ('', 'K5 usulsüzlük benzerliği · K6 Isolation Forest', None),
+              ('k5_similarity_min', 'K5 benzerlik eşiği (0–1)', float),
+              ('k5_min_signatures', 'K5 en az usulsüz örnek', int),
+              ('if_contamination', 'K6 aykırı payı (%)', PCT),
+              ('if_min_rows', 'K6 model için en az satır', int))
 
     def __init__(self, settings, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle('Risk analizi ayarları (bu çalıştırma)')
         self.inputs = {}
-        form = QFormLayout(self)
+        holder = QWidget()
+        form = QFormLayout(holder)
         for name, label, kind in self.FIELDS:
+            if kind is None:
+                form.addRow(QLabel(f'<b>{label}</b>'))
+                continue
             box = _NoWheelSpin() if kind is int else _NoWheelDoubleSpin()
             if kind is int:
                 box.setRange(1, 1_000_000)
+                box.setValue(int(getattr(settings, name)))
+            elif kind == PCT:
+                box.setDecimals(1)
+                box.setRange(0.0, 1000.0)
+                box.setSuffix(' %')
+                box.setValue(float(getattr(settings, name)) * 100)
             else:
                 box.setDecimals(3)
                 box.setRange(0.001, 1_000_000)
-            box.setValue(getattr(settings, name))
+                box.setValue(float(getattr(settings, name)))
             self.inputs[name] = (box, kind)
             form.addRow(label, box)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(holder)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        form.addRow(buttons)
+        layout = QVBoxLayout(self)
+        layout.addWidget(scroll, 1)
+        layout.addWidget(buttons)
+        self.resize(520, 640)
 
     def values(self) -> dict:
-        return {name: kind(box.value()) for name, (box, kind) in self.inputs.items()}
+        values = {}
+        for name, (box, kind) in self.inputs.items():
+            values[name] = box.value() / 100 if kind == PCT else kind(box.value())
+        return values
 
 
 class RiskPage(QWidget):
@@ -240,7 +284,22 @@ class RiskPage(QWidget):
         risk_page = QWidget()
         risk_layout = QVBoxLayout(risk_page)
         risk_layout.setContentsMargins(0, 0, 0, 0)
-        risk_layout.addWidget(self.filter_box)
+        # v0.1.53 (user 23.12): instant filter by deviation from the reference, no re-run
+        self.deviation_check = QComboBox()
+        self.deviation_check.addItems(['Tümü', 'K2', 'K4', 'K9', 'K10'])
+        self.deviation_min = _NoWheelDoubleSpin()
+        self.deviation_min.setDecimals(1)
+        self.deviation_min.setRange(0.0, 10000.0)
+        self.deviation_min.setSuffix(' %')
+        self.deviation_check.currentTextChanged.connect(lambda _t: self._apply_deviation_filter())
+        self.deviation_min.valueChanged.connect(lambda _v: self._apply_deviation_filter())
+        filter_row = QHBoxLayout()
+        filter_row.addWidget(self.filter_box, 1)
+        filter_row.addWidget(QLabel('Kontrol:'))
+        filter_row.addWidget(self.deviation_check)
+        filter_row.addWidget(QLabel('En az sapma:'))
+        filter_row.addWidget(self.deviation_min)
+        risk_layout.addLayout(filter_row)
         split = QSplitter(Qt.Vertical)
         split.addWidget(self.risk_table)
         split.addWidget(detail_box)
@@ -252,6 +311,8 @@ class RiskPage(QWidget):
         self.tabs.addTab(self.companies_table, 'Kurum bulguları')
         self.tabs.addTab(self.findings_table, 'Bulgular')
         self.tabs.addTab(comparison_page, 'Usulsüzlük karşılaştırması')
+        self.baseline_table = self._table(())
+        self.tabs.addTab(self.baseline_table, 'Güneş baz profili (kurum)')
 
         body = QSplitter()
         left = QWidget()
@@ -450,11 +511,15 @@ class RiskPage(QWidget):
         self.risk_rows = tables.get('risk', [])
         self.features = tables.get('features', [])
         self.findings = tables.get('findings', [])
-        self._show_risk()
+        has_deviation = any('deviation' in f for f in self.findings[:1])
+        for widget in (self.deviation_check, self.deviation_min):
+            widget.setEnabled(has_deviation)
+            widget.setToolTip('' if has_deviation else 'Bu sonuçta sapma değeri yok (v0.1.53 öncesi).')
+        self._apply_deviation_filter()
         self._fill(self.groups_table, tables.get('groups', []))
         self._fill(self.companies_table, tables.get('companies', []))
-        self._fill(self.findings_table, self.findings[:SHOW_LIMIT])
         self._fill(self.comparison_table, tables.get('comparison', []))
+        self._fill(self.baseline_table, tables.get('baseline_summary', []) or [])
         self.comparison_label.setText(_comparison_html(run.comparison) if run.result_id else '')
         self.detail.clear()
         self.chart.clear()
@@ -466,10 +531,36 @@ class RiskPage(QWidget):
         self._update_buttons()
 
     # ------------------------------------------------------------------ tables
+    def _filtered_findings(self) -> list[dict] | None:
+        """Findings passing the deviation filter; None when the filter is off."""
+        check = self.deviation_check.currentText()
+        minimum = self.deviation_min.value() / 100
+        if not self.deviation_min.isEnabled() or (check == 'Tümü' and minimum <= 0):
+            return None
+        kept = []
+        for finding in self.findings:
+            if check != 'Tümü' and finding.get('check') != check:
+                continue
+            deviation = finding.get('deviation')
+            if minimum > 0 and deviation is not None and abs(deviation) < minimum:
+                continue
+            if minimum > 0 and deviation is None and check != 'Tümü':
+                continue
+            kept.append(finding)
+        return kept
+
+    def _apply_deviation_filter(self) -> None:
+        kept = self._filtered_findings()
+        self._fill(self.findings_table, (self.findings if kept is None else kept)[:SHOW_LIMIT])
+        self._show_risk()
+
     def _show_risk(self) -> None:
         needle = self.filter_box.text().strip().casefold()
+        kept = self._filtered_findings()
+        allowed = None if kept is None else {(f.get('kind'), f.get('meter')) for f in kept}
         rows = [r for r in self.risk_rows
-                if not needle or needle in ' '.join(str(v) for v in r.values() if v is not None).casefold()]
+                if (allowed is None or (r.get('kind'), r.get('meter')) in allowed)
+                and (not needle or needle in ' '.join(str(v) for v in r.values() if v is not None).casefold())]
         table = self.risk_table
         table.setSortingEnabled(False)
         table.setRowCount(min(len(rows), SHOW_LIMIT))
@@ -590,7 +681,8 @@ class RiskPage(QWidget):
             return
 
         def work():
-            names = ('risk', 'night_points', 'groups', 'companies', 'findings', 'comparison', 'model_stats')
+            names = ('risk', 'night_points', 'groups', 'companies', 'findings', 'comparison', 'model_stats',
+                     'baseline_summary')
             tables = {}
             for name in names:
                 try:
@@ -622,7 +714,7 @@ class RiskPage(QWidget):
                         groups=tables['groups'], companies=tables['companies'],
                         comparison=tables['comparison'], comparison_summary=run.comparison,
                         model_stats=tables['model_stats'], check_counts=counts, model_notes=notes,
-                        settings=run.settings)
+                        settings=run.settings, baseline=tables['baseline_summary'])
             return str(path)
         self._start(work, lambda p: self.status_label.setText(f'Excel yazıldı: {p}'))
 
@@ -631,7 +723,7 @@ def _read_result(cache: Path, run: RiskRun) -> dict:
     if run.status == 'iptal':
         return {}
     tables = {}
-    for name in ('risk', 'groups', 'companies', 'findings', 'features', 'comparison'):
+    for name in ('risk', 'groups', 'companies', 'findings', 'features', 'comparison', 'baseline_summary'):
         try:
             tables[name] = load_table(cache, run.result_id, name).to_pylist()
         except (OSError, FileNotFoundError):

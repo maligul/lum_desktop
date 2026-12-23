@@ -156,3 +156,17 @@ Güneş baz profili:
 ```
 
   Yalnız üretim için `--kind production` ekleyin (daha hızlı). Tüketim 74 milyon satır olduğu için birkaç dakika sürer. Rapor `lum_health_reports\lum_duplicates_*.txt` dosyasına yazılır.
+
+## 12. post5 (23.12): çift sayım düzeltmesi
+
+**Mükerrer saat tanısının sonucu:** 2026-11 üretimde 2.081 sayacın 1.498.320 saati çoklanmıştı.
+
+- **Büyük kısım (1.493.280 sayaç-saat):** 08.12 (yarım kalan) ve 21.12 çekimleri aynı sayacı farklı kaynak kimliğiyle getirmiş. Ekran 1 detay kimlikleri çekimler arasında değişiyor.
+- **Küçük kısım (5.040 sayaç-saat):** aynı çekimde, Ekran 1'de iki satırı olan sayaçlar iki kez istenmiş.
+- Değerlerin %98'i birebir aynı ve Ekran 5'te bu sayaçlar 720 saat. Yani bu bir çift sayım; raporlara da yansıyordu.
+
+**Düzeltme:** saatlik veri artık sayaç başına ayıklanıyor. Her sayaç için en son çekim ve onun tek kaynak kimliği alınıyor. Bu, risk analizini, Analiz ekranı raporlarını ve Ekran 4 görünümünü düzeltir. Çoklanan sayaçların toplamları düşecek; bu düşüş doğru değerdir.
+
+**Takılı kalan "çalışıyor":** Önceki sonuçlarda program kapandığı için yarım kalan çalıştırma artık "yarım kaldı" olarak görünür.
+
+**Kontrol için:** `diagnose_duplicates.py` yeniden çalıştırılırsa 3. bölümde "birden çok satırlı sayaç-saat: 0" görünmeli. 2. bölüm ham veriyi gösterdiği için aynı kalır.

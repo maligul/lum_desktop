@@ -29,7 +29,7 @@ NO_SKLEARN = 'Isolation Forest kullanılamıyor (scikit-learn yok)'
 
 
 def _empty_findings() -> pa.Table:
-    types = {'score': pa.float64(), 'triggered': pa.bool_()}
+    types = {'score': pa.float64(), 'triggered': pa.bool_(), 'deviation': pa.float64()}
     return pa.table({c: pa.array([], types.get(c, pa.string())) for c in FINDING_COLUMNS})
 
 
@@ -207,7 +207,8 @@ def check_isolation_forest(features: pa.Table, settings: RiskConfig) -> tuple[pa
                 model.triggered += 1
                 findings.append({'kind': kind, 'meter': columns['meter'][row], 'period': columns['period'][row],
                                  'check': 'K6', 'score': float(scores[offset]), 'triggered': True,
-                                 'reason': model.reason(z[offset]), 'peer_group': model.label})
+                                 'reason': model.reason(z[offset]), 'peer_group': model.label,
+                                 'deviation': None})
     stats_table = pa.table({
         'model': [m.label for m in stats], 'kind': [m.kind for m in stats],
         'rows': pa.array([m.rows for m in stats], pa.int64()),

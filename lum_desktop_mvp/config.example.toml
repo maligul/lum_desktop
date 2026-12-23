@@ -157,6 +157,15 @@ power_over_tolerance = 0.02             # saat, güç × 1,02'yi aşarsa "güç 
 power_cap_tolerance = 0.005             # saat, gücün ±%0,5'indeyse "tavan" (kırpma izi) sayılır
 k9_over_hours = 3                       # en az kaç güç üstü saat bulgu sayılır
 k9_cap_hours = 10                       # en az kaç tavan saati bulgu sayılır
+# v0.1.53: K2 / K4 için z eşiğine ek en az sapma (oran; 0,15 = %15; 0 = yalnız z eşiği)
+k2_min_deviation = 0.0
+k4_min_deviation = 0.0
+# K10 güneş baz profili (v0.1.53): her güneş santrali, sayaç okuyan kurumunun arazi tipi güneş
+# santralleriyle gün-saat bazında karşılaştırılır (bulutlu günler profilin içindedir).
+k10_min_deviation = 0.30                # seviyede en az %30 sapma (altında ya da üstünde)
+k10_min_correlation = 0.70              # saatlik biçim benzerliği bunun altındaysa bulgu
+k10_min_reference = 5                   # kurum profili için en az arazi santral (azsa Türkiye geneli)
+k10_min_reference_cf = 0.05             # referans kapasite faktörü bunun altındaki saatler (gece/şafak) sayılmaz
 
 [risk.weights]                          # risk skorunda kontrol ağırlıkları
 K1 = 3   # gece güneş üretimi
@@ -168,3 +177,4 @@ K6 = 2   # Isolation Forest aykırılığı
 K7 = 1   # kurum sayı sıçraması (kurum bulgusu; tesis skoruna girmez)
 K8 = 1   # sıfır saat oranı
 K9 = 2   # güç sınırı (kurulu/sözleşme gücü aşımı, tavan saatleri)
+K10 = 2  # güneş baz profili (kurumun arazi santrallerinden sapma)
