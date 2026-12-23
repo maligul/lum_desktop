@@ -18,6 +18,12 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.55 — 2026-12-23 (değişken önbelleği)
+
+- **Risk analizi hesaplanan değişkenleri bu bilgisayarda saklıyor.** Konum: `<yerel önbellek>/risk/_features`, en son kullanılan 120 dosya.
+  - Aynı aylar yeniden çalıştırılınca (ağırlık, eşik, seviye ya da K10 referansı değişse de) değişkenler okunur, yeniden hesaplanmaz. Bu en uzun adımdı: ay başına 1,5–5 dakika.
+  - Yeni bir çekim, sürüm ya da değişkeni etkileyen bir ayar değişirse o ay yeniden hesaplanır. Değişkeni etkileyen ayarlar: gece saatleri, değer/güç sütunları, şehir sütunu, güneş kaynak adları, güç toleransları.
+
 ## 0.1.54 — 2026-12-23 (21 dağıtım bölgesi, K10 düzeltmesi)
 
 Plan: `docs/superpowers/plans/2026-12-23-lum-v0154-distribution-regions-k10-fix.md`. Kılavuz: `GUNCELLEME_v0.1.54.md`.

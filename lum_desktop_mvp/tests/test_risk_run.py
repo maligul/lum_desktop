@@ -239,3 +239,55 @@ def test_unexpected_error_recorded(env, tmp_path, monkeypatch):
                  cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None)
     run = list_runs(tmp_path)[0]
     assert run.status == 'hata' and 'beklenmeyen' in run.message
+
+
+# ------------------------------------------------------------------ v0.1.55: feature cache
+
+def test_second_run_reuses_features(env, tmp_path, monkeypatch):
+    """23.12: a re-run with the same data rebuilt every month (minutes); now it reads the saved features."""
+    from dataclasses import replace
+
+    import lum_app.risk.run as run_module
+    calls = []
+    real = run_module.build_period_features
+
+    def counting(kind, period, **kwargs):
+        calls.append((kind, period))
+        return real(kind, period, **kwargs)
+    monkeypatch.setattr(run_module, 'build_period_features', counting)
+
+    def go(settings=None):
+        return run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                        cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None,
+                        settings=settings)
+    def november():
+        return calls.count(('production', '2026-11'))
+    first = go()
+    assert november() == 1
+    second = go(replace(env['config'].risk, weights={**env['config'].risk.weights, 'K2': 5.0}, peer_z=2.0))
+    assert november() == 1                                          # weights/thresholds: features reused
+    a = load_table(tmp_path, first.result_id, 'features').sort_by('meter')
+    b = load_table(tmp_path, second.result_id, 'features').sort_by('meter')
+    assert a.equals(b)
+    go(replace(env['config'].risk, night_hours=[23, 0, 1]))          # a feature setting → rebuilt
+    assert november() == 2
+
+
+def test_new_fetch_invalidates_feature_cache(env, tmp_path, monkeypatch):
+    import lum_app.risk.run as run_module
+    from test_risk_features import _run, _ts, _common, A
+    calls = []
+    real = run_module.build_period_features
+    monkeypatch.setattr(run_module, 'build_period_features',
+                        lambda kind, period, **kw: calls.append(period) or real(kind, period, **kw))
+
+    def go():
+        run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path, cancel=QueryCancel(),
+                 stop_flag=threading.Event(), progress=lambda *a: None)
+    go()
+    _run(env['layout'], 'hourly_detail', 'production',
+         [{**_common(1, A, 'Güneş', 10.0), 'effectiveDate': _ts(1, 12), 'supply': 9.0, 'withdrawal': 0.0}])
+    from lum_app.storage import catalog as catalog_module
+    catalog_module.reset_manifest_cache()
+    go()
+    assert calls.count('2026-11') == 2

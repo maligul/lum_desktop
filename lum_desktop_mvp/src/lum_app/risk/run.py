@@ -8,6 +8,7 @@ companies, night_points (.parquet) and run.json. İptal stops at once (status
 from __future__ import annotations
 
 import json
+import os
 import threading
 import uuid
 from dataclasses import asdict, dataclass, field
@@ -202,7 +203,8 @@ def _run(run, kinds, periods, *, context, cache_dir, cancel, stop_flag, progress
         progress(f'{period}: {label}', index, total)
         built = []
         for kind in run.kinds:
-            table = builder(kind, period, cancel=cancel, **common)
+            table = _cached_features(cache_dir, context, settings, source, kind, period,
+                                     lambda k=kind: builder(k, period, cancel=cancel, **common))
             if source == 'approved':
                 unmatched[kind] = unmatched.get(kind, 0) + int(
                     (table.schema.metadata or {}).get(b'lum_unmatched', b'0'))
@@ -330,6 +332,51 @@ def _run(run, kinds, periods, *, context, cache_dir, cancel, stop_flag, progress
     _save(run, cache_dir)
     progress('Bitti' if run.status != 'iptal' else 'İptal edildi', total, total)
     return run
+
+
+# v0.1.55 (23.12): a re-run with the same data rebuilt every month. Features depend only on the
+# fetched runs and these settings, so they are kept on this computer and reused.
+FEATURE_SETTINGS = ('night_hours', 'production_value', 'consumption_value', 'installed_power', 'contract_power',
+                    'city_column', 'solar_source_types', 'power_over_tolerance', 'power_cap_tolerance')
+FEATURE_CACHE_KEEP = 120
+
+
+def _feature_key(context, settings, source: str, kind: str, period: str) -> str:
+    import hashlib
+
+    import lum_app
+    runs = []
+    for group in ('hourly_detail', 'monthly_summary', 'approved_meter', 'approved_meter_hourly_other',
+                  'approved_meter_hourly'):
+        for item in context.run_catalog.list_runs(group=group, period=period):
+            runs.append((group, item.run_id, item.status, str(item.finished_at)))
+    parts = {'v': lum_app.__version__, 'source': source, 'kind': kind, 'period': period, 'runs': sorted(runs),
+             'settings': {name: getattr(settings, name) for name in FEATURE_SETTINGS}}
+    return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode('utf-8')).hexdigest()[:32]
+
+
+def _cached_features(cache_dir, context, settings, source, kind, period, build) -> pa.Table:
+    folder = Path(cache_dir) / 'risk' / '_features'
+    path = folder / f'{_feature_key(context, settings, source, kind, period)}.parquet'
+    if path.is_file():
+        try:
+            table = pq.read_table(path)
+            os.utime(path)                                    # recently used: kept by the pruning
+            return table
+        except (OSError, pa.ArrowInvalid):
+            pass
+    table = build()
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        partial = path.with_suffix('.part')
+        pq.write_table(table, partial)
+        os.replace(partial, path)
+        files = sorted(folder.glob('*.parquet'), key=lambda item: item.stat().st_mtime, reverse=True)
+        for old in files[FEATURE_CACHE_KEEP:]:
+            old.unlink(missing_ok=True)
+    except OSError:
+        pass                                                  # the cache is an optimisation only
+    return table
 
 
 def _weight_on(settings, check: str) -> bool:
