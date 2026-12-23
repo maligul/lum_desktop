@@ -77,6 +77,8 @@ class _NoWheelSpin(QSpinBox):
 
 
 PCT = 'pct'          # fraction stored, shown as %
+# choice fields: name → ((stored value, label), …)
+CHOICES = {'k10_roof_reference': (('land', 'Arazi profili (çatı ↔ arazi)'), ('roof', 'Çatı profili (çatı ↔ çatı)'))}
 
 
 class ThresholdDialog(QDialog):
@@ -102,9 +104,10 @@ class ThresholdDialog(QDialog):
               ('k9_over_hours', 'Güç üstü en az saat', int),
               ('k9_cap_hours', 'Tavan en az saat (yalnız üretim)', int),
               ('', 'K10 güneş baz profili', None),
-              ('k10_min_deviation', 'Baz profilden sapma en az (%, iki yön)', PCT),
+              ('k10_min_deviation', 'kW başına üretimde sapma en az (%, iki yön)', PCT),
               ('k10_min_correlation', 'Saatlik biçim benzerliği alt sınırı (0–1)', float),
-              ('k10_min_reference', 'Kurum profili için en az arazi santral', int),
+              ('k10_roof_reference', 'Çatı santrallerinin referansı', 'choice'),
+              ('k10_min_reference', 'Bölge profili için en az santral', int),
               ('', 'K5 usulsüzlük benzerliği · K6 Isolation Forest', None),
               ('k5_similarity_min', 'K5 benzerlik eşiği (0–1)', float),
               ('k5_min_signatures', 'K5 en az usulsüz örnek', int),
@@ -120,6 +123,14 @@ class ThresholdDialog(QDialog):
         for name, label, kind in self.FIELDS:
             if kind is None:
                 form.addRow(QLabel(f'<b>{label}</b>'))
+                continue
+            if kind == 'choice':
+                box = QComboBox()
+                for value, text in CHOICES[name]:
+                    box.addItem(text, value)
+                box.setCurrentIndex(max(0, box.findData(getattr(settings, name))))
+                self.inputs[name] = (box, kind)
+                form.addRow(label, box)
                 continue
             box = _NoWheelSpin() if kind is int else _NoWheelDoubleSpin()
             if kind is int:
@@ -150,17 +161,19 @@ class ThresholdDialog(QDialog):
     def values(self) -> dict:
         values = {}
         for name, (box, kind) in self.inputs.items():
-            values[name] = box.value() / 100 if kind == PCT else kind(box.value())
+            if kind == 'choice':
+                values[name] = box.currentData()
+            else:
+                values[name] = box.value() / 100 if kind == PCT else kind(box.value())
         return values
 
 
 class RiskPage(QWidget):
     TITLE = 'Risk Analizi'
-    RISK_COLUMNS = ('risk', 'level', 'kind', 'facility_class', 'meter', 'vkn', 'group_no', 'reading_company_name',
-                    'source_type', 'city', 'triggered_checks', 'anomaly_months', 'reasons')
-    RISK_HEADERS = ('Risk', 'Seviye', 'Tür', 'Sınıf', 'Tesis', 'VKN', 'Grup No',
-                    'Okuyan Kurum (Dağıtım Bölgesi)', 'Kaynak', 'Şehir', 'Tetiklenen', 'Anomalili Ay',
-                    'Nedenler')
+    RISK_COLUMNS = ('risk', 'level', 'kind', 'facility_class', 'meter', 'vkn', 'group_no', 'distribution_region',
+                    'reading_company_name', 'source_type', 'city', 'triggered_checks', 'anomaly_months', 'reasons')
+    RISK_HEADERS = ('Risk', 'Seviye', 'Tür', 'Sınıf', 'Tesis', 'VKN', 'Grup No', 'Dağıtım Bölgesi (ED)',
+                    'Okuyan Kurum', 'Kaynak', 'Şehir', 'Tetiklenen', 'Anomalili Ay', 'Nedenler')
 
     def __init__(self, config: AppConfig, layout: RootLayout) -> None:
         super().__init__()

@@ -16,12 +16,14 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from lum_app.atomic import atomic_write_json
 from lum_app.errors import QueryCancelledError
 from lum_app.risk.checks import run_checks
 from lum_app.risk.baseline import baseline_summary, solar_baseline
+from lum_app.risk.regions import add_distribution_region
 from lum_app.risk.features import add_baseline, add_mom_ratio, build_period_features, monthly_totals, night_points
 from lum_app.risk.features_approved import build_period_features_approved
 from lum_app.risk.irregularity import check_irregularity_similarity, combine, irregular_meters
@@ -240,12 +242,17 @@ def _run(run, kinds, periods, *, context, cache_dir, cancel, stop_flag, progress
             _save(run, cache_dir)
             progress('Bitti: kapsamda tesis yok', total, total)
             return run
-        # v0.1.53 K10: solar plants vs land plants of their company, per day and hour (LÜM only)
+        # v0.1.54: 21 distribution regions (OSB / BÖLGE MÜDÜRLÜĞÜ → ED of their city)
+        features, region_info = add_distribution_region(context.engine, features)
+        # v0.1.53/54 K10: solar plants vs their class in their region, per day and hour (LÜM only)
         if 'production' in run.kinds and source == 'lum' and _weight_on(settings, 'K10'):
             baselines = []
+            regions = features.filter(pc.equal(features.column('kind'), 'production')).select(
+                ['meter', 'distribution_region'])
             for period in run.done_periods:
                 progress(f'{period}: güneş baz profili (K10)', len(run.done_periods), total)
-                baselines.append(solar_baseline(period, settings=settings, cancel=cancel, **common))
+                baselines.append(solar_baseline(period, settings=settings, cancel=cancel, regions=regions,
+                                                **common))
             features = add_baseline(context.engine, features, _concat(baselines))
         progress('Kontroller çalışıyor', len(run.done_periods), total)
         lookback = sorted({_shift(p, -k) for p in run.done_periods + run.history_periods
@@ -311,6 +318,8 @@ def _run(run, kinds, periods, *, context, cache_dir, cancel, stop_flag, progress
             skips['onaylı_lümde_yok'] = unmatched
         if missing_history:
             skips['geçmiş_ay_yok'] = missing_history
+        skips['bölge'] = {'ED': region_info['ed'], **{f'eşlenen_{k}': v for k, v in region_info['mapped'].items()},
+                          'eşlenemeyen': len(region_info['unmapped'])}
         run.skips = skips
         run.status = 'tamam' if run.done_periods == periods else 'kısmi'
     except QueryCancelledError:

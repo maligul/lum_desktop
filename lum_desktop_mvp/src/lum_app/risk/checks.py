@@ -80,6 +80,10 @@ WITH found AS (
 
 # ------------------------------------------------------------------ peer statistics
 
+# v0.1.54: peers per distribution region (an OSB / BÖLGE MÜDÜRLÜĞÜ joins the ED of its city)
+REGION = "coalesce(distribution_region, reading_company_name, reading_company, '?')"
+
+
 def _levels(kind_filter: str) -> list[tuple[str, list[str], str]]:
     # 22.12: Ekran 2 `region` is 'TR1' for everyone; the geographic level is the city.
     # "Bölge" in user language = okuyan kurum (dağıtım bölgesi), already the first key.
@@ -87,17 +91,16 @@ def _levels(kind_filter: str) -> list[tuple[str, list[str], str]]:
     if kind_filter == 'production':
         # 21.12: land (tesisat no) and rooftop (40Z) plants have different profiles → never mixed
         klass = "coalesce(facility_class, '?')"
-        return [('l1', ['reading_company', 'source_type', 'facility_class', region],
-                 "'kurum ' || coalesce(reading_company, '?') || ' · ' || coalesce(source_type, '?') "
+        return [('l1', [REGION, 'source_type', 'facility_class', region],
+                 f"'bölge ' || {REGION} || ' · ' || coalesce(source_type, '?') "
                  f"|| ' · ' || {klass} || ' · ' || {region}"),
-                ('l2', ['reading_company', 'source_type', 'facility_class'],
-                 "'kurum ' || coalesce(reading_company, '?') || ' · ' || coalesce(source_type, '?') "
+                ('l2', [REGION, 'source_type', 'facility_class'],
+                 f"'bölge ' || {REGION} || ' · ' || coalesce(source_type, '?') "
                  f"|| ' · ' || {klass}"),
                 ('l3', ['source_type', 'facility_class'],
                  f"'kaynak ' || coalesce(source_type, '?') || ' · ' || {klass}")]
-    return [('l1', ['reading_company', region],
-             f"'kurum ' || coalesce(reading_company, '?') || ' · ' || {region}"),
-            ('l2', ['reading_company'], "'kurum ' || coalesce(reading_company, '?')"),
+    return [('l1', [REGION, region], f"'bölge ' || {REGION} || ' · ' || {region}"),
+            ('l2', [REGION], f"'bölge ' || {REGION}"),
             ('l3', [], "'tüm tüketim tesisleri'")]
 
 
@@ -296,10 +299,11 @@ s AS (SELECT *, CASE WHEN abs(lv - 1) >= {threshold} THEN least(1.0, 0.5 * abs(l
       FROM x),
 found AS (
   SELECT kind, meter, period, greatest(coalesce(s_lv, 0), coalesce(s_cr, 0)) AS score,
-         CASE WHEN sc = 'kurum' THEN 'Kurum' ELSE 'Türkiye geneli' END || ' baz profiline göre (arazi '
-           || nref || ' santral): seviye %' || printf('%+.0f', (lv - 1) * 100)
+         CASE WHEN starts_with(sc, 'Türkiye') THEN 'Türkiye geneli' ELSE 'Bölge' END || ' '
+           || split_part(sc, ' · ', 2) || ' profiline göre (' || nref || ' santral): kW başına üretim %'
+           || printf('%+.0f', (lv - 1) * 100)
            || ', saatlik biçim benzerliği ' || coalesce(replace(printf('%.2f', cr), '.', ','), '-') AS reason,
-         'baz: ' || CASE WHEN sc = 'kurum' THEN 'kurum' ELSE 'Türkiye geneli' END AS peer_group,
+         'baz: ' || sc AS peer_group,
          lv - 1 AS deviation
   FROM s WHERE s_lv IS NOT NULL OR s_cr IS NOT NULL)
 {_finding_select('K10', deviation='deviation')}'''

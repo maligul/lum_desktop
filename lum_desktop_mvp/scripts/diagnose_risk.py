@@ -226,30 +226,56 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
                                                             for k in range(1, len(before) + 2)})
         monthly = pa.concat_tables([monthly_totals(k, lookback, **common_args)
                                     for k in ('production', 'consumption')], promote_options='permissive')
-        # v0.1.53 K10: solar plants vs land plants of their company, per day and hour
+        # v0.1.54: 21 distribution regions (OSB / BÖLGE MÜDÜRLÜĞÜ → ED of their city)
+        from lum_app.risk.regions import add_distribution_region
+        features, region_info = add_distribution_region(engine, features)
+        mapped = region_info['mapped']
+        lines.append(f"Dağıtım bölgesi: ED {region_info['ed']} · ED altına alınan OSB {mapped['OSB']}, "
+                     f"BÖLGE MÜDÜRLÜĞÜ {mapped['BÖLGE MÜDÜRLÜĞÜ']}, diğer {mapped['diğer']} · eşlenemeyen "
+                     f"{len(region_info['unmapped'])}"
+                     + (f" ({', '.join(region_info['unmapped'][:10])}"
+                        + (' …' if len(region_info['unmapped']) > 10 else '') + ')'
+                        if region_info['unmapped'] else '')
+                     + f" · toplam bölge {region_info['regions']}")
+        # v0.1.53/54 K10: solar plants vs their class in their distribution region, per day and hour
         from lum_app.risk.baseline import solar_baseline
         from lum_app.risk.features import add_baseline
         started = time.perf_counter()
-        base = _timed(lambda cancel: solar_baseline(period, settings=risk, cancel=cancel, **common_args), timeout_s)
+        regions = features.filter(pa.compute.equal(features.column('kind'), 'production')).select(
+            ['meter', 'distribution_region'])
+        base = _timed(lambda cancel: solar_baseline(period, settings=risk, cancel=cancel, regions=regions,
+                                                    **common_args), timeout_s)
         if base is None:
             lines.append('K10 baz profili: zaman aşımı')
         else:
             features = add_baseline(engine, features, base)
             refs = _query(engine, {'b': base}, (
-                "SELECT count(*) AS n, count(*) FILTER (WHERE baseline_scope = 'kurum') AS company, "
-                "count(*) FILTER (WHERE baseline_scope <> 'kurum') AS national, "
-                "max(baseline_ref) FILTER (WHERE baseline_scope <> 'kurum') AS land, "
+                "SELECT count(*) AS n, count(*) FILTER (WHERE starts_with(baseline_scope, 'bölge')) AS local, "
+                "count(*) FILTER (WHERE starts_with(baseline_scope, 'Türkiye')) AS national, "
                 "round(median(baseline_level), 3) AS level, round(median(baseline_corr), 3) AS corr FROM b")
             ).to_pylist()[0]
-            lines.append(f"K10 baz profili: {refs['n']} güneş santrali · kurum referanslı {refs['company']}, "
-                         f"Türkiye geneli referanslı {refs['national']} · toplam arazi santral {refs['land'] or 0} · "
-                         f"ortanca seviye {refs['level']}, ortanca biçim benzerliği {refs['corr']} · "
-                         f'{time.perf_counter() - started:.1f} sn')
-            companies = _query(engine, {'f': features}, (
-                "SELECT coalesce(reading_company_name, reading_company, '?') AS c, any_value(baseline_ref) AS r "
-                "FROM f WHERE baseline_scope = 'kurum' GROUP BY 1 ORDER BY 2 DESC LIMIT 12")).to_pylist()
-            lines.append('  kurum profili olanlar (arazi santral): '
-                         + (', '.join(f"{r['c']} {r['r']}" for r in companies) or 'yok'))
+            lines.append(f"K10 baz profili: {refs['n']} güneş santrali · bölge referanslı {refs['local']}, "
+                         f"Türkiye geneli referanslı {refs['national']} · ortanca seviye {refs['level']}, "
+                         f"ortanca biçim benzerliği {refs['corr']} · {time.perf_counter() - started:.1f} sn")
+            # 23.12: rooftop looked 0,37 of land per kW (uploads are raw) — which side carries it?
+            classes = _query(engine, {'f': features}, (
+                "SELECT facility_class AS c, count(*) AS n, round(median(capacity_factor), 4) AS cf, "
+                "round(quantile_cont(capacity_factor, 0.9), 4) AS cf90, round(median(power_kw), 1) AS kw, "
+                "round(median(peak_to_power), 3) AS peak, round(median(baseline_land_level), 3) AS land, "
+                "count(*) FILTER (WHERE capacity_factor < 0.03) AS low "
+                "FROM f WHERE kind = 'production' AND baseline_level IS NOT NULL GROUP BY 1 ORDER BY 1")).to_pylist()
+            for r in classes:
+                lines.append(f"  sınıf {r['c']}: {r['n']} güneş santrali · ortanca kurulu güç {r['kw']} kW · "
+                             f"aylık kapasite faktörü ortanca {r['cf']} (%90'lık {r['cf90']}) · en yüksek saat ÷ güç "
+                             f"ortanca {r['peak']} · kapasite faktörü < 0,03 olan {r['low']} · araziye göre "
+                             f"kW başına üretim {r['land']}")
+            by_region = _query(engine, {'f': features}, (
+                "SELECT distribution_region AS r, count(*) FILTER (WHERE facility_class = 'arazi') AS land, "
+                "round(median(baseline_land_level) FILTER (WHERE facility_class = 'çatı'), 3) AS ratio "
+                "FROM f WHERE kind = 'production' AND baseline_level IS NOT NULL GROUP BY 1 "
+                "ORDER BY land DESC LIMIT 25")).to_pylist()
+            lines.append('  bölge (arazi santral, çatı ÷ arazi): ' + ', '.join(
+                f"{r['r']} {r['land']} ({r['ratio']})" for r in by_region))
         for key, (title, check) in CHECKS.items():
             started = time.perf_counter()
             found, skips = check(engine, features, monthly, risk)

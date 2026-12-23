@@ -126,3 +126,21 @@ def test_csv_sample_limited_by_sample_size(tmp_path):
                           details_sql='SELECT 1',output_root=tmp_path,sample_size=20)
     with result['examples'].open(encoding='utf-8-sig',newline='') as file:
         assert len(list(csv.DictReader(file))) == 20
+
+
+def test_publish_retries_when_windows_holds_the_folder(tmp_path, monkeypatch):
+    """23.12 (Windows): os.replace of the new folder failed once with WinError 5 while a scanner held
+    a freshly written file. Publishing retries briefly instead of failing."""
+    import lum_app.storage.merge_diagnostic_output as module
+    real, calls = module.os.replace, []
+
+    def flaky(source, target):
+        calls.append(source)
+        if len(calls) < 3:
+            raise PermissionError(5, 'Erişim engellendi')
+        return real(source, target)
+    monkeypatch.setattr(module.os, 'replace', flaky)
+    monkeypatch.setattr(module.time, 'sleep', lambda _s: None)
+    result = write_merge_diagnostic_reports(FakeConnection(rows=50), summary=_summary(),
+                                            details_sql='SELECT * FROM detailed_unmatched', output_root=tmp_path)
+    assert len(calls) == 3 and result['directory'].is_dir()

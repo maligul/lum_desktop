@@ -234,6 +234,9 @@ class RiskConfig:
     k10_min_correlation: float = 0.70      # hourly shape similarity below this is a finding
     k10_min_reference: int = 5             # land plants a company needs for its own reference
     k10_min_reference_cf: float = 0.05     # hours with reference capacity factor below this are ignored
+    # Rooftop plants' reference (land plants are always compared with land plants), user 23.12:
+    # 'land' = rooftop vs the land profile (default), 'roof' = rooftop vs rooftop.
+    k10_roof_reference: str = 'land'
 
 
 def _risk_config(raw: dict[str, Any]) -> RiskConfig:
@@ -447,6 +450,8 @@ def _validate_risk(risk: RiskConfig) -> None:
         raise ConfigurationError('[risk] k10_min_deviation 0 ile 10 arasında olmalı (0,30 = %30).')
     if not 0 < float(risk.k10_min_correlation) <= 1:
         raise ConfigurationError('[risk] k10_min_correlation 0 ile 1 arasında olmalı.')
+    if risk.k10_roof_reference not in ('roof', 'land'):
+        raise ConfigurationError("[risk] k10_roof_reference 'roof' ya da 'land' olmalı.")
     if int(risk.k10_min_reference) < 1:
         raise ConfigurationError('[risk] k10_min_reference en az 1 olmalı.')
     if not 0 <= float(risk.k10_min_reference_cf) < 1:

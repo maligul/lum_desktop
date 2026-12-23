@@ -18,6 +18,23 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.54 — 2026-12-23 (21 dağıtım bölgesi, K10 düzeltmesi)
+
+Plan: `docs/superpowers/plans/2026-12-23-lum-v0154-distribution-regions-k10-fix.md`. Kılavuz: `GUNCELLEME_v0.1.54.md`.
+
+- **21 dağıtım bölgesi:** OSB'ler, BÖLGE MÜDÜRLÜKLERİ (iletim) ve diğer küçük okuyan kurumlar, sayacın şehrindeki (Ekran 2) ED'nin altına alınır. Şehir yoksa kurum adındaki şehir kullanılır ("BURDUR OSB"). Şehir → ED eşlemesi veriden çıkar: o şehirde en sık görülen ED. Yeni sütun "Dağıtım Bölgesi (ED)"; K2 akran grupları ve K10 referansları bölge bazında.
+- **K10:** karşılaştırma kW başına saatlik üretimle (kapasite faktörü) yapılır.
+  - Referanslar dağıtım bölgesi bazında.
+  - Çatı santrallerinin referansı seçilebilir: **arazi profili** (varsayılan) ya da **çatı profili**. Arazi santralleri her zaman araziyle karşılaştırılır.
+  - Bölge özetinde "Araziye göre seviye" (çatı ÷ arazi, kW başına).
+  - Türkiye geneli referans da en az 5 santral istiyor.
+  - Gerekçe metni "kW başına üretim %…" diyor.
+- `diagnose_risk`: bölge eşleme satırı, sınıf bazında ortanca kapasite faktörü ve araziye göre seviye, bölge bazında çatı ÷ arazi.
+
+## 0.1.53.post1 — 2026-12-23
+
+- Eşleştirme tanısı raporu, Windows yeni yazılan klasörü kısa süre tuttuğunda (WinError 5, antivirüs/dizin oluşturucu) birkaç kez yeniden deniyor; testte görülen `PermissionError` buydu.
+
 ## 0.1.53 — 2026-12-23 (Güneş baz profili K10, ayarlanabilir eşikler, sapma filtresi)
 
 Plan: `docs/superpowers/plans/2026-12-23-lum-v0153-solar-baseline-thresholds.md`. Kılavuz: `GUNCELLEME_v0.1.53.md`.

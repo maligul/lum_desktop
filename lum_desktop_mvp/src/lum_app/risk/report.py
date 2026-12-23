@@ -14,7 +14,7 @@ KIND_LABELS = {'production': 'Üretim', 'consumption': 'Tüketim'}
 HIDDEN_COLUMNS = frozenset({'region'})
 HEADERS = {
     'kind': 'Tür', 'meter': 'Tesis', 'meter_key': 'Anahtar', 'facility_class': 'Tesis Sınıfı', 'vkn': 'VKN', 'group_no': 'Grup No',
-    'reading_company': 'Okuyan Kurum ID', 'reading_company_name': 'Okuyan Kurum (Dağıtım Bölgesi)',
+    'reading_company': 'Okuyan Kurum ID', 'reading_company_name': 'Okuyan Kurum',
     'source_type': 'Kaynak Türü', 'region': 'Bölge', 'city': 'Şehir', 'power_kw': 'Güç (kW)',
     'risk': 'Risk Skoru', 'level': 'Risk Seviyesi', 'triggered_checks': 'Tetiklenen Kontroller',
     'anomaly_months': 'Anomalili Ay', 'months': 'Ay', 'anomaly_ratio': 'Anomali Oranı',
@@ -23,7 +23,8 @@ HEADERS = {
     's_K8': 'K8 Sıfır saat', 's_K9': 'K9 Güç sınırı', 's_K10': 'K10 Güneş baz profili', 'deviation': 'Sapma (oran)',
     'baseline_level': 'Baz Seviye', 'baseline_corr': 'Biçim Benzerliği', 'reference': 'Referans', 'plants': 'Santral',
     'deviating': 'Sapan', 'deviating_share': 'Sapan Payı', 'below': 'Altında', 'above': 'Üstünde',
-    'shape': 'Biçim Farklı', 'median_level': 'Ortanca Seviye', 'over_power_hours': 'Güç Üstü Saat',
+    'shape': 'Biçim Farklı', 'median_level': 'Ortanca Seviye', 'land_level': 'Araziye Göre Seviye',
+    'distribution_region': 'Dağıtım Bölgesi (ED)', 'baseline_land_level': 'Araziye Göre Seviye', 'over_power_hours': 'Güç Üstü Saat',
     'over_power_kwh': 'Güç Üstü kWh', 'cap_hours': 'Tavan Saati', 'irregularity_type': 'Usulsüzlük Tipi', 'irregular_periods': 'Usulsüzlük Dönemleri',
     'rank': 'Risk Sırası', 'model': 'Model', 'rows': 'Satır (tesis-ay)', 'fallback_rows': 'Genel Modelle Skorlanan',
     'triggered': 'Bulgu', 'features': 'Değişkenler', 'facilities': 'Tesis Sayısı',

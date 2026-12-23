@@ -147,8 +147,10 @@ def test_labels_say_sehir_and_dagitim_bolgesi():
     from lum_app.risk.report import HEADERS, HIDDEN_COLUMNS
     assert 'region' not in RiskPage.RISK_COLUMNS and 'city' in RiskPage.RISK_COLUMNS
     assert 'Şehir' in RiskPage.RISK_HEADERS and 'Bölge' not in RiskPage.RISK_HEADERS
-    assert 'Okuyan Kurum (Dağıtım Bölgesi)' in RiskPage.RISK_HEADERS
-    assert HEADERS['reading_company_name'] == 'Okuyan Kurum (Dağıtım Bölgesi)'
+    # 23.12 (v0.1.54): the distribution region is its own column (OSB / BÖLGE MÜDÜRLÜĞÜ under their ED)
+    assert 'Dağıtım Bölgesi (ED)' in RiskPage.RISK_HEADERS and 'Okuyan Kurum' in RiskPage.RISK_HEADERS
+    assert HEADERS['reading_company_name'] == 'Okuyan Kurum'
+    assert HEADERS['distribution_region'] == 'Dağıtım Bölgesi (ED)'
     assert 'region' in HIDDEN_COLUMNS
 
 
@@ -222,3 +224,13 @@ def test_deviation_filter_disabled_for_old_results(env):
     page._apply(RiskRun('x', ('production',), ('2026-11',)),
                 {'findings': [{'kind': 'production', 'meter': 'a', 'check': 'K2', 'period': '2026-11'}]})
     assert not page.deviation_min.isEnabled()
+
+
+def test_dialog_k10_reference_choice(env):
+    from lum_app.config import RiskConfig
+    from lum_app.desktop.screens.risk import ThresholdDialog
+    dialog = ThresholdDialog(RiskConfig())
+    box, _kind = dialog.inputs['k10_roof_reference']
+    assert box.currentText() == 'Arazi profili (çatı ↔ arazi)'
+    box.setCurrentText('Çatı profili (çatı ↔ çatı)')
+    assert dialog.values()['k10_roof_reference'] == 'roof'

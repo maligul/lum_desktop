@@ -32,11 +32,14 @@ FEATURE_COLUMNS = (
     'over_power_hours', 'over_power_kwh', 'cap_hours',
     # v0.1.53 K10: solar plant vs land plants of its company, per day and hour (filled by add_baseline)
     'baseline_level', 'baseline_corr', 'baseline_ref', 'baseline_scope',
+    # v0.1.54: 21 distribution regions (OSB / BÖLGE MÜDÜRLÜĞÜ under the ED of their city); land level
+    'distribution_region', 'baseline_land_level',
 )
 KINDS = ('production', 'consumption')
 _INTEGER = ('hours', 'night_hours_positive', 'over_power_hours', 'cap_hours', 'baseline_ref')
 _TEXT = ('kind', 'meter', 'meter_key', 'facility_class', 'period', 'vkn', 'group_no', 'facility_group',
-         'reading_company', 'reading_company_name', 'source_type', 'region', 'city', 'baseline_scope')
+         'reading_company', 'reading_company_name', 'source_type', 'region', 'city', 'baseline_scope',
+         'distribution_region')
 # Final review (v0.1.51): one schema for every month. Without Ekran 2 a month's `city` came out
 # of DuckDB as an untyped NULL (int32), which cannot be combined with a month that has cities.
 FEATURE_SCHEMA = pa.schema([(c, pa.string() if c in _TEXT else pa.int64() if c in _INTEGER else pa.float64())
@@ -340,9 +343,10 @@ def add_baseline(engine, features: pa.Table, baseline: pa.Table) -> pa.Table:
     if features is None or not features.num_rows or baseline is None or not baseline.num_rows:
         return features
     from lum_app.risk.checks import _query
-    filled = ('baseline_level', 'baseline_corr', 'baseline_ref', 'baseline_scope')
+    filled = ('baseline_level', 'baseline_corr', 'baseline_ref', 'baseline_scope', 'baseline_land_level')
     others = ', '.join(f'f.{quote_identifier(c)}' for c in FEATURE_COLUMNS if c not in filled)
-    sql = (f'SELECT {others}, b.baseline_level, b.baseline_corr, b.baseline_ref, b.baseline_scope '
+    sql = (f'SELECT {others}, b.baseline_level, b.baseline_corr, b.baseline_ref, b.baseline_scope, '
+           'b.baseline_land_level '
            'FROM features f LEFT JOIN baseline b ON b.kind = f.kind AND b.meter = f.meter AND b.period = f.period '
            'ORDER BY f.kind, f.period, f.meter')
     return typed_features(_query(engine, {'features': features.select(

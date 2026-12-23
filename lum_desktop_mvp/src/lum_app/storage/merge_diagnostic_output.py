@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import tempfile
+import time
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -57,6 +58,19 @@ def _public_summary(payload: dict[str, Any]) -> dict[str, Any]:
                        if k.endswith('_rows') and isinstance(v, (int, float))},
         'warnings': [str(x) for x in payload.get('warnings', ()) if x in _ALLOWED_WARNINGS],
     }
+
+
+def _replace_with_retry(source: Path, target: Path, attempts: int = 8) -> None:
+    """os.replace that tolerates Windows briefly holding a freshly written file (WinError 5,
+    antivirus / indexer). Tries for about 4 seconds in total, then raises the last error."""
+    for attempt in range(attempts):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.1 * (attempt + 1))
 
 
 def write_merge_diagnostic_reports(
@@ -134,7 +148,7 @@ def write_merge_diagnostic_reports(
         (staging / 'summary.json').write_text(
             json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True), encoding='utf-8'
         )
-        os.replace(staging, final_dir)
+        _replace_with_retry(staging, final_dir)
         return {
             'directory': final_dir,
             'summary': final_dir / 'summary.json',

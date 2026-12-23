@@ -76,7 +76,7 @@ def test_k2_peer_fallback_and_reason(engine):
                {'meter': 'x', 'capacity_factor': 0.60}])
     found, skips = _find(engine, 'K2', features(rows))
     assert set(found) == {'x'}
-    assert found['x']['peer_group'] == 'kurum 10 · Güneş · çatı'
+    assert found['x']['peer_group'] == 'bölge 10 · Güneş · çatı'
     assert 'Kapasite faktörü 0.600' in found['x']['reason'] and '12 tesis' in found['x']['reason']
 
 
@@ -169,7 +169,7 @@ def test_peer_levels_use_city_not_region(engine):
             + [{'meter': 'x', 'capacity_factor': 0.60, 'region': 'C'}])
     rows = [{**r, 'meter': f"{r['meter']}{r['region']}"} if r['meter'] != 'x' else r for r in rows]
     found, _ = _find(engine, 'K2', features(rows))
-    assert found['x']['peer_group'] == 'kurum 10 · Güneş · çatı · İzmir'
+    assert found['x']['peer_group'] == 'bölge 10 · Güneş · çatı · İzmir'
     assert '13 tesis' in found['x']['reason']
 
 

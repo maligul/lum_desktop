@@ -166,6 +166,9 @@ k10_min_deviation = 0.30                # seviyede en az %30 sapma (altında ya 
 k10_min_correlation = 0.70              # saatlik biçim benzerliği bunun altındaysa bulgu
 k10_min_reference = 5                   # kurum profili için en az arazi santral (azsa Türkiye geneli)
 k10_min_reference_cf = 0.05             # referans kapasite faktörü bunun altındaki saatler (gece/şafak) sayılmaz
+# Çatı santrallerinin referansı (kW başına saatlik üretim, aynı dağıtım bölgesi):
+# 'land' = arazi profili (çatı ↔ arazi), 'roof' = çatı profili (çatı ↔ çatı). Arazi her zaman araziyle.
+k10_roof_reference = 'land'
 
 [risk.weights]                          # risk skorunda kontrol ağırlıkları
 K1 = 3   # gece güneş üretimi

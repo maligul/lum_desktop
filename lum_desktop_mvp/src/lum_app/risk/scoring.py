@@ -18,7 +18,7 @@ FACILITY_CHECKS = ('K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K8', 'K9', 'K10')
 OPTIONAL_CHECKS = ('K5', 'K6')      # v0.1.51: count only where they ran
 RISK_COLUMNS = (
     'kind', 'meter', 'meter_key', 'facility_class', 'vkn', 'group_no', 'reading_company', 'reading_company_name',
-    'source_type', 'region', 'city', 'power_kw', 'risk', 'level', 'triggered_checks', 'anomaly_months',
+    'distribution_region', 'source_type', 'region', 'city', 'power_kw', 'risk', 'level', 'triggered_checks', 'anomaly_months',
     'months', 'anomaly_ratio', 'reasons', 's_K1', 's_K2', 's_K3', 's_K4', 's_K5', 's_K6', 's_K8', 's_K9', 's_K10',
 )
 COMPARISON_COLUMNS = ('kind', 'meter', 'vkn', 'group_no', 'irregularity_type', 'irregular_periods', 'risk',
@@ -59,6 +59,8 @@ WITH latest AS (
          arg_max(facility_class, period) AS facility_class, arg_max(vkn, period) AS vkn,
          arg_max(group_no, period) AS group_no, arg_max(reading_company, period) AS reading_company,
          arg_max(reading_company_name, period) AS reading_company_name,
+         {"arg_max(distribution_region, period)" if 'distribution_region' in features.column_names
+          else 'CAST(NULL AS VARCHAR)'} AS distribution_region,
          arg_max(source_type, period) AS source_type, arg_max(region, period) AS region,
          arg_max(city, period) AS city, arg_max(power_kw, period) AS power_kw,
          count(DISTINCT period) AS months,
@@ -82,6 +84,7 @@ scored AS (
               ELSE 0 END AS risk
   FROM latest l LEFT JOIN s USING (kind, meter))
 SELECT kind, meter, meter_key, facility_class, vkn, group_no, reading_company, reading_company_name,
+       distribution_region,
        source_type,
        region, city, power_kw, risk,
        CASE WHEN risk <= {low} THEN 'Düşük' WHEN risk <= {mid} THEN 'Orta'
