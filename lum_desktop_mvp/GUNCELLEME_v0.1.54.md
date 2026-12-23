@@ -14,11 +14,22 @@ Tanı yaklaşık 20 dakika sürer. Sunumdan önce zorunlu değildir.
 
 ## 2. 21 dağıtım bölgesi (ED)
 
-**Bölge nasıl belirlenir:**
+**Bölge nasıl belirlenir** (kurum üzerinden):
 1. Okuyan kurum adı "(ED)" içeriyorsa bölge o ED'dir.
-2. OSB, BÖLGE MÜDÜRLÜĞÜ (iletim) ya da başka bir küçük kurumsa, sayacın onaylı sayaçtaki (Ekran 2) şehri alınır. Bölge, o şehirde en sık görülen ED olur. Örnek: Burdur OSB → BURDUR → AKDENİZ ED.
-3. Şehir yoksa (arazi santralleri Ekran 2'de yoktur) kurum adındaki şehir kullanılır. Örnek: "BURDUR OSB" → BURDUR.
-4. Hiçbiri yoksa kurum kendi adıyla kalır. Tanı bunları "eşlenemeyen" diye listeler.
+2. Diğer kurumlarda (OSB, BÖLGE MÜDÜRLÜĞÜ ve diğerleri):
+   - kurumun ID'si alınır,
+   - onaylı sayaçta (Ekran 2) bu ID'li satırların en sık görülen şehri bulunur,
+   - Ekran 2'de o şehirde en sık görülen (ED) kurumun bölgesi olur.
+
+   Örnek: KARDEŞLER OSB (ID 54) → Ekran 2'de ID 54 → MUĞLA → MUĞLA'daki (ED) → ADM ED.
+
+   Arazi santralleri (tesisat no) kendi Ekran 2 kayıtları olmasa da kurumları üzerinden eşlenir.
+3. Kurumun Ekran 2'de hiç satırı yoksa sırayla:
+   - sayacın kendi şehri,
+   - kurum adındaki şehir ("DENİZLİ OSB" → DENİZLİ),
+   - hiçbiri yoksa kurum kendi adıyla kalır. Tanı bunları "eşlenemeyen" diye listeler.
+
+Şehir adları Türkçe harf farkına dayanıklı karşılaştırılır (İ/I).
 
 **Nerede kullanılır:**
 - Risk listesinde ve Excel'de yeni sütun "Dağıtım Bölgesi (ED)".

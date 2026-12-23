@@ -23,7 +23,7 @@ from lum_app.atomic import atomic_write_json
 from lum_app.errors import QueryCancelledError
 from lum_app.risk.checks import run_checks
 from lum_app.risk.baseline import baseline_summary, solar_baseline
-from lum_app.risk.regions import add_distribution_region
+from lum_app.risk.regions import add_distribution_region, approved_company_cities
 from lum_app.risk.features import add_baseline, add_mom_ratio, build_period_features, monthly_totals, night_points
 from lum_app.risk.features_approved import build_period_features_approved
 from lum_app.risk.irregularity import check_irregularity_similarity, combine, irregular_meters
@@ -243,7 +243,9 @@ def _run(run, kinds, periods, *, context, cache_dir, cancel, stop_flag, progress
             progress('Bitti: kapsamda tesis yok', total, total)
             return run
         # v0.1.54: 21 distribution regions (OSB / BÖLGE MÜDÜRLÜĞÜ → ED of their city)
-        features, region_info = add_distribution_region(context.engine, features)
+        progress('Dağıtım bölgeleri (Ekran 2 kurum → şehir → ED)', len(run.done_periods), total)
+        cities = approved_company_cities(run.done_periods, cancel=cancel, **common)
+        features, region_info = add_distribution_region(context.engine, features, cities)
         # v0.1.53/54 K10: solar plants vs their class in their region, per day and hour (LÜM only)
         if 'production' in run.kinds and source == 'lum' and _weight_on(settings, 'K10'):
             baselines = []

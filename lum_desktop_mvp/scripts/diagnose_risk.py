@@ -227,8 +227,9 @@ def summarize(layout, config, period: str | None, *, run: bool, echo=None,
         monthly = pa.concat_tables([monthly_totals(k, lookback, **common_args)
                                     for k in ('production', 'consumption')], promote_options='permissive')
         # v0.1.54: 21 distribution regions (OSB / BÖLGE MÜDÜRLÜĞÜ → ED of their city)
-        from lum_app.risk.regions import add_distribution_region
-        features, region_info = add_distribution_region(engine, features)
+        from lum_app.risk.regions import add_distribution_region, approved_company_cities
+        cities = approved_company_cities((period,), **common_args)
+        features, region_info = add_distribution_region(engine, features, cities)
         mapped = region_info['mapped']
         lines.append(f"Dağıtım bölgesi: ED {region_info['ed']} · ED altına alınan OSB {mapped['OSB']}, "
                      f"BÖLGE MÜDÜRLÜĞÜ {mapped['BÖLGE MÜDÜRLÜĞÜ']}, diğer {mapped['diğer']} · eşlenemeyen "

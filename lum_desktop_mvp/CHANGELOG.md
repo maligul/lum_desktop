@@ -22,7 +22,10 @@
 
 Plan: `docs/superpowers/plans/2026-12-23-lum-v0154-distribution-regions-k10-fix.md`. Kılavuz: `GUNCELLEME_v0.1.54.md`.
 
-- **21 dağıtım bölgesi:** OSB'ler, BÖLGE MÜDÜRLÜKLERİ (iletim) ve diğer küçük okuyan kurumlar, sayacın şehrindeki (Ekran 2) ED'nin altına alınır. Şehir yoksa kurum adındaki şehir kullanılır ("BURDUR OSB"). Şehir → ED eşlemesi veriden çıkar: o şehirde en sık görülen ED. Yeni sütun "Dağıtım Bölgesi (ED)"; K2 akran grupları ve K10 referansları bölge bazında.
+- **21 dağıtım bölgesi:** OSB'ler, BÖLGE MÜDÜRLÜKLERİ (iletim) ve diğer küçük okuyan kurumlar kurum üzerinden eşlenir: kurum ID → onaylı sayaçta (Ekran 2) bu kurumun en sık şehri → Ekran 2'de o şehrin (ED)'si.
+  - Kurumun Ekran 2'de satırı yoksa sayacın şehri ya da kurum adındaki şehir kullanılır.
+  - Şehirler İ/I farkına dayanıklı karşılaştırılır.
+  - Yeni sütun "Dağıtım Bölgesi (ED)". K2 akran grupları ve K10 referansları bölge bazında.
 - **K10:** karşılaştırma kW başına saatlik üretimle (kapasite faktörü) yapılır.
   - Referanslar dağıtım bölgesi bazında.
   - Çatı santrallerinin referansı seçilebilir: **arazi profili** (varsayılan) ya da **çatı profili**. Arazi santralleri her zaman araziyle karşılaştırılır.

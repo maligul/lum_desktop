@@ -64,3 +64,37 @@ def test_k2_peers_by_region(engine):
     found = {r['meter']: r for r in table.to_pylist()}
     assert found['x']['peer_group'] == f'bölge {AKDENIZ} · Güneş · çatı · BURDUR'
     assert '12 tesis' in found['x']['reason']
+
+
+# ------------------------------------------------------------------ 23.12 13:00: through the company (user's flow)
+
+ADM = 'ADM ELEKTRİK DAĞITIM A.Ş.(ED)'
+
+
+def _company_cities(rows):
+    return pa.table({'reading_company': [r[0] for r in rows], 'reading_company_name': [r[1] for r in rows],
+                     'city': [r[2] for r in rows], 'n': pa.array([r[3] for r in rows], pa.int64())})
+
+
+def test_company_mapped_through_approved_cities(engine):
+    """User: Kardeşler OSB (id 54) → Ekran 2 rows of id 54 → city Muğla → the (ED) in Muğla → ADM.
+    Works for a land plant (tesisat no) that has no Ekran 2 row of its own."""
+    features = _features([
+        {'meter': 'TN-43221', 'facility_class': 'arazi', 'reading_company': '54',
+         'reading_company_name': 'KARDEŞLER OSB', 'city': None},
+        {'meter': 'e1', 'reading_company': '7', 'reading_company_name': ADM, 'city': 'MUĞLA'}])
+    cities = _company_cities([('54', 'KARDEŞLER OSB', 'Muğla', 3), ('54', 'KARDEŞLER OSB', 'Aydın', 1),
+                              ('7', ADM, 'MUĞLA', 100), ('8', GDZ, 'MUĞLA', 2), ('8', GDZ, 'İZMİR', 90)])
+    features, info = add_distribution_region(engine, features, cities)
+    region = {r['meter']: r['distribution_region'] for r in features.to_pylist()}
+    assert region['TN-43221'] == ADM
+    assert info['mapped']['OSB'] == 1 and info['unmapped'] == []
+
+
+def test_dotted_i_city_in_name(engine):
+    """23.12 diagnose: 'DENİZLİ OSB' stayed unmapped — upper('Denizli') is 'DENIZLI', the name says 'DENİZLİ'."""
+    features = _features([{'meter': 'o1', 'reading_company': '60', 'reading_company_name': 'DENİZLİ OSB',
+                           'city': None}])
+    cities = _company_cities([('7', ADM, 'Denizli', 50)])
+    features, info = add_distribution_region(engine, features, cities)
+    assert features.to_pylist()[0]['distribution_region'] == ADM
