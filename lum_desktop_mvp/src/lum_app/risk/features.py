@@ -129,10 +129,12 @@ def _literal(text) -> str:
     return "'" + str(text).replace("'", "''") + "'"
 
 
-def _arrow(engine, sql: str, cancel: QueryCancel | None):
+def _arrow(engine, sql: str, cancel: QueryCancel | None, tables: Mapping | None = None):
     if cancel is not None and cancel.cancelled:
         raise QueryCancelledError('Sorgu iptal edildi')
     with engine.connect() as connection:
+        for name, table in (tables or {}).items():
+            connection.register(name, table)
         if cancel is not None:
             cancel.attach(connection)
         try:
@@ -368,10 +370,12 @@ def night_points(period: str, meters, *, run_catalog, engine, config, snapshot, 
     meter, _ = _meter(hourly)
     time = local_time_sql(hour[0], hour[1])
     night = ', '.join(str(int(h)) for h in config.risk.night_hours)
-    wanted = ', '.join(_literal(m) for m in meters)
+    # v0.1.55.post1: thousands of meters in an IN (...) list took minutes per month
+    # (DuckDB 1.5: 3000 literals over 30M rows = 64 s); a semi-join on a registered table = 0.2 s.
+    wanted = pa.table({'meter': pa.array(meters, pa.string())})
     sql = (f'SELECT {meter} AS meter, {_literal(period)} AS period, '
            f"strftime({time}, '%Y-%m-%d %H:%M') AS time, TRY_CAST({value} AS DOUBLE) AS kwh "
-           f'FROM ({hourly.sql}) AS src WHERE {meter} IN ({wanted}) AND hour({time}) IN ({night}) '
+           f'FROM ({hourly.sql}) AS src WHERE {meter} IN (SELECT meter FROM risk_wanted_meters) AND hour({time}) IN ({night}) '
            f'AND TRY_CAST({value} AS DOUBLE) > 0 ORDER BY 1, 3')
     with run_read_lease(layout, hourly.run_ids):
-        return _arrow(engine, sql, cancel)
+        return _arrow(engine, sql, cancel, {'risk_wanted_meters': wanted})

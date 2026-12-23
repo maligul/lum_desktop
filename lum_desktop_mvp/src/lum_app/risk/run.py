@@ -271,7 +271,11 @@ def _run(run, kinds, periods, *, context, cache_dir, cancel, stop_flag, progress
             history, _ = _apply_scope(context.engine, history, scope)
         history = (add_mom_ratio(context.engine, history, monthly) if history is not None
                    else features.schema.empty_table())
-        findings, skips = run_checks(context.engine, features, monthly, settings)
+        # v0.1.55.post1 (23.12): a check with weight 0 cannot change the score, so it is not run
+        from lum_app.risk.checks import CHECKS
+        skipped = [key for key in (*CHECKS, 'K5', 'K6') if not _weight_on(settings, key)]
+        findings, skips = run_checks(context.engine, features, monthly, settings,
+                                     checks=[key for key in CHECKS if key not in skipped])
         # v0.1.51: K5 (irregularity similarity) and K6 (Isolation Forest)
         progress('Usulsüzlük kayıtları okunuyor (K5)', len(run.done_periods), total)
         pool = combine(features, history)
@@ -324,6 +328,7 @@ def _run(run, kinds, periods, *, context, cache_dir, cancel, stop_flag, progress
             skips['geçmiş_ay_yok'] = missing_history
         skips['bölge'] = {'ED': region_info['ed'], **{f'eşlenen_{k}': v for k, v in region_info['mapped'].items()},
                           'eşlenemeyen': len(region_info['unmapped'])}
+        skips['ağırlığı_0'] = skipped
         run.skips = skips
         run.status = 'tamam' if run.done_periods == periods else 'kısmi'
     except QueryCancelledError:
@@ -451,6 +456,10 @@ def rescore(cache_dir: Path, result_id: str, settings, engine) -> RiskRun:
     its thresholds stay the ones its findings were made with.
     """
     run = next(r for r in list_runs(cache_dir) if r.result_id == result_id)
+    not_run = [key for key in (run.skips or {}).get('ağırlığı_0', ()) if _weight_on(settings, key)]
+    if not_run:
+        raise ValueError(f"{', '.join(not_run)} bu sonuçta çalıştırılmadı (ağırlığı 0'dı). "
+                         'Bu kontrolleri görmek için Çalıştır ile yeniden hesaplayın.')
     features = load_table(cache_dir, result_id, 'features')
     findings = load_table(cache_dir, result_id, 'findings')
     try:

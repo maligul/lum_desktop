@@ -18,6 +18,12 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.55.post1 — 2026-12-23 (ağırlığı 0 olan kontroller atlanıyor, gece saatleri hızlandı)
+
+- **"Gece saatleri hazırlanıyor" adımı dakikalarca sürüyordu.** K1'in bulduğu binlerce sayaç sorguya tek tek liste olarak yazılıyordu. DuckDB böyle bir listeyle çok yavaş çalışıyor: 3.000 sayaç, 30 milyon satırda 64 sn. Liste artık tablo olarak bağlanıyor: 0,2 sn.
+- **Ağırlığı 0 olan kontroller çalıştırılmıyor.** Bunlar K1–K4, K7–K10 ile K5/K6'dır. Atlananlar sonuçta `ağırlığı_0` olarak listelenir. K1 atlanınca gece saatleri adımı da boş geçer.
+  - Böyle bir sonucu, atlanan kontrolün ağırlığını artırarak "Ağırlıklarla yeniden skorla" ile skorlamak artık açık bir uyarı veriyor. O kontrolü görmek için Çalıştır ile yeniden hesaplamak gerekiyor. Değişkenler önbellekten okunduğu için bu yeniden hesaplama da hızlı.
+
 ## 0.1.55 — 2026-12-23 (değişken önbelleği)
 
 - **Risk analizi hesaplanan değişkenleri bu bilgisayarda saklıyor.** Konum: `<yerel önbellek>/risk/_features`, en son kullanılan 120 dosya.

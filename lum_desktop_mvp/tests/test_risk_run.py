@@ -291,3 +291,44 @@ def test_new_fetch_invalidates_feature_cache(env, tmp_path, monkeypatch):
     catalog_module.reset_manifest_cache()
     go()
     assert calls.count('2026-11') == 2
+
+
+# ------------------------------------------------------------------ v0.1.55.post1
+
+def test_zero_weight_checks_not_run(env, tmp_path, monkeypatch):
+    """23.12: a check with weight 0 is not computed (it cannot change the score)."""
+    from dataclasses import replace
+
+    from lum_app.risk import checks as checks_module
+    called = []
+    for key in ('K2', 'K3'):
+        name, function = checks_module.CHECKS[key]
+
+        def counting(*args, _key=key, _function=function, **kwargs):
+            called.append(_key)
+            return _function(*args, **kwargs)
+        monkeypatch.setitem(checks_module.CHECKS, key, (name, counting))
+    settings = replace(env['config'].risk, weights={**env['config'].risk.weights, 'K2': 0.0, 'K3': 1.0})
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None,
+                   settings=settings)
+    assert run.status == 'tamam'
+    assert called == ['K3']
+    assert 'K2' in run.skips['ağırlığı_0'] and 'K3' not in run.skips['ağırlığı_0']
+    assert 'K2' not in set(load_table(tmp_path, run.result_id, 'findings').column('check').to_pylist())
+
+
+def test_rescore_refuses_check_that_did_not_run(env, tmp_path):
+    from dataclasses import replace
+
+    from lum_app.risk.run import rescore
+    from lum_app.storage.query import QueryEngine
+    settings = replace(env['config'].risk, weights={**env['config'].risk.weights, 'K3': 0.0})
+    run = run_risk(('production',), ('2026-11',), context=_context(env), cache_dir=tmp_path,
+                   cancel=QueryCancel(), stop_flag=threading.Event(), progress=lambda *a: None,
+                   settings=settings)
+    raised = replace(settings, weights={**settings.weights, 'K3': 2.0})
+    with pytest.raises(ValueError, match='K3'):
+        rescore(tmp_path, run.result_id, raised, QueryEngine(threads=1))
+    rescore(tmp_path, run.result_id, replace(settings, weights={**settings.weights, 'K2': 9.0}),
+            QueryEngine(threads=1))                                   # a check that ran: fine
