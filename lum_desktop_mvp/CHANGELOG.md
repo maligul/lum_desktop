@@ -18,6 +18,19 @@
 
 # Değişiklik Günlüğü
 
+## 0.1.55.post3 — 2026-12-24 (EXE paketi)
+
+- **`scripts/build_windows.py` yeniden çalışıyor.** Silinmiş `EXE_DAGITIM_REHBERI.md` dosyasını kopyalamaya çalışıp derlemenin sonunda hata veriyordu. Rehber yeniden yazıldı.
+- **`LUMDesktop.exe --self-check`:** Paketlenmiş uygulamanın DuckDB, Parquet, K6 (scikit-learn), Excel, Qt ve tüm modüllerini dener. Sonucu `self_check.txt` dosyasına yazar.
+  - Derleme betiği bunu otomatik çalıştırır. Bir denetim başarısızsa ZIP oluşturulmaz.
+  - Ortak klasöre yazmaz, web servisine istek atmaz.
+
+## 0.1.55.post2 — 2026-12-23 (anomalili dönemler)
+
+- **Tesis risk listesine ve Excel'e "Anomalili Dönemler" sütunu eklendi.** Her kontrolün hangi ayda tetiklendiğini yazar, örneğin `K6: 2026-11 · K10: 2026-10, 2026-11`.
+  - Ay sayısı ("Anomalili Ay") eskisi gibi duruyor.
+  - Eski sonuçlarda bu sütun boş görünür. "Ağırlıklarla yeniden skorla" ile doldurulabilir.
+
 ## 0.1.55.post1 — 2026-12-23 (ağırlığı 0 olan kontroller atlanıyor, gece saatleri hızlandı)
 
 - **"Gece saatleri hazırlanıyor" adımı dakikalarca sürüyordu.** K1'in bulduğu binlerce sayaç sorguya tek tek liste olarak yazılıyordu. DuckDB böyle bir listeyle çok yavaş çalışıyor: 3.000 sayaç, 30 milyon satırda 64 sn. Liste artık tablo olarak bağlanıyor: 0,2 sn.

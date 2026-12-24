@@ -19,7 +19,7 @@ OPTIONAL_CHECKS = ('K5', 'K6')      # v0.1.51: count only where they ran
 RISK_COLUMNS = (
     'kind', 'meter', 'meter_key', 'facility_class', 'vkn', 'group_no', 'reading_company', 'reading_company_name',
     'distribution_region', 'source_type', 'region', 'city', 'power_kw', 'risk', 'level', 'triggered_checks', 'anomaly_months',
-    'months', 'anomaly_ratio', 'reasons', 's_K1', 's_K2', 's_K3', 's_K4', 's_K5', 's_K6', 's_K8', 's_K9', 's_K10',
+    'anomaly_periods', 'months', 'anomaly_ratio', 'reasons', 's_K1', 's_K2', 's_K3', 's_K4', 's_K5', 's_K6', 's_K8', 's_K9', 's_K10',
 )
 COMPARISON_COLUMNS = ('kind', 'meter', 'vkn', 'group_no', 'irregularity_type', 'irregular_periods', 'risk',
                       'level', 'rank', 'triggered_checks', 'reasons')
@@ -77,12 +77,19 @@ s AS (SELECT kind, meter, {pivots}, count(DISTINCT period) AS anomaly_months,
              array_to_string(list_slice(list("check" || ': ' || reason ORDER BY score DESC, period DESC),
                                         1, 3), ' · ') AS reasons
       FROM f GROUP BY kind, meter),
+-- 23.12: which month each check fired in ("K6: 2026-11 · K10: 2026-10, 2026-11")
+pc AS (SELECT kind, meter, "check", string_agg(DISTINCT period, ', ' ORDER BY period) AS periods
+       FROM f GROUP BY kind, meter, "check"),
+p AS (SELECT kind, meter,
+             string_agg("check" || ': ' || periods, ' · '
+                        ORDER BY TRY_CAST(substr("check", 2) AS INTEGER)) AS anomaly_periods
+      FROM pc GROUP BY kind, meter),
 scored AS (
-  SELECT l.*, s.anomaly_months, s.triggered_checks, s.reasons,
+  SELECT l.*, s.anomaly_months, s.triggered_checks, s.reasons, p.anomaly_periods,
          {', '.join(f's.s_{c}' for c in FACILITY_CHECKS)},
          CASE WHEN ({total}) > 0 THEN CAST(round(100 * ({weighted}) / ({total})) AS INTEGER)
               ELSE 0 END AS risk
-  FROM latest l LEFT JOIN s USING (kind, meter))
+  FROM latest l LEFT JOIN s USING (kind, meter) LEFT JOIN p USING (kind, meter))
 SELECT kind, meter, meter_key, facility_class, vkn, group_no, reading_company, reading_company_name,
        distribution_region,
        source_type,
@@ -90,7 +97,7 @@ SELECT kind, meter, meter_key, facility_class, vkn, group_no, reading_company, r
        CASE WHEN risk <= {low} THEN 'Düşük' WHEN risk <= {mid} THEN 'Orta'
             WHEN risk <= {high} THEN 'Yüksek' ELSE 'Çok Yüksek' END AS level,
        coalesce(triggered_checks, '') AS triggered_checks, coalesce(anomaly_months, 0) AS anomaly_months,
-       months, coalesce(anomaly_months, 0) * 1.0 / greatest(months, 1) AS anomaly_ratio,
+       coalesce(anomaly_periods, '') AS anomaly_periods, months, coalesce(anomaly_months, 0) * 1.0 / greatest(months, 1) AS anomaly_ratio,
        coalesce(reasons, '') AS reasons, {', '.join(f's_{c}' for c in FACILITY_CHECKS)}
 FROM scored ORDER BY risk DESC, kind, meter'''
     return _query(engine, {'features': features, 'findings': findings}, sql)

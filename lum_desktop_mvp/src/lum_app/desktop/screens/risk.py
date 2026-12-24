@@ -171,9 +171,9 @@ class ThresholdDialog(QDialog):
 class RiskPage(QWidget):
     TITLE = 'Risk Analizi'
     RISK_COLUMNS = ('risk', 'level', 'kind', 'facility_class', 'meter', 'vkn', 'group_no', 'distribution_region',
-                    'reading_company_name', 'source_type', 'city', 'triggered_checks', 'anomaly_months', 'reasons')
+                    'reading_company_name', 'source_type', 'city', 'triggered_checks', 'anomaly_months', 'anomaly_periods', 'reasons')
     RISK_HEADERS = ('Risk', 'Seviye', 'Tür', 'Sınıf', 'Tesis', 'VKN', 'Grup No', 'Dağıtım Bölgesi (ED)',
-                    'Okuyan Kurum', 'Kaynak', 'Şehir', 'Tetiklenen', 'Anomalili Ay', 'Nedenler')
+                    'Okuyan Kurum', 'Kaynak', 'Şehir', 'Tetiklenen', 'Anomalili Ay', 'Anomalili Dönemler', 'Nedenler')
 
     def __init__(self, config: AppConfig, layout: RootLayout) -> None:
         super().__init__()

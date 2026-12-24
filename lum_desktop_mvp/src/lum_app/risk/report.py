@@ -17,7 +17,7 @@ HEADERS = {
     'reading_company': 'Okuyan Kurum ID', 'reading_company_name': 'Okuyan Kurum',
     'source_type': 'Kaynak Türü', 'region': 'Bölge', 'city': 'Şehir', 'power_kw': 'Güç (kW)',
     'risk': 'Risk Skoru', 'level': 'Risk Seviyesi', 'triggered_checks': 'Tetiklenen Kontroller',
-    'anomaly_months': 'Anomalili Ay', 'months': 'Ay', 'anomaly_ratio': 'Anomali Oranı',
+    'anomaly_months': 'Anomalili Ay', 'anomaly_periods': 'Anomalili Dönemler', 'months': 'Ay', 'anomaly_ratio': 'Anomali Oranı',
     'reasons': 'Nedenler', 's_K1': 'K1 Gece güneş', 's_K2': 'K2 Akran', 's_K3': 'K3 Sıçrama',
     's_K4': 'K4 Grup içi', 's_K5': 'K5 Usulsüzlük benzerliği', 's_K6': 'K6 Isolation Forest',
     's_K8': 'K8 Sıfır saat', 's_K9': 'K9 Güç sınırı', 's_K10': 'K10 Güneş baz profili', 'deviation': 'Sapma (oran)',

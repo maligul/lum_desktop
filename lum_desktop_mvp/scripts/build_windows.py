@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -14,6 +16,24 @@ TARGET = RELEASE_ROOT / "LUMDesktop"
 def project_version() -> str:
     with (PROJECT_ROOT / "pyproject.toml").open("rb") as handle:
         return str(tomllib.load(handle)["project"]["version"])
+
+
+def self_check() -> bool:
+    """24.12: run the built EXE once with --self-check; a library PyInstaller missed shows here."""
+    executable = TARGET / ("LUMDesktop.exe" if sys.platform == "win32" else "LUMDesktop")
+    report = TARGET / "self_check.txt"
+    try:
+        code = subprocess.run([str(executable), "--self-check", f"--self-check-report={report}"],
+                              timeout=600, capture_output=True).returncode
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"Öz denetim çalıştırılamadı: {exc}")
+        return False
+    text = report.read_text(encoding="utf-8") if report.is_file() else "(rapor yazılmadı)"
+    print(text)
+    report.unlink(missing_ok=True)                    # not shipped in the zip
+    if code != 0:
+        print("EXE öz denetimi BAŞARISIZ — paket oluşturulmadı. Ayrıntı yukarıda.")
+    return code == 0
 
 
 def main() -> None:
@@ -43,9 +63,11 @@ def main() -> None:
             "--clean",
         ]
     )
-    shutil.copy2(PROJECT_ROOT / "config.example.toml", TARGET / "config.example.toml")
-    shutil.copy2(PROJECT_ROOT / "README.md", TARGET / "README.md")
-    shutil.copy2(PROJECT_ROOT / "EXE_DAGITIM_REHBERI.md", TARGET / "EXE_DAGITIM_REHBERI.md")
+    for name in ("config.example.toml", "README.md", "EXE_DAGITIM_REHBERI.md"):
+        if (PROJECT_ROOT / name).is_file():           # 24.12: a deleted guide stopped the build here
+            shutil.copy2(PROJECT_ROOT / name, TARGET / name)
+    if not self_check():
+        raise SystemExit(1)
     archive_base = RELEASE_ROOT / f"LUMDesktop-v{project_version()}-windows-x64"
     archive = Path(shutil.make_archive(str(archive_base), "zip", RELEASE_ROOT, TARGET.name))
     print(f"Oluşturuldu: {TARGET}")

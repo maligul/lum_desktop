@@ -207,3 +207,10 @@ def test_k10_counts_only_with_baseline(engine):
     row = _by_meter(facility_risk(engine, finds, with_base, RiskConfig()))[('production', 'a')]
     # a (solar): K1 3 + K2 1.8 + K8 0.2 + K10 2×1.0 = 7.0 of 12 → 58
     assert row['risk'] == 58 and row['s_K10'] == 1.0
+
+
+def test_anomaly_periods_per_check(engine):
+    """23.12: the risk list says which month each check fired in."""
+    rows = _by_meter(facility_risk(engine, FINDS, FEATS, RiskConfig()))
+    assert rows[('production', 'a')]['anomaly_periods'] == 'K1: 2026-11 · K2: 2026-10, 2026-11 · K8: 2026-11'
+    assert rows[('consumption', 'c')]['anomaly_periods'] == 'K4: 2026-11'
